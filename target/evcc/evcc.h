@@ -43,10 +43,13 @@
 /* Largest V2GTP payload any Replug peer sends. Matches EVCC_JOB_MAX/RESULT_MAX. */
 #define EVCC_MAX_PAYLOAD 8192u
 
-/* The AI deadline evccd arms on a retryable failure. 3.0 s fits inside the
- * 4 s minimum B1 dwell (RP_DWELL_MIN_MS) with 1 s left to apply the plan.
- * The Day 0 latency run (host/ai/latency.ts) may move it; see build-plan.md. */
-#define EVCC_DEADLINE_DEFAULT_MS 3000u
+/* The AI deadline evccd arms on a retryable failure (the value replay.ts
+ * writes as deadline_ms). Chosen by the Day 0 latency run, rule 3 in
+ * docs/build-plan.md: Opus p95 was 6801 ms (evidence/latency-live.json), too
+ * slow for 3000 ms, so the deadline is 8000 ms. That is past the 4 s minimum
+ * B1 dwell, so a late AI delays the retry to about 8 s, still inside the 10 s
+ * maximum dwell (RP_DWELL_MAX_MS) with 2 s left to apply the plan. */
+#define EVCC_DEADLINE_DEFAULT_MS 8000u
 /* Bounds for the deadline_ms config key. Below 500 ms no model can answer;
  * above 9000 ms the decision could land after the 10 s maximum B1 dwell
  * (RP_DWELL_MAX_MS) minus 1 s to apply it. */

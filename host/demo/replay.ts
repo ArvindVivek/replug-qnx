@@ -3,7 +3,7 @@
 // bridge (fixture mode) on ephemeral loopback ports.
 //   node host/demo/replay.ts --case F01 [--delay-ms N] [--deadline-ms N] [--emit-config]
 // --delay-ms holds the bridge's reply (to show the "AI late, using table" path);
-// --deadline-ms is the deadline evccd arms (default 3000, 500..9000).
+// --deadline-ms is the deadline evccd arms (default 8000, 500..9000).
 // --emit-config prints the evcc.conf text for the case and exits (the Windows
 // runbook pipes it to the VM).
 
@@ -21,7 +21,8 @@ import { startSeccServer } from '../sim/secc-server.ts';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const EVCC_DEMO = join(REPO, 'build', 'evcc_demo');
 // evcc.h: EVCC_DEADLINE_DEFAULT_MS, EVCC_DEADLINE_MIN_MS, EVCC_DEADLINE_MAX_MS.
-export const DEADLINE_DEFAULT_MS = 3000;
+// 8000 ms: the Day 0 latency rule's choice (evidence/latency-live.json).
+export const DEADLINE_DEFAULT_MS = 8000;
 export const DEADLINE_MIN_MS = 500;
 export const DEADLINE_MAX_MS = 9000;
 // A fixed date keeps history lines (and so demo output) the same on every run.

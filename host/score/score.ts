@@ -25,9 +25,10 @@ import { ctxText, decide, planText, type AiStatus, type FailureContext, type Var
 import { simulateSession, type Plan, type SessionResult } from '../sim/charger.ts';
 import { CASES, type Case } from './corpus.ts';
 
-// The deadline evccd arms on a retryable failure: inside the 4 s minimum B1 dwell,
-// with 1 s left to apply the plan.
-export const AI_DEADLINE_MS = 3000;
+// The deadline evccd arms on a retryable failure (EVCC_DEADLINE_DEFAULT_MS).
+// 8000 ms is the Day 0 latency rule's choice: Opus p95 was 6801 ms
+// (evidence/latency-live.json), so 3000 ms would make the AI late too often.
+export const AI_DEADLINE_MS = 8000;
 // The deadline range evccd accepts (EVCC_DEADLINE_MIN_MS / EVCC_DEADLINE_MAX_MS
 // in target/evcc/evcc.h); the scorer refuses anything evccd would refuse.
 export const AI_DEADLINE_MIN_MS = 500;
@@ -36,7 +37,7 @@ export const AI_DEADLINE_MAX_MS = 9000;
 // The deadline the kill check judges against. REPLUG_DEADLINE_MS overrides the
 // default when the Day 0 latency rule (docs/build-plan.md) picks another value,
 // so the live verdict uses the same deadline evccd will arm. A bad value throws
-// instead of silently scoring against 3000 ms.
+// instead of silently scoring against the default.
 export function aiDeadlineMs(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.REPLUG_DEADLINE_MS;
   if (raw === undefined || raw === '') return AI_DEADLINE_MS;

@@ -32,7 +32,7 @@ test('--emit-config prints a CONFIG that parses and matches the case', () => {
     'first.current_cap_pct': '100',
     max_attempts: '3',
     session_budget_ms: '610000',
-    deadline_ms: '3000',
+    deadline_ms: '8000',
     variant: 'best',
   });
   assert.ok(r.stdout.endsWith('\n'));
