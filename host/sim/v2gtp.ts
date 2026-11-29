@@ -5,11 +5,17 @@
 //   bytes 4-7   payload length, big-endian
 // The simulator carries JSON bodies under a manufacturer-specific payload
 // type (0xA001) instead of EXI, so the framing is real but the body is not.
+// The QNX side speaks line-based text bodies under 0xA002-0xA005 (see evcc.h).
 
 export const V2GTP_VERSION = 0x01;
 export const V2GTP_INVERSE = 0xfe;
 export const PAYLOAD_EXI = 0x8001;
 export const PAYLOAD_REPLUG_JSON = 0xa001;
+// Text bodies for the QNX side (C has no JSON parser). Same numbers as EVCC_PT_* in target/evcc/evcc.h.
+export const PAYLOAD_SIM_TEXT = 0xa002; // cp-hal <-> simulator: session request / result text
+export const PAYLOAD_JOB = 0xa003; // planner -> host bridge: job text
+export const PAYLOAD_PLAN = 0xa004; // host bridge -> planner: plan text
+export const PAYLOAD_ERROR = 0xa005; // either direction: one line, the reason
 export const HEADER_LEN = 8;
 // Sessions here are a few KB; 1 MB stops a bad length field from buffering forever.
 export const MAX_PAYLOAD = 1 << 20;
@@ -31,6 +37,10 @@ export function encodeFrame(payloadType: number, payload: Buffer): Buffer {
 
 export function encodeJson(body: unknown): Buffer {
   return encodeFrame(PAYLOAD_REPLUG_JSON, Buffer.from(JSON.stringify(body), 'utf8'));
+}
+
+export function encodeText(payloadType: number, s: string): Buffer {
+  return encodeFrame(payloadType, Buffer.from(s, 'utf8'));
 }
 
 /** Accumulates stream bytes and yields whole frames. Throws on a bad header. */
