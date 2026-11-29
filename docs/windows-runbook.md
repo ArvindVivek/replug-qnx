@@ -106,15 +106,18 @@ Back in the SDP command window, in the repo folder:
 make qnx
 ```
 
-Acceptance: `build/qnx/rp_tool` and `build/qnx/replug_probe` exist (plus the
-daemons once tasks 20 to 24 of the build plan are done).
+Acceptance: `build/qnx/` holds `rp_tool`, `replug_probe`, `evccd`,
+`planner` and `cp_hal`. This is the first real compile of the three QNX
+programs: on the Mac they were only syntax-checked against stub headers. Fix
+any compile error against the SDP headers, then rerun `make test` on the
+Mac side before going on.
 
 ## 7. Copy binaries to the VM
 
 From Git Bash in the repo folder:
 
 ```
-scp build/qnx/rp_tool build/qnx/replug_probe root@<vm-ip>:/tmp/
+scp build/qnx/rp_tool build/qnx/replug_probe build/qnx/evccd build/qnx/planner build/qnx/cp_hal root@<vm-ip>:/tmp/
 ```
 
 ## 8. Run the day-1 probe
@@ -124,7 +127,7 @@ ssh root@<vm-ip>
 /tmp/replug_probe
 ```
 
-Acceptance: 7 steps, each printing PASS, or each FAIL handled as described in
+Acceptance: 8 steps, each printing PASS, or each FAIL handled as described in
 `docs/day1-probes.md`. Save the full output:
 
 ```
@@ -151,33 +154,65 @@ test layout; **verify on day 1**.)
 
 ## 10. Run the daemons and the simulator
 
-On the VM (once the daemons are built):
+On Windows, in two Git Bash windows in the repo folder, start the charger
+simulator (V2GTP over TCP, text bodies, payload type 0xA002) and the planner
+bridge (the host end of the planner relay; fixture mode needs no key):
 
 ```
-/tmp/cp_hal &
-/tmp/evccd &
+node --disable-warning=ExperimentalWarning host/sim/secc-server.ts --fault F01 --host 0.0.0.0
+node --disable-warning=ExperimentalWarning host/bridge/planner-bridge.ts --mode fixture --case F01 --host 0.0.0.0
+```
+
+Allow ports 15118 and 15119 through Windows Firewall when asked. Write the
+evccd config for the same case and copy it to the VM:
+
+```
+node --disable-warning=ExperimentalWarning host/demo/replay.ts --case F01 --emit-config > evidence/raw/evcc-F01.conf
+ssh root@<vm-ip> mkdir -p /var/evcc/chargers
+scp evidence/raw/evcc-F01.conf root@<vm-ip>:/var/evcc/evcc.conf
+```
+
+On the VM, start the three programs in this order, then plug in:
+
+```
+/tmp/cp_hal --sim-host <windows-ip> &
+/tmp/evccd -c /var/evcc/evcc.conf &
 /tmp/planner --host <windows-ip> &
 ls /dev/evcc /dev/cp0
+echo plug > /dev/evcc
+slog2info > /tmp/demo-slog2.txt
 ```
 
-On Windows, start the SECC simulator, which speaks V2GTP over TCP with payload
-type 0xA001 and JSON bodies (**verify on day 1** the exact script name and
-flags once `host/sim/secc-server.ts` has its command-line entry):
+Acceptance: `slog2info` shows the same lines as the Mac run of
+`node host/demo/replay.ts --case F01` (the `attempt`, `decision 1:
+source=AI`, and `attempt 2 ok` lines), and the retry starts about 5 s after
+the failure (the dwell, which the Mac twin does not sleep). Save the log:
+`scp root@<vm-ip>:/tmp/demo-slog2.txt evidence/`.
 
-```
-node --disable-warning=ExperimentalWarning host/sim/secc-server.ts
-```
-
-Acceptance: one corpus case runs end to end, and `slog2info` on the VM shows
-the decision source and the retry result. Allow the simulator port through
-Windows Firewall when asked.
+Also kill a waiting planner once (`kill -9 <planner pid>` while no failure
+is pending) and check with `pidin` that it is gone and `slog2info` shows
+`planner unblocked: EINTR`; then start a new planner.
 
 ## 11. Live kill check
 
-In Git Bash in the repo folder:
+The latency run and the live kill check are not QNX steps; they can run on
+the Mac too (build plan Day 0) if the key is allowed there.
+
+First the latency run (30 live calls per model, about 60 calls in all):
 
 ```
 export ANTHROPIC_API_KEY=<key>
+make latency-live
+```
+
+It writes `evidence/latency-live.json` and prints p50 and p95 per model and
+the chosen model and deadline (rule in `docs/build-plan.md`, Day 0). If the
+choice is not Opus at 3000 ms, set it before the kill check:
+`export REPLUG_MODEL=<model>` and `export REPLUG_DEADLINE_MS=<ms>` (the
+scorer then judges against that deadline), and put `deadline_ms=<ms>` in the
+evcc config (`replay.ts --emit-config --deadline-ms <ms>`). Then:
+
+```
 make killcheck-live
 ```
 
@@ -194,14 +229,22 @@ the repo.
 
 ## 12. Deadline demo
 
-Start the planner with an artificial delay longer than 3.0 s (flag to be
-defined in task 21), trigger one failure, then:
+Restart the planner with a delay longer than the deadline, then plug in
+again:
 
 ```
-ssh root@<vm-ip> slog2info
+slay planner
+/tmp/planner --host <windows-ip> --delay-ms 4000 &
+echo plug > /dev/evcc
+slog2info > /tmp/deadline-slog2.txt
 ```
 
-Acceptance: the log shows `AI late, using table` and the table plan was used.
+Acceptance: the log shows `AI late, using table`, then `decision <e>:
+source=TABLE`, and the planner's late post is refused (`plan <e> late:
+evccd used the table`). The slog2 timestamps of `job <e> ready` and `AI
+late, using table` give the deadline accuracy; report it against our own
+bound (how far from 3000 ms), and say it was measured in a VMware guest.
+Save it: `scp root@<vm-ip>:/tmp/deadline-slog2.txt evidence/`.
 
 ## 13. Evidence to save
 
@@ -214,6 +257,7 @@ ignored by git):
 | `probe-slog2.txt` | 8 |
 | `qnx-rows.txt`, `host-rows.txt` | 9 |
 | `demo-slog2.txt` | 10 |
+| `latency-live.json` | 11 |
 | `killcheck-live.json` | 11 |
 | `deadline-slog2.txt` | 12 |
 | Screenshots of the VM console and the simulator | 8 to 12 |
@@ -221,6 +265,7 @@ ignored by git):
 
 ## 14. Submit
 
-Fill every `[FILL FROM evidence/]` gap in `docs/submission-form.md` from the
-files above, upload the video, and submit on Devpost before
+Fill every `[FILL FROM evidence/<file>]` gap in `docs/submission-form.md`
+from the named file (`evidence/README.md` says which value), upload the
+video, and submit on Devpost before
 2026-12-15, 2:00 pm ET.
