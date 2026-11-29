@@ -83,6 +83,10 @@ async function planLive(inp: PlannerInput): Promise<PlannerReply> {
     const msg = await client.beta.messages.create({
       model,
       max_tokens: MAX_TOKENS,
+      // Server-side fallback retries a request the first model declines on a
+      // second model. It does not retry overload or rate-limit errors, and
+      // maxRetries is 0, so those come back as errors: evccd's deadline fires
+      // and the table plan runs.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       system: systemPrompt(),

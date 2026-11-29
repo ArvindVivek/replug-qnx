@@ -27,24 +27,36 @@ The design rests on three rules:
   |                          deadline timer (3.0 s)             |
   |                               ^  devctl: GET_JOB / SET_PLAN |
   |                               |                             |
-  |                          planner (priority 10)              |
-  |                          builds the trace, asks the model,  |
-  |                          posts a plan tagged with the epoch |
-  +-------------------------------|-----------------------------+
-                                  | HTTPS (live mode only)
-                                  v
-                         model API (claude-opus-5-5 by default)
+  |                          planner (priority 10, relay)       |
+  |                          forwards the job, posts the plan   |
+  |                          tagged with the epoch              |
+  +-----|-------------------------|-----------------------------+
+        | V2GTP/TCP 15118         | V2GTP/TCP 15119
+        v  (demo stand-in only)   v
+   charger simulator         planner bridge (host/bridge/) --> model API
+   (host/sim/secc-server)    (claude-opus-5-5 by default)
+   ------------------ host computer (Windows or Mac) ------------------
 ```
+
+The model call runs on the host, not on QNX. The QNX `planner` is a relay:
+it receives the job from `evccd`, sends it to the bridge, and posts back the
+plan text. Everything that decides (gate, table, safety check, deadline)
+runs in `evccd` on QNX and works with the network down.
 
 | Process | Role | Priority | Path | secpol type |
 | --- | --- | --- | --- | --- |
 | `evccd` | Owns the retry decision. Resource manager. Never blocks on the planner. | 40 | `/dev/evcc` | `evccd_t` |
-| `planner` | Turns a failure into a trace, calls the model, posts a plan. | 10 | client of `/dev/evcc` | `planner_t` |
-| `cp-hal` | Control pilot hardware layer. In the demo this is a stub driven by the charger simulator. | 40 | `/dev/cp0` | `evccd_t` (shares the type for the demo) |
+| `planner` | Relay: hands the job to the host bridge, posts the plan it gets back. | 10 | client of `/dev/evcc` | `planner_t` |
+| `cp-hal` | Control pilot hardware layer. In the demo this is a stub driven by the charger simulator. | 40 | `/dev/cp0` | `cphal_t` |
 
 - `evccd_t` may open `/dev/cp0` and `/var/evcc/`. It has no network access.
-- `planner_t` may open `/dev/evcc` and the network. It cannot open `/dev/cp0`,
-  so a compromised or confused planner cannot drive the control pilot.
+- `planner_t` may open `/dev/evcc` and the network. It has no rule that lets
+  it connect to `cphal_t` channels, so a compromised or confused planner
+  cannot drive the control pilot. (cp-hal gets its own type for this
+  reason: channel-connect rules are per type, so sharing `evccd_t` would
+  have let the planner reach `/dev/cp0` too.)
+- `cphal_t` may attach `/dev/cp0`. In the demo it also has network access
+  for the simulator link; a real car's cp-hal would have none.
 - Per-charger history lives in `/var/evcc/chargers/<EVSEID>`. It stores one
   line per past failure: the row, the settings tuple, and whether the next
   retry worked. `evccd` writes it. The planner reads it only through the trace
@@ -166,8 +178,10 @@ parse failure, which is treated the same as a late reply.
     (`claude-haiku-5-5` is the low-latency option);
   - structured JSON output and `effort: "low"` to keep latency down;
   - server-side fallbacks enabled (`fallbacks: "default"` with the
-    `server-side-fallback-2026-07-01` beta), so an overloaded model does not
-    turn into an error;
+    `server-side-fallback-2026-07-01` beta), so a request that the first
+    model declines is retried on a second model. Overload and rate-limit
+    errors are not retried (`maxRetries: 0` too). They count as "AI late"
+    and the table plan is used;
   - a client timeout, plus a check for `stop_reason === "refusal"`.
 - The client measures latency on every call. The scorer reports results both
   with the 3.0 s deadline enforced and with it ignored, so plan quality and
@@ -194,6 +208,55 @@ reversed. The planner is the client, and it is the planner that blocks.
    `RP_AI_LATE` (the table plan wins) and logs `AI late, using table` with
    `slog2f()`. Any later `SET_PLAN` with that epoch gets `MsgError(ETIME)`.
 6. The planner then sends the next `GET_JOB` and blocks again.
+
+The deadline pulse carries the epoch in its value. A pulse whose epoch is
+not the current one (a timer that fired just as a plan arrived, or one left
+from an earlier episode) is ignored. Epochs never reset while `evccd` runs.
+
+### A planner killed while it waits (io_unblock)
+
+`evccd`'s channel is a resource manager channel, created with
+`_NTO_CHF_UNBLOCK`. A planner that is REPLY-blocked on the held `GET_JOB` is
+not released by a signal or by `kill -9` on its own: the kernel sends
+`evccd` an unblock pulse and the planner stays blocked until `evccd` replies.
+Without a handler, a dead planner would stay a zombie and keep `evccd`'s
+single planner slot, so a restarted planner would get `EBUSY`.
+
+So `evccd` sets the `unblock` entry of its `resmgr_io_funcs_t`. The handler
+calls `evcc_on_unblock(ctp->rcvid)`. If that receive ID is the saved
+waiter, the state clears the waiter and the handler answers
+`MsgError(rcvid, EINTR)`, which lets the planner exit. Any other receive ID
+goes to `iofunc_unblock_default()`. A job that was ready but not yet handed
+out stays ready for the next planner; the deadline still bounds the wait.
+The day-1 probe step 8 checks both halves on the real kernel: without a
+handler the killed client is not reaped; with `MsgError(EINTR)` it is.
+
+### Wire formats
+
+All TCP links use V2GTP framing (8-byte header, then the payload). Our
+payload types are in the vendor range:
+
+| Type | Body | Direction |
+| --- | --- | --- |
+| `0xA001` | JSON session request/result | host tests and simulator |
+| `0xA002` | text session request/result | cp-hal and simulator |
+| `0xA003` | text job | planner to bridge |
+| `0xA004` | text plan | bridge to planner |
+| `0xA005` | one-line error | either way |
+
+The text formats (`key=value` lines, strict: unknown, duplicate or missing
+keys are errors) are specified once in `target/evcc/evcc.h` and implemented
+in C (`target/evcc/evcc_text.c`) and TypeScript (`host/sim/sim-text.ts`,
+`host/bridge/job-text.ts`). The devctl messages are in
+`target/qnx/evcc_devctl.h`.
+
+### Code layout on the target
+
+The state machine, text formats and TCP framing are portable C in
+`target/evcc/`, tested on the Mac (`tests/c/test_evcc.c`) and exercised end
+to end by the Mac twin `build/evcc_demo`. The files in `target/qnx/` are
+thin shells that turn QNX events (devctl, pulses, unblock, timers) into
+calls on that state machine, so the QNX-only code stays small.
 
 Why not `TimerTimeout()` on the sender side? `TimerTimeout()` arms a kernel
 timeout on the calling thread's next blocking call. If `evccd` were the client
@@ -302,11 +365,23 @@ reference: `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref
 | `name_close()`, `name_detach()` | Tear down the probe name | probe | [n/name_close.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/n/name_close.html), [n/name_detach.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/n/name_detach.html) |
 | `slog2_set_default_buffer()` | Make the probe buffer the default | probe | [s/slog2_set_default_buffer.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/s/slog2_set_default_buffer.html) |
 | `procmgr_ability()` | Drop abilities after startup | evccd, cp-hal | [p/procmgr_ability.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/procmgr_ability.html) |
-| `devctl()` | `DCMD_EVCC_GET_JOB` and `DCMD_EVCC_SET_PLAN` | planner | [d/devctl.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/d/devctl.html) |
-| secpol policy language | `evccd_t` and `planner_t` types | `target/qnx/replug.secpol` | [secpol language](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html) |
+| `devctl()` | `DCMD_EVCC_GET_JOB` and `DCMD_EVCC_SET_PLAN`; `DCMD_CP_SESSION` to cp-hal | planner, evccd | [d/devctl.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/d/devctl.html) |
+| `resmgr_io_funcs_t` | Set the `devctl`, `write` and `unblock` handlers | evccd, cp-hal | [r/resmgr_io_funcs_t.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/r/resmgr_io_funcs_t.html) |
+| `iofunc_unblock_default()` | Unblock of a client that is not the held planner | evccd | [i/iofunc_unblock_default.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/i/iofunc_unblock_default.html) |
+| `iofunc_devctl_default()` | Standard devctl commands before ours | evccd, cp-hal | [i/iofunc_devctl_default.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/i/iofunc_devctl_default.html) |
+| `iofunc_write_verify()`, `resmgr_msgread()` | Read the `plug` command written to `/dev/evcc` | evccd | [i/iofunc_write_verify.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/i/iofunc_write_verify.html), [r/resmgr_msgread.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/r/resmgr_msgread.html) |
+| `MsgReplyv()` | Deferred `GET_JOB` reply (devctl header plus job) | evccd | [m/msgreplyv.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreplyv.html) |
+| `pulse_attach()`, `message_connect()` | Deadline pulse code and the side-channel connection the timer targets | evccd | [p/pulse_attach.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/pulse_attach.html), [m/message_connect.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/message_connect.html) |
+| `dispatch_context_alloc()`, `dispatch_block()`, `dispatch_handler()` | Resource manager loop | evccd, cp-hal | [d/dispatch_block.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/d/dispatch_block.html) |
+| `pthread_condattr_setclock()` | Monotonic waits in the session thread | evccd | [p/pthread_condattr_setclock.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/pthread_condattr_setclock.html) |
+| `fork()`, `waitpid()`, `kill()` | Probe step 8: kill a REPLY-blocked client | probe | [f/fork.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/f/fork.html) |
+| `secpolcompile` | Compile `replug.secpol` | build | [secpolcompile](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/s/secpolcompile.html) |
+| secpol policy language | `evccd_t`, `planner_t` and `cphal_t` types | `target/qnx/replug.secpol` | [secpol language](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html) |
 
-The URL paths follow the 8.0 library reference layout. Each one is to be
-opened and confirmed on day 1 (build plan task "Verify QNX doc URLs").
+Every URL in this table was opened on 2026-11-28 and documents the named
+API for QNX SDP 8.0 (build plan task 28). The code in `target/qnx/` is
+written against these pages and syntax-checked on the Mac against stub
+headers only; it has not been compiled with `qcc` yet.
 
 Build and image commands (Windows host with the SDP environment loaded):
 
@@ -317,14 +392,15 @@ Build and image commands (Windows host with the SDP environment loaded):
 
 | Failure | What happens | Driver sees |
 | --- | --- | --- |
-| Planner crashes | Its pending `GET_JOB` is gone. `evccd` has no planner, so it uses the table plan right away and logs it. A restarted planner sends a new `GET_JOB`. | Table retry, no delay. |
+| Planner killed while it waits for a job | The planner is REPLY-blocked on `evccd` and the channel has `_NTO_CHF_UNBLOCK`, so the kernel sends `evccd` an unblock pulse instead of releasing it. `evccd`'s unblock handler answers `MsgError(EINTR)`, clears the waiter, and the planner exits. A restarted planner sends a new `GET_JOB`. Probe step 8 checks this. | Nothing, if no failure is pending. |
+| Planner crashes after taking a job | No `SET_PLAN` arrives. The deadline pulse fires at 3.0 s and the table plan is used. | Table retry. |
 | Planner hangs mid-call | The deadline pulse fires at 3.0 s. Table plan is used. `evccd` is never blocked, because the planner is the one that blocks. | Table retry, inside the normal dwell. |
 | Model returns garbage | `plan-json.ts` or `rp_plan_parse` fails. Treated as invalid: table plan. | Table retry. |
 | Unsafe plan (bad range, DIN at AC, PnC without TLS) | `rp_check_plan` rejects it. Table plan is used. The verdict is logged. | Table retry. |
 | Network down | The client call fails or times out before 3.0 s. Planner posts nothing. Deadline fires. | Table retry. |
 | Late reply | `SET_PLAN` with an old epoch gets `MsgError(ETIME)`. `slog2` line `AI late, using table`. | Table retry. |
 | Model refusal | `stop_reason === "refusal"` is treated as no plan. Deadline fires or the planner reports invalid. | Table retry. |
-| Overloaded model | Server-side fallbacks try another model first. If that is still late, the deadline fires. | Table retry. |
+| Overloaded model | Error returned to the planner; evccd's deadline fires; table plan used. (Server-side fallbacks only retry refusals, not overload or rate-limit errors.) | Table retry. |
 | `rp_tool` parse failure (host side) | The scorer and tests treat it as an error and fail loudly. It never turns into a silent pass. | Not applicable (host only). |
 | Session budget used up | The gate returns `NO_RETRY_TIME` before planning starts, or the check returns it for a plan whose dwell would cross the budget. | Message to unplug and plug in again. |
 | Same failure twice in a row | The gate returns `NO_RETRY_SAME_REASON`. The AI is not asked. | Stop message. |
