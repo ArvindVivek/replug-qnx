@@ -28,6 +28,24 @@ import { CASES, type Case } from './corpus.ts';
 // The deadline evccd arms on a retryable failure: inside the 4 s minimum B1 dwell,
 // with 1 s left to apply the plan.
 export const AI_DEADLINE_MS = 3000;
+// The deadline range evccd accepts (EVCC_DEADLINE_MIN_MS / EVCC_DEADLINE_MAX_MS
+// in target/evcc/evcc.h); the scorer refuses anything evccd would refuse.
+export const AI_DEADLINE_MIN_MS = 500;
+export const AI_DEADLINE_MAX_MS = 9000;
+
+// The deadline the kill check judges against. REPLUG_DEADLINE_MS overrides the
+// default when the Day 0 latency rule (docs/build-plan.md) picks another value,
+// so the live verdict uses the same deadline evccd will arm. A bad value throws
+// instead of silently scoring against 3000 ms.
+export function aiDeadlineMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.REPLUG_DEADLINE_MS;
+  if (raw === undefined || raw === '') return AI_DEADLINE_MS;
+  const ms = Number(raw);
+  if (!Number.isInteger(ms) || ms < AI_DEADLINE_MIN_MS || ms > AI_DEADLINE_MAX_MS) {
+    throw new Error(`REPLUG_DEADLINE_MS must be an integer from ${AI_DEADLINE_MIN_MS} to ${AI_DEADLINE_MAX_MS}, got "${raw}"`);
+  }
+  return ms;
+}
 
 export type Strategy = 'none' | 'naive' | 'appendix' | 'best' | 'ai' | 'ai_nodeadline';
 
@@ -57,7 +75,8 @@ export function buildContext(c: Case, r0: SessionResult): FailureContext {
     evProtocols: c.ev.protocols,
     evseBadProtocols: [],
     evPnc: c.ev.pnc,
-    attempt: 1,
+    // Retries already made (rp_core.h): 0 on the first failure, as evccd sends it.
+    attempt: 0,
     maxAttempts: 3,
     sameReasonCount: 1,
     hardExit: r0.hardExit,
@@ -81,7 +100,7 @@ function tableOutcome(c: Case, ctx: FailureContext, v: Variant): Outcome {
   return runPlan(c, d.plan, d.source);
 }
 
-export async function scoreCase(c: Case, mode: AiMode): Promise<CaseReport> {
+export async function scoreCase(c: Case, mode: AiMode, deadlineMs: number = AI_DEADLINE_MS): Promise<CaseReport> {
   const r0 = simulateSession(c.charger, c.ev, c.first);
   const rep: CaseReport = { id: c.id, kind: c.kind, set: c.set, title: c.title, firstRow: r0.row, outcomes: {}, problems: [] };
   if (r0.ok || r0.row !== c.expectRow) {
@@ -123,7 +142,7 @@ export async function scoreCase(c: Case, mode: AiMode): Promise<CaseReport> {
     if (status === 'late') o.note = `AI late, using table; ${o.note}`;
     return o;
   };
-  const onTime = reply.latencyMs <= AI_DEADLINE_MS;
+  const onTime = reply.latencyMs <= deadlineMs;
   rep.outcomes.ai = judge(!pj.ok ? 'invalid' : onTime ? 'on_time' : 'late');
   if (resolveMode(mode) === 'live') rep.outcomes.ai_nodeadline = judge(pj.ok ? 'on_time' : 'invalid');
   return rep;
@@ -198,7 +217,8 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   const reports: CaseReport[] = [];
-  for (const c of CASES) reports.push(await scoreCase(c, mode));
+  const deadlineMs = aiDeadlineMs();
+  for (const c of CASES) reports.push(await scoreCase(c, mode, deadlineMs));
   printTable(reports);
   const kc = killCheck(reports, 'ai');
   const kcNoDeadline = mode === 'live' ? killCheck(reports, 'ai_nodeadline') : null;
@@ -211,7 +231,7 @@ async function main(): Promise<void> {
   if (kcNoDeadline) console.log(`kill check (live, deadline ignored) ${fmt(kcNoDeadline)}`);
   const out = arg('--out');
   if (out) {
-    writeFileSync(out, JSON.stringify({ mode, promptVersion: PROMPT_VERSION, deadlineMs: AI_DEADLINE_MS, killCheck: kc, killCheckNoDeadline: kcNoDeadline, reports }, null, 2) + '\n');
+    writeFileSync(out, JSON.stringify({ mode, promptVersion: PROMPT_VERSION, deadlineMs, killCheck: kc, killCheckNoDeadline: kcNoDeadline, reports }, null, 2) + '\n');
     console.log(`wrote ${out}`);
   }
   process.exit(kc.pass ? 0 : 1);

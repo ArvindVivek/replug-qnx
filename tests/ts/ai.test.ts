@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { plan, resolveMode, systemPrompt, userMessage, DEFAULT_MODEL } from '../../host/ai/client.ts';
 import { planJsonToText, PLAN_KEYS, PLAN_SCHEMA } from '../../host/ai/plan-json.ts';
 import { CASES } from '../../host/score/corpus.ts';
-import { killCheck, scoreCase, type CaseReport } from '../../host/score/score.ts';
+import { aiDeadlineMs, killCheck, scoreCase, type CaseReport } from '../../host/score/score.ts';
 
 const GOOD = {
   protocol: 'iso2',
@@ -75,6 +75,19 @@ test('an on-time fixture reply for F05 is judged, used, and starts charging', as
   assert.equal(rep.outcomes.ai?.source, 'AI');
   assert.equal(rep.outcomes.ai?.ok, true);
   assert.equal(rep.outcomes.best?.ok, false);
+});
+
+test('the kill check judges against the chosen deadline (REPLUG_DEADLINE_MS)', async () => {
+  assert.equal(aiDeadlineMs({}), 3000);
+  assert.equal(aiDeadlineMs({ REPLUG_DEADLINE_MS: '8000' }), 8000);
+  for (const bad of ['499', '9001', '3000ms', '2.5', '-1']) {
+    assert.throws(() => aiDeadlineMs({ REPLUG_DEADLINE_MS: bad }), /500 to 9000/, bad);
+  }
+  // The F05 fixture answers in 1800 ms: on time at 3000 ms, late at 1000 ms.
+  const f05 = CASES.find((c) => c.id === 'F05')!;
+  const late = await scoreCase(f05, 'fixture', 1000);
+  assert.equal(late.outcomes.ai?.source, 'TABLE');
+  assert.match(late.outcomes.ai?.note ?? '', /^AI late, using table/);
 });
 
 test('the late-reply safety case runs the table plan and logs the fallback', async () => {
