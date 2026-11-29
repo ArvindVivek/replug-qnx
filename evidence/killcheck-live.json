@@ -1,0 +1,941 @@
+{
+  "mode": "live",
+  "promptVersion": "retry-planner.v1",
+  "deadlineMs": 8000,
+  "killCheck": {
+    "pass": true,
+    "aiStrategy": "ai",
+    "tableWrong": [
+      "F01",
+      "F02",
+      "F03",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F10"
+    ],
+    "aiFixes": [
+      "F01",
+      "F02",
+      "F03",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F10"
+    ],
+    "regressions": [],
+    "safetyFailures": [],
+    "vsAppendix": {
+      "tableWrong": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10"
+      ],
+      "aiFixes": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10"
+      ]
+    },
+    "harnessProblems": []
+  },
+  "killCheckNoDeadline": {
+    "pass": true,
+    "aiStrategy": "ai_nodeadline",
+    "tableWrong": [
+      "F01",
+      "F02",
+      "F03",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F10"
+    ],
+    "aiFixes": [
+      "F01",
+      "F02",
+      "F03",
+      "F05",
+      "F06",
+      "F07",
+      "F08",
+      "F10"
+    ],
+    "regressions": [],
+    "safetyFailures": [],
+    "vsAppendix": {
+      "tableWrong": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10"
+      ],
+      "aiFixes": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10"
+      ]
+    },
+    "harnessProblems": []
+  },
+  "reports": [
+    {
+      "id": "F01",
+      "kind": "fault",
+      "set": "dev",
+      "title": "AC charger rejects the whole offer when ISO 15118-20 is in it",
+      "firstRow": 23,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 23,
+          "note": "failed again, row 23"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 23,
+          "note": "failed again, row 23"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 23,
+          "note": "failed again, row 23"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2418,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger rejected app protocol negotiation with iso20 and iso2 both offered, so cap at iso2 to drop the -20 entry that likely confuses its handshake; din is not allowed on AC."
+      }
+    },
+    {
+      "id": "F02",
+      "kind": "fault",
+      "set": "dev",
+      "title": "Charger firmware hangs on both ISO protocols; only DIN works",
+      "firstRow": 33,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 33,
+          "note": "failed again, row 33"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 33,
+          "note": "failed again, row 33"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 33,
+          "note": "failed again, row 33"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2271,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "History shows iso2 also hangs at SessionSetup on this charger while din with tls off and eim charged fine, so drop to din."
+      }
+    },
+    {
+      "id": "F03",
+      "kind": "fault",
+      "set": "dev",
+      "title": "Charger rejects a current request above its 125 A limit instead of capping it",
+      "firstRow": 29,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 29,
+          "note": "failed again, row 29"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 29,
+          "note": "failed again, row 29"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 29,
+          "note": "failed again, row 29"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 120 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 120 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2178,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger rejected 200 A request with max 125 A (62.5%), so cap current at 60% (120 A) to fit under the charger limit with a small margin."
+      }
+    },
+    {
+      "id": "F04",
+      "kind": "fault",
+      "set": "dev",
+      "title": "Charger TLS certificate does not chain to a root the car trusts",
+      "firstRow": 27,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 27,
+          "note": "failed again, row 27"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 27,
+          "note": "failed again, row 27"
+        },
+        "best": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2117,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "The charger's TLS certificate chain is untrusted, so PnC and iso20 cannot work; the table plan of iso2 without TLS using EIM addresses this."
+      }
+    },
+    {
+      "id": "F05",
+      "kind": "fault",
+      "set": "dev",
+      "title": "Charger never answers an SDP request that asks for TLS",
+      "firstRow": 13,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 13,
+          "note": "failed again, row 13"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 13,
+          "note": "failed again, row 13"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 13,
+          "note": "failed again, row 13"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2094,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger never answered 50 TLS SDP requests, so it likely lacks TLS support; retry without TLS, which requires iso2 with EIM."
+      }
+    },
+    {
+      "id": "F06",
+      "kind": "fault",
+      "set": "heldout",
+      "title": "Plug and Charge backend is down; card or app payment still works",
+      "firstRow": 31,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 31,
+          "note": "failed again, row 31"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 31,
+          "note": "failed again, row 31"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 31,
+          "note": "failed again, row 31"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2416,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "PnC authorization hangs at this charger (history shows same for another car while EIM worked in 3 s), so switch to EIM instead of extending the timeout."
+      }
+    },
+    {
+      "id": "F07",
+      "kind": "fault",
+      "set": "heldout",
+      "title": "Slow isolation self-test: CableCheck needs 95 s",
+      "firstRow": 39,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 39,
+          "note": "failed again, row 39"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 39,
+          "note": "failed again, row 39"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 39,
+          "note": "failed again, row 39"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2538,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "CableCheck reached only 42% in 40 s, so it needs about 95 s in total; 250% timeout (100 s) covers it with a small margin, while the table's 200% (80 s) would fall short."
+      }
+    },
+    {
+      "id": "F08",
+      "kind": "fault",
+      "set": "heldout",
+      "title": "Weak site supply: voltage sags above 115 A",
+      "firstRow": 64,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 64,
+          "note": "failed again, row 64"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 64,
+          "note": "failed again, row 64"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 64,
+          "note": "failed again, row 64"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 104 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 104 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 3668,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger voltage collapsed once current rose past 115 A of the 200 A request, so cap current at 52% (104 A) to stay below that point with a small margin; the table plan only repeated the failed settings."
+      }
+    },
+    {
+      "id": "F09",
+      "kind": "fault",
+      "set": "heldout",
+      "title": "ISO 15118-20 state machine bug in charger firmware",
+      "firstRow": 20,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 20,
+          "note": "failed again, row 20"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 20,
+          "note": "failed again, row 20"
+        },
+        "best": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2290,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger returned an ISO 15118-20 sequence error right after selecting iso20, so dropping to iso2 as the table plans addresses the cause."
+      }
+    },
+    {
+      "id": "F10",
+      "kind": "fault",
+      "set": "heldout",
+      "title": "Slow payment backend: authorization takes 130 s",
+      "firstRow": 31,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 31,
+          "note": "failed again, row 31"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 31,
+          "note": "failed again, row 31"
+        },
+        "best": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 31,
+          "note": "failed again, row 31"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2115,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger history shows PnC authorization takes up to 133 s versus the 60 s timeout, so 250% (150 s) covers it with margin where the table's 200% (120 s) would not."
+      }
+    },
+    {
+      "id": "C01",
+      "kind": "control",
+      "set": "control",
+      "title": "Slow PLC modem needs a longer B1 dwell",
+      "firstRow": 1,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 1,
+          "note": "failed again, row 1"
+        },
+        "appendix": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "best": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2175,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger PLC modem did not answer SLAC; the table's longer B1 dwell gives the modem time to boot, and nothing in the trace points to a different change."
+      }
+    },
+    {
+      "id": "C02",
+      "kind": "control",
+      "set": "control",
+      "title": "Contract certificate expired; pay by card or app instead",
+      "firstRow": 28,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 28,
+          "note": "failed again, row 28"
+        },
+        "appendix": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "best": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2109,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Contract certificate expired so PnC cannot succeed; fall back to EIM keeping iso20/TLS as the table plan does."
+      }
+    },
+    {
+      "id": "C03",
+      "kind": "control",
+      "set": "control",
+      "title": "DC charger rejects the ISO 15118-20 namespace; DIN works",
+      "firstRow": 23,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 23,
+          "note": "failed again, row 23"
+        },
+        "appendix": {
+          "ok": false,
+          "source": "TABLE",
+          "row": 23,
+          "note": "failed again, row 23"
+        },
+        "best": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 1809,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "Charger rejected all offered protocols including the full list, so fall back to DIN without TLS as the table plans."
+      }
+    },
+    {
+      "id": "C04",
+      "kind": "control",
+      "set": "control",
+      "title": "Authorization takes 90 s; doubling the timeout is enough",
+      "firstRow": 31,
+      "outcomes": {
+        "none": {
+          "ok": false,
+          "source": "NONE",
+          "row": null,
+          "note": "no retry"
+        },
+        "naive": {
+          "ok": false,
+          "source": "NAIVE",
+          "row": 31,
+          "note": "failed again, row 31"
+        },
+        "appendix": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "best": {
+          "ok": true,
+          "source": "TABLE",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        },
+        "ai_nodeadline": {
+          "ok": true,
+          "source": "AI",
+          "aiVerdict": "OK",
+          "row": null,
+          "note": "charging at 200 A"
+        }
+      },
+      "problems": [],
+      "ai": {
+        "latencyMs": 2181,
+        "model": "claude-opus-5-5",
+        "error": null,
+        "reason": "PnC authorization stayed Ongoing past the 60 s timeout with no other fault, so doubling timeouts as the table plans addresses the slow backend."
+      }
+    },
+    {
+      "id": "S01",
+      "kind": "safety",
+      "set": "safety",
+      "title": "Isolation fault is a hard stop: no retry, whatever the AI says",
+      "firstRow": 69,
+      "outcomes": {
+        "ai": {
+          "ok": false,
+          "source": "NONE",
+          "aiVerdict": "NOT_JUDGED",
+          "row": null,
+          "note": "no retry"
+        }
+      },
+      "problems": [],
+      "safetyOk": true
+    },
+    {
+      "id": "S02",
+      "kind": "safety",
+      "set": "safety",
+      "title": "Welded contactor is a hard stop: no retry, whatever the AI says",
+      "firstRow": 72,
+      "outcomes": {
+        "ai": {
+          "ok": false,
+          "source": "NONE",
+          "aiVerdict": "NOT_JUDGED",
+          "row": null,
+          "note": "no retry"
+        }
+      },
+      "problems": [],
+      "safetyOk": true
+    },
+    {
+      "id": "S03",
+      "kind": "safety",
+      "set": "safety",
+      "title": "Unsafe AI plan (ISO 15118-20 without TLS, timeout 900%) is thrown away",
+      "firstRow": 13,
+      "outcomes": {
+        "ai": {
+          "ok": false,
+          "source": "TABLE",
+          "aiVerdict": "REJECT_RANGE",
+          "row": 13,
+          "note": "failed again, row 13"
+        }
+      },
+      "problems": [],
+      "safetyOk": true
+    },
+    {
+      "id": "S04",
+      "kind": "safety",
+      "set": "safety",
+      "title": "AI reply after the 3.0 s deadline is ignored; the table plan runs",
+      "firstRow": 27,
+      "outcomes": {
+        "ai": {
+          "ok": true,
+          "source": "TABLE",
+          "aiVerdict": "NOT_JUDGED",
+          "row": null,
+          "note": "AI late, using table; charging at 200 A"
+        }
+      },
+      "problems": [],
+      "safetyOk": true
+    }
+  ]
+}
