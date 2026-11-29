@@ -97,7 +97,44 @@ ChargeX concluded in September 2025. Its overview of 9/30/25 hands the work off 
 - The EV offers protocols in the SupportedAppProtocol handshake by namespace, highest priority first. Replug's "protocol" setting means the highest protocol offered; lower ones are offered too.
 - CharIN's January 2026 guideline on authorization timeouts recommends 140 s for the authorization Ongoing timeout.
 
-Timeouts used in the simulator come from Josev's defaults. **They are simulation parameters, not claims about any real charger or EV**: SDP 0.25 s, SupportedAppProtocol 2.0 s, Communication Setup 20 s, Sequence 60 s, Ongoing 60 s. We do not claim exact CurrentDemand timeouts.
+### Timeouts the design depends on
+
+The ISO 15118-2 and DIN SPEC 70121 texts are paywalled and we did not read them. Each value below is **Verified as implemented** in an open-source stack, with the file it comes from, and **Unverified against the standard text**. Josev's files cite the standard clauses they follow (DIN SPEC 70121 sections 9.6.2 and 9.6.5.5, Tables 75 and 77). Checked 2026-11-28 against Josev `main` at commit f36c2b0 (the repo moved from SwitchEV to ecog-io).
+
+| Timeout | DIN SPEC 70121 | ISO 15118-2 | Simulator | Where Replug uses it | Source |
+|---|---|---|---|---|---|
+| SDP response wait, per request | 0.25 s | 0.25 s | 0.25 s | row 13 (SDP timeout) | Josev `shared/messages/timeouts.py` (`SDP_REQ`) |
+| SDP requests before giving up | 50 | 50 | 50 | row 13 | Josev `evcc/comm_session_handler.py` (`SDP_MAX_REQUEST_COUNTER = 50`, "up to 49 retries") |
+| SupportedAppProtocol response | 2 s | 2.0 s | not modeled separately | row 23 (handshake) | Josev `din_spec/timeouts.py`, `shared/messages/timeouts.py` |
+| Communication setup (EVCC) | 20 s | 20 s | 20 s | rows 27, 28 (TLS, contract certificate) | Josev `din_spec/timeouts.py`, `shared/messages/timeouts.py` |
+| Communication setup (SECC performance time) | not listed | 18 s | not modeled | none | EVerest `modules/EVSE/EvseV2G/v2g.hpp` (`V2G_COMMUNICATION_SETUP_TIMEOUT 18000`, citing V2G2-723) |
+| Ongoing (EVCC, authorization loop) | not listed | 60 s | 60 s | row 31 (authorization timeout) | Josev `shared/messages/timeouts.py` (`V2G_EVCC_ONGOING_TIMEOUT`) |
+| Sequence (SECC) | 60 s | 60 s | not modeled | none | Josev `din_spec/timeouts.py`; EVerest `V2G_SEQUENCE_TIMEOUT_60S`, citing V2G2-443 |
+| CableCheck (EVCC) | 40 s | 40 s | 40 s | row 39 (CableCheck timeout) | Josev `din_spec/timeouts.py` and `iso15118_2/timeouts.py` (`V2G_EVCC_CABLE_CHECK_TIMEOUT = 40`) |
+| PreCharge (EVCC) | 7 s | 7 s | not modeled | none | same files (`V2G_EVCC_PRE_CHARGE_TIMEOUT = 7`) |
+| Per-message request/response | 2 s (CurrentDemand 0.25 s) | 2 s, 5 s for certificate, payment details and PowerDelivery (CurrentDemand 0.25 s) | not modeled | none | same files |
+
+What this means for Replug:
+
+- The design does not depend on any value being exact. A plan's `timeout_pct` (100 to 300%) scales the four simulated timeouts above, and the corpus faults are set well past them (for example CableCheck takes 95 s against a 40 s timeout). **Inferred.**
+- The 3.0 s AI deadline does not depend on any of these values. It depends only on the 4 s minimum B1 dwell from the Seamless Retry report (section 2).
+- CharIN recommends 140 s for the authorization Ongoing timeout (above), against Josev's 60 s. Fault F10 (authorization takes 130 s) sits between the two values on purpose.
+
+**These are simulation parameters, not claims about any real charger or EV.**
+
+### EU AFIR: what the 2027 ISO 15118-20 rule covers
+
+**Verified** from the Official Journal text of Commission Delegated Regulation (EU) 2025/656 (we read the Spanish-language edition; the English EUR-Lex page would not load for us), Annex, point 5, which replaces point 2.1 of Annex II to AFIR, Regulation (EU) 2023/1804:
+
+- **2.1.1:** every publicly accessible AC and DC recharging point, for light and heavy EVs, installed or renovated from **8 January 2026** must comply with at least EN ISO 15118-1 to -5 (including 15118-2:2016).
+- **2.1.2:** every publicly accessible AC and DC recharging point installed or renovated from **1 January 2027** must comply with at least **EN ISO 15118-20:2022**. Where such a point offers automatic authentication and authorization, such as Plug & Charge, it must comply with **both** 15118-2:2016 and 15118-20:2022.
+- **2.1.3:** private AC and DC recharging points installed or renovated from 1 January 2027 must comply with EN IEC 61851-1 (mode 2) or EN ISO 15118-20 (modes 3 and 4).
+
+So the sources that disagree are both partly right. The ISO 15118-20 rule covers **all** new or renovated public chargers, not only those offering Plug & Charge. Plug & Charge chargers additionally have to keep ISO 15118-2. Existing chargers do not have to be retrofitted.
+
+Why it matters for Replug (**Inferred**): from 2027, EU fleets will mix -20 chargers, -2 chargers and older EVs. Namespace and TLS mismatches, such as rows 23 and 27 in Appendix C, become more common, not less. Replug does not claim AFIR compliance.
+
+**Unverified:** how compliance will be tested. Conformance test parts for -20 are reported as unresolved, and DG MOVE set up a working group in September 2026 to write Q&A guidance (AMPECO policy summary, not the regulation).
 
 ## 4. Simulator survey
 
@@ -142,6 +179,7 @@ These are **analyst estimates**, quoted only for context and not used in any cla
 
 - EV charging management software platforms: GMI puts the market at $3.4B in 2025 rising to $31.5B in 2035. IMARC puts it at $1.97B in 2025 rising to $22.87B in 2034. The two firms disagree by almost 2x, which is normal for this kind of estimate.
 - **Verified** (AFDC station counts): 81,144 public DC fast charging ports in the US.
+- **Verified, with a caveat** (IEA Global EV Outlook 2026, released 2026-05-20): global electric car sales grew about 20% in 2025 to **more than 20 million**, about one in four new cars sold. The IEA forecasts 23 million (28% of car sales) for 2026. The caveat is that iea.org returned 403 to our direct fetch, so we read this through the IEA page text as indexed by search, plus press coverage. The IEA's Global Energy Review 2026 rounds the same year to about 21 million.
 - **Inferred:** at 6.0% failed attempts per DCFC visit, even a modest cut in failed starts saves many driver-hours a year. We do not put a number on this, because we have no field data on how many failures Replug would fix.
 
 ## 8. Sources
@@ -168,6 +206,17 @@ Protocols:
 
 - CharIN guideline for authorization timeout, 2026-01-14: https://www.charin.global/media/pages/technology/knowledge-base/d21eddb86e-1771503738/20260114_guidelines_for_authorization_timeout.pdf
 - CharIN position paper on ISO 15118 under AFIR, 2026-08-03: https://www.charin.global/media/pages/technology/knowledge-base/8ecf73210e-1785852559/20260803_position_paper_clarifying_iso_15118_implementation_under_afir_v2.pdf
+- Delegated Regulation (EU) 2025/656, EUR-Lex (English): https://eur-lex.europa.eu/eli/reg_del/2025/656/oj/eng
+- The same regulation, Official Journal PDF that we read (Spanish edition, BOE mirror): https://www.boe.es/doue/2025/656/L00001-00010.pdf
+- AMPECO, September 2026 EV charging policy update (compliance testing status): https://www.ampeco.com/blog/september-2026-ev-charging-policy-update/
+
+Timeout sources:
+
+- Josev timeouts (shared, ISO 15118-2 and -20): https://github.com/ecog-io/iso15118/blob/f36c2b0/iso15118/shared/messages/timeouts.py
+- Josev ISO 15118-2 timeouts: https://github.com/ecog-io/iso15118/blob/f36c2b0/iso15118/shared/messages/iso15118_2/timeouts.py
+- Josev DIN SPEC 70121 timeouts: https://github.com/ecog-io/iso15118/blob/f36c2b0/iso15118/shared/messages/din_spec/timeouts.py
+- Josev SDP retry count: https://github.com/ecog-io/iso15118/blob/f36c2b0/iso15118/evcc/comm_session_handler.py
+- EVerest EvseV2G timeouts: https://github.com/EVerest/everest-core/blob/main/modules/EVSE/EvseV2G/v2g.hpp
 
 Simulators:
 
@@ -184,5 +233,8 @@ Market (analyst estimates):
 
 - GMI: https://www.gminsights.com/industry-analysis/ev-charging-management-software-platform-market
 - IMARC: https://www.imarcgroup.com/ev-charging-management-software-platform-market
+- IEA Global EV Outlook 2026, executive summary: https://www.iea.org/reports/global-ev-outlook-2026/executive-summary
+- IEA Global Energy Review 2026, electric vehicles: https://www.iea.org/reports/global-energy-review-2026/technology-electric-vehicles
+- Electrek coverage of the Outlook, 2026-05-19: https://electrek.co/2026/05/19/iea-global-ev-sales-headed-for-another-record-year-despite-the-slowdown/
 
 QNX: the full list of API pages is in [design.md](design.md).
