@@ -1,0 +1,28 @@
+# Build output (Mac and QNX)
+build/
+*.o
+*.dSYM/
+
+# Node
+node_modules/
+
+# Python (only if a venv is ever needed)
+.venv/
+__pycache__/
+
+# Secrets: the live AI key lives in the environment, never in the repo
+.env
+.env.*
+
+# QNX SDK material must never be committed (license terms)
+qnx800/
+qnxsdp-env.*
+*.ifs
+*.vmdk
+*.vmx
+*.qnxlicense
+mkqnximage-out/
+output/
+
+# Raw evidence scratch (curated evidence files are committed by hand)
+evidence/raw/
