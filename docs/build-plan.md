@@ -60,12 +60,13 @@ its Windows day at all.
 | 30 | [WIN] Day 0 | Install QNX SDP 8.0 with QNX Software Center and activate the free license | `qcc -V` lists `gcc_ntox86_64` after loading `qnxsdp-env.bat` | open |
 | 31 | [WIN] Day 0 | Build the VMware image with `mkqnximage --type=vmware --arch=x86_64 --build` | The output folder has a `.vmx` file | open |
 | 32 | [WIN] Day 0 | Boot the VM in VMware Workstation Player and reach it over SSH | `ssh` login works and `uname -a` reports QNX 8.0 | open |
-| 43 | Day 0, no VM | Latency run: `make latency-live` with `ANTHROPIC_API_KEY` set (30 live planner calls per model). [MAC] if the owner allows a key on the Mac | `evidence/latency-live.json` written with p50 and p95 for `claude-opus-5-5` and `claude-haiku-5-5`; the chosen model and deadline recorded in the README "Chosen:" line | open |
-| 38 | Day 0, no VM | Live kill check: `make killcheck-live` with the model and deadline the latency run chose (`REPLUG_MODEL`, `REPLUG_DEADLINE_MS`). [MAC] if the owner allows a key on the Mac | `evidence/killcheck-live.json` written; kill check line recorded, pass or fail | open |
+| 43 | Day 0, no VM | Latency run: `make latency-live` with `ANTHROPIC_API_KEY` set (30 live planner calls per model). [MAC] if the owner allows a key on the Mac | `evidence/latency-live.json` written with p50 and p95 for `claude-opus-5-5` and `claude-haiku-5-5`; the chosen model and deadline recorded in the README "Chosen:" line | done 2026-11-29 [MAC]: Opus p50 2529 / p95 6801 ms, Haiku p50 3374 / p95 5107 ms, 0 errors; rule 3, Opus at 8000 ms |
+| 38 | Day 0, no VM | Live kill check: `make killcheck-live` with the model and deadline the latency run chose (`REPLUG_MODEL`, `REPLUG_DEADLINE_MS`). [MAC] if the owner allows a key on the Mac | `evidence/killcheck-live.json` written; kill check line recorded, pass or fail | done 2026-11-29 [MAC]: PASS at 8000 ms; AI fixed 8 of the 8 faults the best table gets wrong (10 of 10 with the table), 0 regressions, 0 safety failures |
 
 ### Choosing the model and the deadline (task 43)
 
-The 3.0 s deadline is a question for the latency run, not an assumption.
+The deadline is a question for the latency run, not an assumption (the
+plan started at 3.0 s).
 `host/ai/latency.ts` applies this rule to the p95 of each model's planner
 call (an error or a timeout counts as infinitely slow), and the first rule
 that holds wins:
@@ -88,6 +89,12 @@ Cut rule (review section 8.4): Replug is cut on Day 0 if the live kill
 check fixes fewer than 2 of 10 faults, or if rule 4 is the only rule that
 holds. Otherwise it keeps its Windows day.
 
+Result (2026-11-29, on the Mac): rule 3 held, and the live kill check
+passed with 8 of 8 fixed. **Replug is not cut.** 8000 ms is now the default
+deadline (`EVCC_DEADLINE_DEFAULT_MS`, `replay.ts`, `score.ts`). The slowest
+live reply was 3668 ms (F08), so every reply would have fit 8000 ms with
+room to spare.
+
 ## Windows phase
 
 | # | Tag | Task | Acceptance check | Status |
@@ -96,7 +103,7 @@ holds. Otherwise it keeps its Windows day.
 | 34 | [WIN] | Run the day-1 probe in the VM, then `rp_tool` on QNX against the same corpus contexts (task 35 folded in) | All 8 steps print PASS, or each FAIL is handled per `docs/day1-probes.md`; `rp_tool rows` on QNX matches the Mac byte for byte | open |
 | 36 | [WIN] | Start `cp_hal`, `evccd`, and `planner` in the VM | `ls /dev/evcc /dev/cp0` works; `slog2info` shows startup lines | open |
 | 37 | [WIN] | Run the charger simulator and the planner bridge on Windows against the VM over TCP (V2GTP 0xA002 text) | F01 runs end to end; `slog2info` shows the same decision and `RESULT` lines as `node host/demo/replay.ts --case F01` | open |
-| 39 | [WIN] | Deadline demo: `planner --delay-ms 4000` | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | open |
+| 39 | [WIN] | Deadline demo: `planner --delay-ms 10000` (longer than any allowed deadline) | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | open |
 | 40 | [WIN] | Capture evidence: probe output, slog2 logs, kill check JSON, screenshots, video takes | Every file in `evidence/README.md` exists | open |
 | 41 | [WIN] | Record the video takes per `docs/video-script.md` | Every `[LIVE]` shot captured from the VM | open |
 | 44 | [MAC] | Edit the video | Final cut under 3:00 | open |
@@ -105,5 +112,6 @@ holds. Otherwise it keeps its Windows day.
 Task 35 is folded into task 34 (one command). Tasks 42 and 44 need only a
 browser and a video editor, so they run on the Mac once the evidence is in.
 
-Totals: 43 tasks (35 folded into 34): 29 [MAC] done; 5 Day 0 (3 [WIN],
-2 no VM); 9 Windows phase (7 [WIN], 2 [MAC]). Open: 14.
+Totals: 43 tasks (35 folded into 34): 29 [MAC] done; 5 Day 0 (3 [WIN]
+open, 2 no VM done on the Mac); 9 Windows phase (7 [WIN], 2 [MAC]).
+Open: 12.

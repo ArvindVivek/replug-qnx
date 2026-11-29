@@ -2,7 +2,7 @@
 
 When a DC fast charging session fails to start, Replug, running in the EV on
 QNX, picks the settings for the next try. Two parts work with no network at
-all: a hard 3.0 s deadline, enforced by a QNX timer, and a fixed C safety
+all: a hard 8.0 s deadline, enforced by a QNX timer, and a fixed C safety
 check. On top of them, an AI planner reads the failure trace and suggests a
 retry plan; the safety check accepts or rejects it, and if the AI is late or
 unreachable the lookup table plan runs instead.
@@ -42,7 +42,7 @@ cp-hal (/dev/cp0, prio 40) <--V2GTP/TCP-------------------->| charger simulator
    ^ devctl CP_SESSION                                      |
    |                                                        |
 evccd (/dev/evcc, prio 40)                                  |
-   |  failure: arm 3.0 s timer, hold the job                |
+   |  failure: arm 8.0 s timer, hold the job                |
    v  GET_JOB (reply held until a job exists)               |
 planner (prio 10, relay) <--V2GTP/TCP---------------------->| planner bridge --> AI model
    |  SET_PLAN with epoch                                   |
@@ -55,9 +55,9 @@ C safety check in evccd --> AI plan, or the table plan      |
   runs the `rp_tool` binary, so the Mac tests and the QNX target judge plans
   with the same code.
 - **The deadline is enforced by QNX, not by the AI client.** `evccd` arms a
-  `timer_create()` timer with a `SIGEV_PULSE` at 3.0 s, inside the 4 s minimum
-  dwell before the next try. A plan that arrives after the pulse gets
-  `MsgError(ETIME)` and the log line `AI late, using table`.
+  `timer_create()` timer with a `SIGEV_PULSE` at 8.0 s, inside the 10 s
+  maximum dwell before the next try. A plan that arrives after the pulse
+  gets `MsgError(ETIME)` and the log line `AI late, using table`.
 - **The AI can only pick settings.** It returns JSON that matches a fixed
   schema (protocol, TLS, authorization mode, timeouts, current limit, and a
   short driver message). The C check rejects any unsafe or out-of-range plan.
@@ -68,11 +68,16 @@ C safety check in evccd --> AI plan, or the table plan      |
   first model declines is retried on a second model. Overload and
   rate-limit errors are not retried. They count as "AI late" and the table
   plan is used.
-- **The 3.0 s deadline is a measured choice.** On Day 0, `make latency-live`
-  makes 30 live planner calls per model and reports p50 and p95. The rule
-  for picking the model and the deadline is in
-  [docs/build-plan.md](docs/build-plan.md) (Day 0). Chosen: *not measured
-  yet; the default stays `claude-opus-5-5` with a 3.0 s deadline until it is.*
+- **The deadline is a measured choice.** `make latency-live` makes 30 live
+  planner calls per model and reports p50 and p95; the rule for picking the
+  model and the deadline is in [docs/build-plan.md](docs/build-plan.md)
+  (Day 0). Measured on 2026-11-29 (`evidence/latency-live.json`):
+  `claude-opus-5-5` p50 2529 ms, p95 6801 ms; `claude-haiku-5-5` p50
+  3374 ms, p95 5107 ms; no errors. Neither p95 fits a 3.0 s deadline, so
+  rule 3 applies. Chosen: **`claude-opus-5-5` with an 8.0 s deadline.**
+  The cost: the AI usually answers in about 2.5 s, inside the normal 5 s
+  dwell, so it adds no wait; when it is late, the retry starts at about
+  8 s instead of 5 s.
 
 Full design: [docs/design.md](docs/design.md).
 
@@ -103,7 +108,7 @@ make test
    latency rule, and end-to-end demo tests.
 4. `killcheck`: the kill check against fixture plans.
 
-Last Mac run (2026-11-28): C core 183/183 checks, C evcc 289/289 checks,
+Last Mac run (2026-11-29): C core 183/183 checks, C evcc 289/289 checks,
 TypeScript 52/52 tests, typecheck clean. The kill check harness passes on
 hand-written reference plans (fixture mode); that tests the harness, not
 the AI.
@@ -134,15 +139,24 @@ failures on 4 safety cases.** The 10 faults are split into 5 dev cases
   as written in Appendix C fixes 0 of 10, the tuned table 2 of 10, reference
   plans 10 of 10.
 - `make killcheck-live` calls the real model (needs `ANTHROPIC_API_KEY`) and
-  writes `evidence/killcheck-live.json`. **This is the real verdict, and it
-  has not been run yet.**
+  writes `evidence/killcheck-live.json`. This is the real verdict.
+
+**Live result (2026-11-29, `claude-opus-5-5`, prompt `retry-planner.v1`,
+8.0 s deadline): PASS.** The tuned table fixes 2 of the 10 faults and gets
+8 wrong; the AI fixes all 8 of those (F01 F02 F03 F05 F06 F07 F08 F10), so
+table plus AI fixes 10 of 10. That includes all 5 held-out faults (F06 to
+F10). Regressions on the 4 control cases: 0. Safety failures: 0. Every
+reply came in under 8.0 s; the slowest was F08 at 3668 ms. At a 3.0 s
+deadline, only F08 would have been late, which would leave 7 of 8 (worked
+out from the recorded times, not a separate run). This is one run, so the
+numbers are a single sample, not an average.
 
 ## Run it on QNX (Windows)
 
 QNX SDP 8.0 runs on a Windows PC with a VMware guest. Every QNX timing
 number we report comes from that VMware guest, not from car hardware, and
 is stated against our own bound (for example "the deadline fired within
-X ms of 3000 ms"), not as an absolute claim. Steps, in order:
+X ms of 8000 ms"), not as an absolute claim. Steps, in order:
 [docs/windows-runbook.md](docs/windows-runbook.md). The first thing to run
 in the VM is the day-1 probe (`probes/replug_probe.c`), which checks the
 QNX behavior the design depends on: [docs/day1-probes.md](docs/day1-probes.md).

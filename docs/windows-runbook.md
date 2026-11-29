@@ -206,8 +206,10 @@ make latency-live
 ```
 
 It writes `evidence/latency-live.json` and prints p50 and p95 per model and
-the chosen model and deadline (rule in `docs/build-plan.md`, Day 0). If the
-choice is not Opus at 3000 ms, set it before the kill check:
+the chosen model and deadline (rule in `docs/build-plan.md`, Day 0). The
+Mac run on 2026-11-29 chose Opus at 8000 ms, and that is now the default in
+evcc.h, `replay.ts` and the scorer. If this run chooses differently, set it
+before the kill check:
 `export REPLUG_MODEL=<model>` and `export REPLUG_DEADLINE_MS=<ms>` (the
 scorer then judges against that deadline), and put `deadline_ms=<ms>` in the
 evcc config (`replay.ts --emit-config --deadline-ms <ms>`). Then:
@@ -234,7 +236,7 @@ again:
 
 ```
 slay planner
-/tmp/planner --host <windows-ip> --delay-ms 4000 &
+/tmp/planner --host <windows-ip> --delay-ms 10000 &
 echo plug > /dev/evcc
 slog2info > /tmp/deadline-slog2.txt
 ```
@@ -243,7 +245,10 @@ Acceptance: the log shows `AI late, using table`, then `decision <e>:
 source=TABLE`, and the planner's late post is refused (`plan <e> late:
 evccd used the table`). The slog2 timestamps of `job <e> ready` and `AI
 late, using table` give the deadline accuracy; report it against our own
-bound (how far from 3000 ms), and say it was measured in a VMware guest.
+bound (how far from the configured `deadline_ms`, 8000 ms by default), and
+say it was measured in a VMware guest. The 10000 ms delay is longer than
+the largest deadline evccd accepts (9000 ms), so the plan is late at any
+setting.
 Save it: `scp root@<vm-ip>:/tmp/deadline-slog2.txt evidence/`.
 
 ## 13. Evidence to save

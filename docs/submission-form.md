@@ -24,16 +24,17 @@ When a charging session fails to start, Replug, running in the car's charging co
 
 - Checks the failure against ChargeX's table. Hard faults (a welded contactor, lost ground, an isolation failure) end the episode at once. The AI is never asked.
 - Otherwise asks an AI planner for a better retry plan, using what the car knows: the failure, whether the charger is AC or DC, which protocols already failed there, and past sessions at this charger.
-- Gives the AI 3.0 seconds. The charger must wait at least 4 seconds between attempts anyway, so the AI adds no waiting time.
+- Gives the AI up to 8.0 seconds. The car waits about 5 seconds between attempts anyway, and in our live run the AI answered in under 4 seconds every time, so it added no waiting time. If it is ever slower, the retry starts at most about 3 seconds later than usual, still inside the standard's 10 second limit.
 - Runs every plan, from the AI or the table, through fixed C safety checks. Examples: no DIN at an AC charger, no Plug & Charge without TLS, no settings outside the standard's limits, and no repeating settings that already failed twice.
 - Uses the standard table plan if the AI is late, wrong or unavailable.
 
 Results on our 10-fault test set, where the standard table picks the wrong retry:
 
-- Table plus AI fixed [FILL FROM evidence/killcheck-live.json] of 10.
-- The best-effort table fixed [FILL FROM evidence/killcheck-live.json] of 10.
-- Control regressions: [FILL FROM evidence/killcheck-live.json]. Unsafe plans accepted: [FILL FROM evidence/killcheck-live.json].
-- Median AI answer time: [FILL FROM evidence/latency-live.json] ms (p95 [FILL FROM evidence/latency-live.json] ms). Deadline accuracy on QNX: [FILL FROM evidence/deadline-slog2.txt] ms from 3.0 s, measured in a VMware guest, not car hardware.
+- Table plus AI fixed 10 of 10, including all 5 held-out faults.
+- The best-effort table fixed 2 of 10. The table exactly as ChargeX wrote it fixed 0 of 10.
+- Control regressions: 0. Unsafe plans accepted: 0.
+- Median AI answer time: 2529 ms (p95 6801 ms), from 30 live calls. Deadline accuracy on QNX: [FILL FROM evidence/deadline-slog2.txt] ms from 8.0 s, measured in a VMware guest, not car hardware.
+- This is one live run of the test set (2026-11-29), not an average of many.
 
 ## How we built it
 
@@ -64,8 +65,8 @@ Results on our 10-fault test set, where the standard table picks the wrong retry
 
 ## Accomplishments that we're proud of
 
-- The AI can never make a retry less safe: the deadline and the C checks hold whether the AI is fast, slow, wrong or offline. It can still pick a safe plan that fails where the table would have worked; the 4 control cases measure that, and the live run had [FILL FROM evidence/killcheck-live.json] such regressions.
-- A real, reproducible kill check with a held-out set, run live: [FILL FROM evidence/killcheck-live.json].
+- The AI can never make a retry less safe: the deadline and the C checks hold whether the AI is fast, slow, wrong or offline. It can still pick a safe plan that fails where the table would have worked; the 4 control cases measure that, and the live run had 0 such regressions.
+- A real, reproducible kill check with a held-out set, run live: it passed, with the AI fixing all 8 faults the best table gets wrong, 0 regressions and 0 unsafe plans accepted.
 - QNX deadline measured on the target (VMware guest): [FILL FROM evidence/deadline-slog2.txt].
 
 ## What we learned

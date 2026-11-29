@@ -19,7 +19,7 @@ absolute claim.
 | `probe-slog2.txt` | `slog2info` after the probe | 8 | 34 |
 | `qnx-rows.txt`, `host-rows.txt` | `rp_tool rows` on QNX and on the host | 9 | 34 |
 | `demo-slog2.txt` | `slog2info` after the F01 run | 10 | 37 |
-| `deadline-slog2.txt` | `slog2info` after `planner --delay-ms 4000` | 12 | 39 |
+| `deadline-slog2.txt` | `slog2info` after `planner --delay-ms 10000` | 12 | 39 |
 | `screenshots/` | VM console and simulator windows | 8 to 12 | 40 |
 
 ## Where each submission value comes from

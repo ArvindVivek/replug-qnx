@@ -24,7 +24,7 @@ The design rests on three rules:
   |  cp-hal  (/dev/cp0)      evccd  (/dev/evcc, priority 40)    |
   |  control pilot state <-> retry core (target/core, C11)      |
   |  B1/B2/C, PWM duty       Appendix C table + safety checks   |
-  |                          deadline timer (3.0 s)             |
+  |                          deadline timer (8.0 s)             |
   |                               ^  devctl: GET_JOB / SET_PLAN |
   |                               |                             |
   |                          planner (priority 10, relay)       |
@@ -76,14 +76,16 @@ every table, check, and decision, so the host never re-implements a rule.
    (`rp_retry_allowed`). If retry is not allowed, it stops and shows a driver
    message. The AI is never asked.
 3. `evccd` computes the table plan right away. This is the fallback.
-4. `evccd` increments the epoch, arms the 3.0 s deadline, and answers the
+4. `evccd` increments the epoch, arms the deadline (8.0 s, see "Deadline
+   and fallback"), and answers the
    planner's pending `DCMD_EVCC_GET_JOB` with the job.
 5. The planner calls the model and posts `DCMD_EVCC_SET_PLAN` with the epoch.
 6. If the plan arrives before the deadline and passes `rp_check_plan`, it is
    used (source `AI`). Otherwise the table plan is used (source `TABLE`).
-7. The retry starts at the end of the B1 dwell. The dwell is at least 4 s
-   (`RP_DWELL_MIN_MS`), so a 3.0 s deadline always resolves before the retry
-   would start anyway.
+7. The retry starts at the end of the B1 dwell (at least 4 s,
+   `RP_DWELL_MIN_MS`), or when the decision is made, whichever is later. An
+   AI answer inside the dwell adds no wait; a late one pushes the retry to
+   the deadline, at most 8.0 s, still inside the 10 s maximum dwell.
 
 ## AI input: the trace
 
@@ -184,7 +186,7 @@ parse failure, which is treated the same as a late reply.
     and the table plan is used;
   - a client timeout, plus a check for `stop_reason === "refusal"`.
 - The client measures latency on every call. The scorer reports results both
-  with the 3.0 s deadline enforced and with it ignored, so plan quality and
+  with the deadline enforced and with it ignored, so plan quality and
   latency are judged separately.
 
 ## Deadline and fallback
@@ -198,7 +200,7 @@ reversed. The planner is the client, and it is the planner that blocks.
    now sits blocked in `evccd`'s queue, which costs `evccd` nothing.
 2. On a failure, `evccd` builds the job, bumps the epoch, arms a one-shot
    timer created with `timer_create()` whose event is a `SIGEV_PULSE` aimed at
-   its own channel, sets it to 3.0 s with `timer_settime()`, then answers the
+   its own channel, sets it to `deadline_ms` with `timer_settime()`, then answers the
    saved receive ID with `MsgReply()`. This is a deferred reply.
 3. The planner calls the model and sends `DCMD_EVCC_SET_PLAN` with the epoch
    and the plan text.
@@ -268,8 +270,14 @@ probe (`docs/day1-probes.md`, steps 3 and 4) checks this on the real kernel.
 With the reversed design, nothing `evccd` does depends on the planner
 answering.
 
-The 3.0 s budget is set inside the 4.0 s minimum B1 dwell, leaving 1.0 s of
-margin for the decision, the safety checks, and scheduling jitter.
+The deadline was first planned at 3.0 s, inside the 4.0 s minimum B1 dwell.
+The Day 0 latency run (2026-11-29, `evidence/latency-live.json`) measured
+Opus at p50 2529 ms and p95 6801 ms, so 3.0 s would make the AI late on
+about 1 call in 3. By rule 3 in `docs/build-plan.md` the deadline is
+8.0 s (`deadline_ms`, default `EVCC_DEADLINE_DEFAULT_MS`). That leaves 2.0 s
+inside the 10 s maximum dwell for the decision, the safety checks, and
+scheduling jitter. The cost is bounded: a late AI moves the retry from about
+5 s to about 8 s; an on-time one adds nothing.
 
 ## Fixed C safety checks
 
@@ -346,7 +354,7 @@ reference: `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref
 | `MsgError()` | Reject a late plan with `ETIME` | probe, evccd | [m/msgerror.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgerror.html) |
 | `MsgSendPulse()` | Wake the server loop (shutdown, tests) | probe | [m/msgsendpulse.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsendpulse.html) |
 | `TimerTimeout()` | Probe only: show why it is not the deadline mechanism | probe | [t/timertimeout.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timertimeout.html) |
-| `timer_create()` | The 3.0 s deadline timer | probe, evccd | [t/timer_create.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timer_create.html) |
+| `timer_create()` | The AI deadline timer | probe, evccd | [t/timer_create.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timer_create.html) |
 | `timer_settime()` | Arm and disarm the deadline | probe, evccd | [t/timer_settime.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timer_settime.html) |
 | `SIGEV_PULSE_INIT()` / `struct sigevent` | Timer event delivered as a pulse | probe, evccd | [s/sigevent.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/s/sigevent.html) |
 | `name_attach()` | Register a name for the probe server | probe | [n/name_attach.html](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/n/name_attach.html) |
@@ -393,11 +401,11 @@ Build and image commands (Windows host with the SDP environment loaded):
 | Failure | What happens | Driver sees |
 | --- | --- | --- |
 | Planner killed while it waits for a job | The planner is REPLY-blocked on `evccd` and the channel has `_NTO_CHF_UNBLOCK`, so the kernel sends `evccd` an unblock pulse instead of releasing it. `evccd`'s unblock handler answers `MsgError(EINTR)`, clears the waiter, and the planner exits. A restarted planner sends a new `GET_JOB`. Probe step 8 checks this. | Nothing, if no failure is pending. |
-| Planner crashes after taking a job | No `SET_PLAN` arrives. The deadline pulse fires at 3.0 s and the table plan is used. | Table retry. |
-| Planner hangs mid-call | The deadline pulse fires at 3.0 s. Table plan is used. `evccd` is never blocked, because the planner is the one that blocks. | Table retry, inside the normal dwell. |
+| Planner crashes after taking a job | No `SET_PLAN` arrives. The deadline pulse fires at 8.0 s and the table plan is used. | Table retry. |
+| Planner hangs mid-call | The deadline pulse fires at 8.0 s. Table plan is used. `evccd` is never blocked, because the planner is the one that blocks. | Table retry, about 3 s later than the normal dwell. |
 | Model returns garbage | `plan-json.ts` or `rp_plan_parse` fails. Treated as invalid: table plan. | Table retry. |
 | Unsafe plan (bad range, DIN at AC, PnC without TLS) | `rp_check_plan` rejects it. Table plan is used. The verdict is logged. | Table retry. |
-| Network down | The client call fails or times out before 3.0 s. Planner posts nothing. Deadline fires. | Table retry. |
+| Network down | The client call fails or times out. Planner posts nothing. Deadline fires. | Table retry. |
 | Late reply | `SET_PLAN` with an old epoch gets `MsgError(ETIME)`. `slog2` line `AI late, using table`. | Table retry. |
 | Model refusal | `stop_reason === "refusal"` is treated as no plan. Deadline fires or the planner reports invalid. | Table retry. |
 | Overloaded model | Error returned to the planner; evccd's deadline fires; table plan used. (Server-side fallbacks only retry refusals, not overload or rate-limit errors.) | Table retry. |
