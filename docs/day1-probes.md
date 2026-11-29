@@ -2,8 +2,11 @@
 
 `probes/replug_probe.c` is a single program that checks, on the real QNX 8.0
 kernel, every assumption the design depends on. Run it before writing any
-more QNX code. It uses threads inside one process, prints one PASS or FAIL
-line per step, and keeps going after a FAIL, so one run shows everything.
+more QNX code. It runs eight steps. Steps 1 to 7 use threads inside one
+process; step 8 runs last, after those threads have finished, and starts two
+short-lived child processes. It prints one PASS or FAIL line per step (plus
+INFO lines that do not count either way), and keeps going after a FAIL, so
+one run shows everything.
 
 Build with `make qnx`. Run in the VM with `/tmp/replug_probe` (see
 `docs/windows-runbook.md`, step 8). The exit code is the number of failed
@@ -139,6 +142,32 @@ and the client finds it with `name_open()` and sends one message.
 `resmgr_attach()`, and the planner opens `/dev/evcc` with `open()`. This step
 is only a backup path for the probe itself.
 
+## Step 8: planner killed while REPLY-blocked
+
+**What it does:** the probe makes a channel with `_NTO_CHF_UNBLOCK`, like
+`evccd`'s, and forks a child that sends it one message, standing in for a
+planner blocked in `DCMD_EVCC_GET_JOB`. The server holds the message without
+replying, then kills the child with `SIGKILL`. It does this twice:
+
+- **(a) control:** the server ignores the unblock pulse for 1 s, then checks
+  whether the child has been reaped (`waitpid` with `WNOHANG`). It prints
+  `INFO step 8: hang without handler: yes` or `no`, then replies so the child
+  is released. This line is a fact to record, not a pass or fail.
+- **(b) fix:** with a second child, the server answers the unblock pulse with
+  `MsgError(rcvid, EINTR)`, which is what `evccd`'s `io_unblock` handler does.
+
+**PASS:** in (b), the killed child is reaped within 1 s of the `MsgError`.
+This shows that stopping or restarting the planner can never leave it stuck
+inside `evccd`. (a) should print `yes`: that is why the handler is needed.
+
+**If it fails:** the kernel does not release a killed client when the server
+answers its unblock pulse, or the pulse never arrives.
+
+**Fallback:** keep `evccd`'s `io_unblock` handler (it does no harm), and in
+the demo restart `evccd` together with the planner rather than the planner
+alone, so no dead planner is ever left held. Note the measured behavior in
+`docs/design.md`.
+
 ## Reading the results
 
 | Steps that fail | What to do |
@@ -149,5 +178,6 @@ is only a backup path for the probe itself.
 | 4 behaves the other way | Update the design doc text, carry on. |
 | 5 | Stop. Apply the step 5 fallback and rerun before writing `evccd`. |
 | 7 only | Ignore for the product. |
+| 8 | Apply the step 8 fallback in `evccd`, carry on. Record the (a) INFO line either way. |
 
 Save the full output to `evidence/probe-output.txt` either way.

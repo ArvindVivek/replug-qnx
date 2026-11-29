@@ -2,8 +2,11 @@
  * replug_probe: day-1 QNX 8.0 probe for the Replug deadline design.
  * See docs/day1-probes.md for what each step proves and what a FAIL changes.
  *
- * One process, threads only. Prints one PASS / FAIL / WARN line per step and
- * keeps going after a FAIL. Exit code is the number of FAILs (0 = all good).
+ * Steps 1-7 run as threads in one process. Step 8 runs after every thread is
+ * joined and forks two short-lived children (fork is only safe from a
+ * single-threaded process). Prints one PASS / FAIL / WARN line per step, plus
+ * INFO lines that count toward nothing, and keeps going after a FAIL.
+ * Exit code is the number of FAILs (0 = all good).
  *
  *   1  slog2 register (WARN, not FAIL, on ENOENT)
  *   2  MsgSend round trip x1000: p50 / p99
@@ -14,6 +17,9 @@
  *      gets MsgError(ETIME) and "AI late, using table"; fast plan accepted
  *   6  thread priorities 40 (evccd) and 10 (planner)
  *   7  name_attach / name_open lookup
+ *   8  planner killed while REPLY-blocked on an _NTO_CHF_UNBLOCK channel:
+ *      (a) INFO: ignoring the unblock pulse keeps the dead child unreaped;
+ *      (b) answering it with MsgError(EINTR) lets the child be reaped in 1 s
  *
  * Build (Windows host, QNX SDP 8.0 env sourced): make qnx
  * This file uses QNX-only headers and is not part of the Mac C gate.
@@ -23,6 +29,7 @@
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -35,6 +42,7 @@
 #include <sys/iomsg.h>
 #include <sys/neutrino.h>
 #include <sys/slog2.h>
+#include <sys/wait.h>
 
 #define MS 1000000ULL
 #define SEC 1000000000ULL
@@ -102,7 +110,7 @@ static void result(const char *kind, int step, const char *fmt, ...)
     fflush(stdout);
     if (strcmp(kind, "PASS") == 0) ++g_pass;
     else if (strcmp(kind, "FAIL") == 0) ++g_fail;
-    else ++g_warn;
+    else if (strcmp(kind, "INFO") != 0) ++g_warn; /* INFO reports a fact and counts toward nothing */
     if (g_log_ok) slog2f(g_log, 0, kind[0] == 'F' ? SLOG2_ERROR : SLOG2_INFO, "%s step %d: %s", kind, step, line);
 }
 
@@ -482,6 +490,116 @@ static void step7_names(void)
     else result("FAIL", 7, "MsgSend rc %d errno %s reply %u", rc, strerror(errno), (unsigned)r.epoch);
 }
 
+/* ---- step 8 ------------------------------------------------------------ */
+/* How long the control case ignores the unblock pulse, and the window the fix
+ * has to free the child. 1 s is far above a reap (microseconds) and far below
+ * how long a planner restart may take in the demo. */
+#define UNBLOCK_WAIT_NS (1 * SEC)
+
+static long receive_bounded(int chid, union rx *buf, uint64_t ns)
+{
+    struct sigevent ev;
+    SIGEV_UNBLOCK_INIT(&ev);
+    TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, &ev, &ns, NULL);
+    return MsgReceive(chid, buf, sizeof *buf, NULL);
+}
+
+/* 1 once waitpid has collected the child (or it is already gone), else 0. */
+static int reaped_within(pid_t pid, uint64_t ns)
+{
+    uint64_t end = now_ns() + ns;
+    do {
+        pid_t r = waitpid(pid, NULL, WNOHANG);
+        if (r == pid || (r == -1 && errno == ECHILD)) return 1;
+        sleep_ns(10 * MS);
+    } while (now_ns() < end);
+    return 0;
+}
+
+/* Fork a child that sends HOLD to our channel, take the message without
+ * replying, then SIGKILL the child. Returns 1 if the unblock pulse came within
+ * UNBLOCK_WAIT_NS, 0 if not, -1 if the child's message never arrived. */
+static int hold_and_kill(int chid, pid_t *pid, long *held)
+{
+    fflush(stdout); /* the child must not inherit unprinted output */
+    *pid = fork();
+    if (*pid == -1) return -1;
+    if (*pid == 0) {
+        /* Children inherit neither channels nor connections: attach to the parent's channel by pid. */
+        int coid = ConnectAttach(0, getppid(), chid, _NTO_SIDE_CHANNEL, 0);
+        if (coid == -1) _exit(2);
+        struct probe_msg m = {.type = MSG_HOLD};
+        MsgSend(coid, &m, sizeof m, NULL, 0);
+        _exit(0);
+    }
+    union rx buf;
+    uint64_t end = now_ns() + 2 * SEC;
+    *held = -1;
+    while (*held <= 0 && now_ns() < end) {
+        long rcvid = receive_bounded(chid, &buf, end - now_ns());
+        if (rcvid > 0 && buf.type == MSG_HOLD) *held = rcvid;
+        else if (rcvid > 0) MsgError(rcvid, ENOSYS);
+    }
+    if (*held <= 0) {
+        kill(*pid, SIGKILL);
+        reaped_within(*pid, UNBLOCK_WAIT_NS);
+        return -1;
+    }
+    kill(*pid, SIGKILL);
+    end = now_ns() + UNBLOCK_WAIT_NS;
+    while (now_ns() < end) {
+        long rcvid = receive_bounded(chid, &buf, end - now_ns());
+        if (rcvid == 0 && buf.pulse.code == _PULSE_CODE_UNBLOCK) return 1;
+        if (rcvid > 0) MsgError(rcvid, ENOSYS);
+    }
+    return 0;
+}
+
+static void step8_killed_client(void)
+{
+    int chid = ChannelCreate(_NTO_CHF_UNBLOCK);
+    if (chid == -1) { result("FAIL", 8, "ChannelCreate: %s", strerror(errno)); return; }
+    pid_t pid;
+    long held;
+
+    /* (a) Control: a server with no unblock handler. */
+    int pulse = hold_and_kill(chid, &pid, &held);
+    if (pulse < 0) {
+        result("FAIL", 8, "control child's message never arrived (fork or ConnectAttach failed)");
+        ChannelDestroy(chid);
+        return;
+    }
+    sleep_ns(UNBLOCK_WAIT_NS); /* ignore the pulse */
+    int hung = waitpid(pid, NULL, WNOHANG) == 0;
+    MsgReply(held, EOK, NULL, 0); /* release it so the probe leaves nothing behind */
+    int freed = !hung || reaped_within(pid, 2 * SEC);
+    result("INFO", 8, "hang without handler: %s (unblock pulse %s; child %s after the late reply)", hung ? "yes" : "no",
+           pulse ? "seen" : "not seen", freed ? "reaped" : "still not reaped");
+
+    /* (b) Fix: answer the unblock pulse with MsgError(EINTR), as evccd's io_unblock does. */
+    pulse = hold_and_kill(chid, &pid, &held);
+    if (pulse < 0) {
+        result("FAIL", 8, "second child's message never arrived (fork or ConnectAttach failed)");
+    } else if (!pulse) {
+        MsgReply(held, EOK, NULL, 0);
+        reaped_within(pid, 2 * SEC);
+        result("FAIL", 8, "no unblock pulse within %.0f ms of SIGKILL", ms_of(UNBLOCK_WAIT_NS));
+    } else {
+        uint64_t t0 = now_ns();
+        int rc = MsgError(held, EINTR);
+        int reaped = reaped_within(pid, UNBLOCK_WAIT_NS);
+        double dt = ms_of(now_ns() - t0);
+        if (reaped) {
+            result("PASS", 8, "killed child reaped %.1f ms after MsgError(EINTR) on the unblock pulse", dt);
+        } else {
+            result("FAIL", 8, "killed child not reaped %.0f ms after MsgError(EINTR) (MsgError rc %d)", dt, rc);
+            MsgReply(held, EOK, NULL, 0);
+            reaped_within(pid, 2 * SEC);
+        }
+    }
+    ChannelDestroy(chid);
+}
+
 int main(void)
 {
     printf("replug_probe: QNX day-1 checks (deadline %.0f ms, tolerance %.0f ms)\n", ms_of(DEADLINE_NS),
@@ -494,6 +612,7 @@ int main(void)
     step5_deadline(&d);
     step6_priorities(&d);
     step7_names();
+    step8_killed_client(); /* last: it forks, so every thread above must be joined */
     printf("replug_probe: %d PASS, %d FAIL, %d WARN\n", g_pass, g_fail, g_warn);
     return g_fail;
 }
