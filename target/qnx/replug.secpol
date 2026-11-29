@@ -1,0 +1,73 @@
+# replug.secpol: QNX 8.0 security policy for the three Replug processes.
+#
+# Who may talk to whom:
+#   planner_t -> evccd_t    the planner fetches jobs and posts plans (/dev/evcc)
+#   evccd_t   -> cphal_t    only evccd starts charging sessions (/dev/cp0)
+# There is deliberately NO planner_t -> cphal_t rule: the model-driven planner
+# can never open /dev/cp0, so a bad or hostile plan cannot touch the charge
+# port except through evccd's checks. (Change from docs/design.md, where
+# cp-hal shared evccd's type: cp-hal now has its own type, cphal_t, so this
+# boundary is enforced by the kernel rather than by convention.)
+#
+# Start each process in its type (using_security_policies.html):
+#   on -T cphal_t   cp_hal --sim-host H
+#   on -T evccd_t   evccd -c /var/evcc/evcc.conf
+#   on -T planner_t planner --host H
+# Compile: secpolcompile -o secpol.bin replug.secpol
+#
+# Sources (QNX 8.0 docs, fetched):
+#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
+#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/abilities_reference.html
+#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/using_security_policies.html
+#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/security_policies.html
+#
+# Not confirmed on a real image (check with the target's base policy):
+#   - the type names of system services used below: socket_t (io-sock, from
+#     the docs' "allow_attach io_sock_t /dev/socket/* socket_t" example) and
+#     slogger2_t (from the docs' on -T example); the filesystem that holds
+#     /var/evcc may run with its own type, which would need one more
+#     "channel connect" rule for evccd_t.
+#   - whether the image's base policy already grants connects to procnto and
+#     the other always-present services.
+#
+# Copyright 2026 Arvind Vivekanandan. Licensed under the Apache License 2.0.
+
+type evccd_t;
+type planner_t;
+type cphal_t;
+
+# ---- channels -------------------------------------------------------------
+
+allow planner_t evccd_t:channel connect;
+allow evccd_t cphal_t:channel connect;
+
+# Logging: each process registers a slog2 buffer set.
+allow evccd_t slogger2_t:channel connect;
+allow planner_t slogger2_t:channel connect;
+allow cphal_t slogger2_t:channel connect;
+
+# Network: only the two processes that reach the host. The planner talks to
+# the model bridge; cp-hal talks to the charger simulator. A real car's cp-hal
+# would have no network at all: it would drive the PLC modem on the charge
+# port, and this rule would be removed. evccd never gets the network.
+allow planner_t socket_t:channel connect;
+allow cphal_t socket_t:channel connect;
+
+# ---- path names -----------------------------------------------------------
+
+allow_attach evccd_t /dev/evcc;
+allow_attach cphal_t /dev/cp0;
+
+# ---- abilities ------------------------------------------------------------
+# pathspace       resmgr_attach of the type's own device (allow_attach above
+#                 limits which path)
+# public_channel  dispatch_create makes a channel other processes connect to
+# channel_connect connect to a typed channel (limited to the rules above)
+# No type needs "priority": 40 and 10 are below the unprivileged limit (63).
+# No type needs a timer ability: evccd's deadline pulse goes to its own process.
+# evccd and cp_hal also drop everything but channel_connect with
+# procmgr_ability once they are attached (see drop_abilities in each).
+
+allow evccd_t self:ability { nonroot pathspace public_channel channel_connect };
+allow cphal_t self:ability { nonroot pathspace public_channel channel_connect };
+allow planner_t self:ability { nonroot channel_connect };

@@ -1,22 +1,55 @@
 # target/qnx
 
 QNX-only code. Nothing in this folder is compiled by the Mac gate
-(`make test`). It is built only by `make qnx` on the Windows host with the
-QNX SDP 8.0 environment loaded (`qcc -Vgcc_ntox86_64`).
+(`make test`). It is built only on the Windows host with the QNX SDP 8.0
+environment loaded (`qcc -Vgcc_ntox86_64`).
 
-The retry logic itself is not here. It lives in `target/core/`, which is
-portable C11 and fully tested on the Mac. The files here wrap that core in
-QNX processes. See `docs/design.md` for the full design.
+The retry logic itself is not here. The decision lives in `target/core/` and
+the charging state machine in `target/evcc/`, both portable C and tested on
+the Mac. The files here wrap them in three QNX processes. See
+`docs/design.md` for the full design.
 
-## Planned files
+## Files
 
-| File | Process | What it does |
-| --- | --- | --- |
-| `evccd.c` | `evccd`, priority 40 | Resource manager at `/dev/evcc` (`resmgr_attach`, `dispatch_create`, `iofunc_*`). Holds the planner's `DCMD_EVCC_GET_JOB` devctl with a deferred `MsgReply`. On a failure it runs the retry gate, computes the table plan, arms a 3.0 s `timer_create` + `SIGEV_PULSE` deadline, and hands the job to the planner. Accepts `DCMD_EVCC_SET_PLAN` only with the current epoch; a late plan gets `MsgError(ETIME)` and the log line `AI late, using table`. Every plan goes through `rp_decide()` from the core. Writes per-charger history to `/var/evcc/chargers/<EVSEID>`. |
-| `planner.c` | `planner`, priority 10 | A small C client on QNX. It blocks on `DCMD_EVCC_GET_JOB`, forwards the job (failure context, message trace, history) over TCP to the host-side planner bridge, which calls the model through `host/ai/client.ts`, and posts the returned plan text with `DCMD_EVCC_SET_PLAN`. It never judges a plan; `evccd` does. If the host is unreachable it posts nothing and the deadline handles it. |
-| `cp_hal.c` | `cp-hal` | Resource manager at `/dev/cp0` for the control pilot (states B1, B2, C and PWM duty). In the demo it is a stub driven by events from the charger simulator (`host/sim/`), so no hardware is needed. |
-| `evcc_devctl.h` | shared | `DCMD_EVCC_GET_JOB` and `DCMD_EVCC_SET_PLAN` codes and message layouts, including the epoch. |
-| `replug.secpol` | policy | Security policy types `evccd_t` and `planner_t`. Only `evccd_t` may open `/dev/cp0` and `/var/evcc/`. `planner_t` may open `/dev/evcc` and the network, but not `/dev/cp0`. |
+| File | What it is |
+| --- | --- |
+| `evccd.c` | `evccd`, priority 40. Resource manager at `/dev/evcc`: takes `plug`, holds the planner's `DCMD_EVCC_GET_JOB` until there is a job, accepts `DCMD_EVCC_SET_PLAN`, runs the deadline timer and each session through `/dev/cp0`. All decisions come from the `evcc_*` state machine. |
+| `planner.c` | `planner`, priority 10. Client of `/dev/evcc` only: fetches each job, asks the host's model bridge over TCP, posts the plan back. Never opens `/dev/cp0`. |
+| `cp_hal.c` | `cp_hal`, priority 40. Resource manager at `/dev/cp0`: runs one session per `DCMD_CP_SESSION` by asking the host's charger simulator over TCP. |
+| `evcc_devctl.h` | Device paths, priorities, and the devctl codes and message layouts shared by the three processes. |
+| `replug.secpol` | Security policy: types `evccd_t`, `planner_t`, `cphal_t`. The planner may connect to evccd, evccd to cp-hal, and nothing lets the planner reach cp-hal. |
+
+## Start order
+
+cp_hal first (evccd opens `/dev/cp0` at startup), then evccd (the planner
+opens `/dev/evcc`), then the planner. `HOST` is the Windows machine that runs
+the simulator and the model bridge.
+
+```
+on -T cphal_t   cp_hal --sim-host HOST --sim-port 15118 &
+on -T evccd_t   evccd -c /var/evcc/evcc.conf -v &
+on -T planner_t planner --host HOST --port 15119 --timeout-ms 20000 &
+echo plug > /dev/evcc
+```
+
+Without a security policy loaded, drop the `on -T <type>` prefix.
+`planner --delay-ms 4000` holds every plan past the 3 s deadline, to show
+`plan <e> late: evccd used the table`. Logs: `slog2info`.
+
+## Build
+
+Each process links the portable C it uses. The planner and cp_hal open TCP
+sockets, so they need `-lsocket`; all three log with `-lslog2`.
+
+```
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -O2 -Itarget -o build/qnx/evccd target/qnx/evccd.c target/evcc/evcc_state.c target/evcc/evcc_text.c target/core/*.c -lslog2
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -O2 -Itarget -o build/qnx/planner target/qnx/planner.c target/evcc/evcc_net.c target/evcc/evcc_text.c target/core/*.c -lsocket -lslog2
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -O2 -Itarget -o build/qnx/cp_hal target/qnx/cp_hal.c target/evcc/evcc_net.c target/evcc/evcc_text.c target/core/*.c -lsocket -lslog2
+```
+
+These are not in `make qnx` yet, which builds `rp_tool` and `replug_probe`.
+`make qnx` stops with "qcc not found" on any machine without the SDP
+environment. Binaries go to `build/qnx/`.
 
 ## Why the planner forwards to the host
 
@@ -25,12 +58,3 @@ SDK. Keeping it on the host keeps one client for fixture and live mode, and
 keeps the QNX side small and pure C. The design does not depend on where the
 model call happens: `evccd` only sees a plan arrive before the deadline, or
 not.
-
-## Build
-
-```
-make qnx
-```
-
-`make qnx` stops with "qcc not found" on any machine without the SDP
-environment. Binaries go to `build/qnx/`.
