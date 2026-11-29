@@ -1,0 +1,5 @@
+{
+  "note": "Hand-written reference reply. Tests the harness, not the model.",
+  "latencyMs": 1800,
+  "plan": { "protocol": "iso2", "tls": false, "auth": "eim", "slac_dwell_ms": 5000, "timeout_pct": 100, "current_cap_pct": 100, "give_up": false, "driver_message": "", "reason": "TLS chain is untrusted; the table plan (no TLS, iso2, eim) already addresses it." }
+}

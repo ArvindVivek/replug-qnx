@@ -1,0 +1,5 @@
+{
+  "note": "Hand-written reference reply. Tests the harness, not the model.",
+  "latencyMs": 1800,
+  "plan": { "protocol": "din", "tls": false, "auth": "eim", "slac_dwell_ms": 5000, "timeout_pct": 100, "current_cap_pct": 100, "give_up": false, "driver_message": "", "reason": "History shows iso2 also hangs here and DIN charged; go straight to DIN." }
+}

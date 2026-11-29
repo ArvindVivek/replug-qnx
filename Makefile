@@ -37,7 +37,7 @@ ts-typecheck: $(TSC)
 	$(TSC) --noEmit -p tsconfig.json
 
 ts-test: $(BUILD)/rp_tool
-	$(NODE) --test tests/ts/
+	$(NODE) --test 'tests/ts/*.test.ts'
 
 killcheck: $(BUILD)/rp_tool
 	$(NODE) host/score/score.ts --mode fixture

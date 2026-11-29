@@ -1,0 +1,5 @@
+{
+  "note": "Hand-written reference reply. Tests the harness, not the model.",
+  "latencyMs": 1800,
+  "plan": { "protocol": "iso20", "tls": true, "auth": "pnc", "slac_dwell_ms": 5000, "timeout_pct": 250, "current_cap_pct": 100, "give_up": false, "driver_message": "", "reason": "History shows authorization takes 127 to 133 s; 250% gives 150 s." }
+}

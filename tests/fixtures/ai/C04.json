@@ -1,0 +1,5 @@
+{
+  "note": "Hand-written reference reply. Tests the harness, not the model.",
+  "latencyMs": 1800,
+  "plan": { "protocol": "iso20", "tls": true, "auth": "pnc", "slac_dwell_ms": 5000, "timeout_pct": 200, "current_cap_pct": 100, "give_up": false, "driver_message": "", "reason": "Authorization ran past 60 s; the table's doubled timeout gives 120 s." }
+}

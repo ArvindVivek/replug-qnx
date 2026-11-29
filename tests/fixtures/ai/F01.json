@@ -1,0 +1,5 @@
+{
+  "note": "Hand-written reference reply. Tests the harness, not the model.",
+  "latencyMs": 1800,
+  "plan": { "protocol": "iso2", "tls": true, "auth": "pnc", "slac_dwell_ms": 5000, "timeout_pct": 100, "current_cap_pct": 100, "give_up": false, "driver_message": "", "reason": "Charger rejects the offer whenever the -20 namespace is in it; offer ISO 15118-2 as the highest." }
+}

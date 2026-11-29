@@ -1,0 +1,24 @@
+{
+  "name": "replug-qnx-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Host tools for Replug: charger simulator, AI retry planner client, kill-check scorer",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --disable-warning=ExperimentalWarning --test 'tests/ts/*.test.ts'",
+    "killcheck": "node --disable-warning=ExperimentalWarning host/score/score.ts --mode fixture",
+    "killcheck:live": "node --disable-warning=ExperimentalWarning host/score/score.ts --mode live"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.8.3"
+  }
+}
