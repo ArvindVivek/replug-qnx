@@ -45,7 +45,7 @@ the chart data in `media/`.
 | `04-unsafe-plan-and-hard-stop` | 21 s | S03: an unsafe plan is rejected and the table plan runs. S02: a welded contactor ends the episode and the planner is never asked |
 | `05-killed-planner` | 18 s | SIGKILL of a waiting planner; evccd logs `planner unblocked: EINTR`; a new planner completes F01. Not narrated; spare footage for scene 5 |
 | `06-probe-and-unit-tests` | 22 s | The day-1 probe (8 PASS) and both C unit test programs on the guest |
-| `07-security-policy` | about 15 s | The enforced security policy: what `planner_t` may connect to, `/dev/evcc` opens, `/dev/cp0` is refused, and a planner-typed process cannot attach `/dev/cp0` |
+|  | 14 s | The enforced security policy: what `planner_t` may connect to, `/dev/evcc` opens, `/dev/cp0` is refused, and a planner-typed process cannot attach `/dev/cp0` |
 
 The clips are longer in real time than the 97 s that scenes 3 to 5 and 7
 have, so some waits must be cut or sped up. All clips were recorded with
