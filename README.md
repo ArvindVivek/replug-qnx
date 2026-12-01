@@ -90,9 +90,9 @@ SDK for TypeScript supports structured output and server-side fallbacks;
 `node --test` gives a test runner with no extra dependency; and TCP framing
 for V2GTP is a few lines with `net`. Everything that runs on QNX is C.
 
-## Run it on the Mac
+## Run it on the Mac (or Linux, or WSL)
 
-Needs a C compiler and Node 23 or newer.
+Needs a C compiler, make, and Node 23.6 or newer.
 
 ```
 npm install
@@ -112,6 +112,14 @@ Last Mac run (2026-11-29): C core 183/183 checks, C evcc 289/289 checks,
 TypeScript 52/52 tests, typecheck clean. The kill check harness passes on
 hand-written reference plans (fixture mode); that tests the harness, not
 the AI.
+
+The same gate on the Windows PC (2026-11-30): in WSL2 Ubuntu 26.04 with
+gcc 15.2 and Node 24.23.0 the counts are the same, 183/183, 289/289 and
+52/52, over repeated runs. Plain Windows has no C compiler, so only the
+typecheck and the 34 TypeScript tests that need no C binary pass there. The
+comparison is in [evidence/README.md](evidence/README.md). Node 22.6 to 23.5
+also works (the Makefile adds `--experimental-strip-types`), but Ubuntu's own
+`nodejs` package does not: it is built without TypeScript support.
 
 To watch one whole episode on the Mac (the same evcc state machine the QNX
 `evccd` runs, with the planner and cp-hal roles played inline):
@@ -153,7 +161,8 @@ numbers are a single sample, not an average.
 
 ## Run it on QNX (Windows)
 
-QNX SDP 8.0 runs on a Windows PC with a VMware guest. Every QNX timing
+QNX SDP 8.0 is installed in WSL on a Windows PC, and the target is a
+VMware guest on the same PC. Every QNX timing
 number we report comes from that VMware guest, not from car hardware, and
 is stated against our own bound (for example "the deadline fired within
 X ms of 8000 ms"), not as an absolute claim. Steps, in order:
@@ -162,7 +171,8 @@ in the VM is the day-1 probe (`probes/replug_probe.c`), which checks the
 QNX behavior the design depends on: [docs/day1-probes.md](docs/day1-probes.md).
 
 `make qnx` builds the QNX binaries and only works with the QNX SDP
-environment loaded. On the Mac it stops with "qcc not found".
+environment loaded (on the Windows PC, in WSL). Without it, it stops with
+"qcc not found".
 
 ## Layout
 
