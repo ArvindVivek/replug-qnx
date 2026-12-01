@@ -2,7 +2,9 @@
 
 Category: **Automotive & Mobility**. Deadline: 2026-12-15, 2:00 pm ET.
 
-Every `[FILL FROM evidence/<file>]` is replaced with the measured value from that file before submitting; `evidence/README.md` lists each file and the value to read from it. Nothing measured is claimed before it is measured.
+Every field below is ready to paste. Every measured value is in `evidence/`; `evidence/README.md` lists the file each one is read from. Two things are left for Arvind: the two links at the bottom, and the check in the next paragraph.
+
+**Before submitting:** the QNX timing numbers here were taken on 2026-11-30 while other QNX guests were running on the same PC. After the quiet-machine rerun (`docs/windows-runbook.md`, step 13), compare the three values marked *(recheck)* with the new files and change them if they moved.
 
 ## Project name
 
@@ -24,7 +26,7 @@ When a charging session fails to start, Replug, running in the car's charging co
 
 - Checks the failure against ChargeX's table. Hard faults (a welded contactor, lost ground, an isolation failure) end the episode at once. The AI is never asked.
 - Otherwise asks an AI planner for a better retry plan, using what the car knows: the failure, whether the charger is AC or DC, which protocols already failed there, and past sessions at this charger.
-- Gives the AI up to 8.0 seconds. The car waits about 5 seconds between attempts anyway, and in our live run the AI answered in under 4 seconds every time, so it added no waiting time. If it is ever slower, the retry starts at most about 3 seconds later than usual, still inside the standard's 10 second limit.
+- Gives the AI up to 8.0 seconds. The car waits about 5 seconds between attempts anyway, and in our live test-set run the AI answered in under 4 seconds every time (slowest: 3668 ms), so it added no waiting time. When it is slower, the retry starts at most about 3 seconds later than usual, still inside the standard's 10 second limit.
 - Runs every plan, from the AI or the table, through fixed C safety checks. Examples: no DIN at an AC charger, no Plug & Charge without TLS, no settings outside the standard's limits, and no repeating settings that already failed twice.
 - Uses the standard table plan if the AI is late, wrong or unavailable.
 
@@ -33,21 +35,28 @@ Results on our 10-fault test set, where the standard table picks the wrong retry
 - Table plus AI fixed 10 of 10, including all 5 held-out faults.
 - The best-effort table fixed 2 of 10. The table exactly as ChargeX wrote it fixed 0 of 10.
 - Control regressions: 0. Unsafe plans accepted: 0.
-- Median AI answer time: 2529 ms (p95 6801 ms), from 30 live calls. Deadline accuracy on QNX: [FILL FROM evidence/deadline-slog2.txt] ms from 8.0 s, measured in a VMware guest, not car hardware.
+- Median AI answer time: 2529 ms (p95 6801 ms), from 30 separate live calls. One of those 30 took 9761 ms, longer than the deadline; that is the case the deadline exists for.
 - This is one live run of the test set (2026-11-29), not an average of many.
+
+Measured on QNX 8.0 (an x86_64 guest under QEMU/KVM, not car hardware):
+
+- All 18 test cases run end to end on the target, each with the same decisions as the reference run on the host. In these runs the planner replayed the reply timing recorded in the live run; no model was called.
+- Deadline accuracy: with the planner held 10 seconds, the deadline fired 0 to 2 ms after 8000 ms in 10 of 10 runs *(recheck)*, and the late plan was refused every time.
+- The C unit tests pass on the target: 183 of 183 and 289 of 289 checks. The decision core gives byte-identical output on QNX and on the host.
 
 ## How we built it
 
-- **Target (QNX 8.0, x86_64 VMware guest):**
-  - `evccd` is a resource manager at `/dev/evcc` that owns the session at priority 40.
+- **Target (QNX 8.0, x86_64 guest under QEMU/KVM in WSL2 on Windows 11):**
+  - `evccd` is a resource manager at `/dev/evcc`. Its session thread and its deadline pulse run at priority 40.
   - It hands failure jobs to a planner process at priority 10 by replying to the planner's waiting request, so evccd never blocks on the planner. The planner is a relay: the model call itself runs on a host computer, and the planner posts back the plan it gets.
-  - If the planner is killed while it waits, evccd's unblock handler releases it with `EINTR`, so a dead planner never holds evccd's planner slot. Day-1 probe step 8 result: [FILL FROM evidence/probe-output.txt].
-  - The deadline is a `timer_create()` pulse on evccd's own channel. The QNX docs say that `TimerTimeout()` cannot bound a call to a server that sets `_NTO_CHF_UNBLOCK`, so we designed around it. Day-1 probe step 4 checks that prediction on the real kernel: [FILL FROM evidence/probe-output.txt].
-  - Logging uses slog2. A security policy keeps the planner away from the charging hardware device.
-- **Portable core (C11):** the ChargeX table, the safety checks and the decision logic, with strict text formats for plans and context. The same code is unit-tested on macOS and cross-built with qcc.
+  - If the planner is killed while it waits, evccd's unblock handler releases it with `EINTR`, so a dead planner never holds evccd's planner slot. Our day-1 probe checks this on the real kernel (step 8): the killed client was reaped 10.6 ms after the `EINTR` reply *(recheck)*. With the three programs, `pidin` shows the killed planner gone and a new planner finishing the next job.
+  - The deadline is a `timer_create()` pulse on evccd's own channel. The QNX docs say that `TimerTimeout()` cannot bound a call to a server that sets `_NTO_CHF_UNBLOCK`, so we designed around it. Day-1 probe step 4 checks that prediction on the real kernel: the client stayed blocked 2000.7 ms past a 3000 ms timeout *(recheck)*, until the server replied.
+  - Logging uses slog2. After startup the daemons drop the process abilities they do not need. A security policy that keeps the planner away from the charge-port device is written and compiles with `secpolcompile`; it was not enforced in our test image, so we do not claim it as tested.
+- **Portable core (C11):** the ChargeX table, the safety checks and the decision logic, with strict text formats for plans and context. The same code is unit-tested on macOS and Linux, cross-built with qcc, and unit-tested again on QNX.
 - **Host tools (TypeScript, Node):**
   - a fault-scriptable charger simulator (message-level ISO 15118 / DIN over TCP)
   - the AI client: Claude `claude-opus-5-5`, recorded fixtures by default, live with an API key
+  - a planner bridge for the QNX planner, with a replay mode that sends recorded reply timing without calling a model
   - a versioned prompt
   - the scorer that runs the kill check
 - **Honest evaluation:**
@@ -61,13 +70,14 @@ Results on our 10-fault test set, where the standard table picks the wrong retry
 - Finding an honest size for the problem. Most public figures mix broken chargers, payment and communication. We use only the CEC's measured rate at working chargers, and we say it includes payment failures.
 - QNX's `TimerTimeout()` looked like the obvious deadline tool, but the docs say it does not protect the caller when the server handles unblock requests itself. We moved to a design where the safety-critical process never waits on the AI. The same flag means a killed client stays blocked until the server answers it, so evccd needed an unblock handler too.
 - Open-source ISO 15118 stacks implement correct behavior. Replug needs chargers that misbehave on demand, so we wrote our own simulator and label it as message-level.
-- Building for an x86_64 QNX target with no hardware, and keeping most of the work runnable on a Mac.
+- Building for an x86_64 QNX target with no hardware, and keeping most of the work runnable on a Mac. VMware would not boot QNX on our Windows PC with Hyper-V on, so the target is a QEMU/KVM guest inside WSL2.
+- The first run on QNX found what desk work could not: after dropping its abilities, the charge-port process could no longer open a socket, because io-sock needs its own ability (`network/jailroot`). And `pidin` showed that a resource manager thread runs at the priority of whoever sent the message, so "evccd runs at priority 40" had to become a precise statement about the session thread and the deadline pulse.
 
 ## Accomplishments that we're proud of
 
 - The AI can never make a retry less safe: the deadline and the C checks hold whether the AI is fast, slow, wrong or offline. It can still pick a safe plan that fails where the table would have worked; the 4 control cases measure that, and the live run had 0 such regressions.
 - A real, reproducible kill check with a held-out set, run live: it passed, with the AI fixing all 8 faults the best table gets wrong, 0 regressions and 0 unsafe plans accepted.
-- QNX deadline measured on the target (VMware guest): [FILL FROM evidence/deadline-slog2.txt].
+- The whole thing runs on QNX 8.0: 18 of 18 cases end to end on the target with the same decisions as the host, and the deadline fired within 2 ms of 8000 ms in 10 of 10 runs *(recheck)* (QEMU/KVM guest, not car hardware).
 
 ## What we learned
 
@@ -84,7 +94,7 @@ Results on our 10-fault test set, where the standard table picks the wrong retry
 
 ## Built with
 
-QNX SDP 8.0, QNX Neutrino RTOS, C11, qcc, TypeScript, Node.js, Claude (claude-opus-5-5) through the Anthropic TypeScript SDK, VMware Workstation, slog2.
+QNX SDP 8.0, QNX Neutrino RTOS, C11, qcc, TypeScript, Node.js, Claude (claude-opus-5-5) through the Anthropic TypeScript SDK, QEMU/KVM, WSL2, slog2.
 
 ## Links
 

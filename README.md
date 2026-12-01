@@ -36,12 +36,12 @@ Sources and every number: [docs/research.md](docs/research.md).
 ## How it works
 
 ```
-            QNX 8.0 (VMware guest)                         | host (Windows or Mac)
+            QNX 8.0 (QEMU/KVM guest)                       | host (WSL2 or Mac)   
                                                            |
-cp-hal (/dev/cp0, prio 40) <--V2GTP/TCP-------------------->| charger simulator
+cp-hal (/dev/cp0)          <--V2GTP/TCP-------------------->| charger simulator
    ^ devctl CP_SESSION                                      |
    |                                                        |
-evccd (/dev/evcc, prio 40)                                  |
+evccd (/dev/evcc; session thread and deadline pulse prio 40)|
    |  failure: arm 8.0 s timer, hold the job                |
    v  GET_JOB (reply held until a job exists)               |
 planner (prio 10, relay) <--V2GTP/TCP---------------------->| planner bridge --> AI model
@@ -84,7 +84,7 @@ Full design: [docs/design.md](docs/design.md).
 ## Why TypeScript for the host side
 
 The host side is the charger simulator, the AI client, and the scorer. It
-runs on the Mac and on Windows, not on QNX. TypeScript was chosen because:
+runs on the Mac and in WSL on the Windows PC, not on QNX. TypeScript was chosen because:
 Node 23 runs `.ts` files directly with no build step; the official Anthropic
 SDK for TypeScript supports structured output and server-side fallbacks;
 `node --test` gives a test runner with no extra dependency; and TCP framing
@@ -114,8 +114,8 @@ hand-written reference plans (fixture mode); that tests the harness, not
 the AI.
 
 The same gate on the Windows PC (2026-11-30): in WSL2 Ubuntu 26.04 with
-gcc 15.2 and Node 24.23.0 the counts are the same, 183/183, 289/289 and
-52/52, over repeated runs. Plain Windows has no C compiler, so only the
+gcc 15.2 and Node 24.23.0 the counts are 183/183, 289/289 and 53/53 (the
+QNX phase added one TypeScript test, for the bridge's replay mode). Plain Windows has no C compiler, so only the
 typecheck and the 34 TypeScript tests that need no C binary pass there. The
 comparison is in [evidence/README.md](evidence/README.md). Node 22.6 to 23.5
 also works (the Makefile adds `--experimental-strip-types`), but Ubuntu's own
@@ -159,19 +159,64 @@ deadline, only F08 would have been late, which would leave 7 of 8 (worked
 out from the recorded times, not a separate run). This is one run, so the
 numbers are a single sample, not an average.
 
-## Run it on QNX (Windows)
+## Results on QNX
 
-QNX SDP 8.0 is installed in WSL on a Windows PC, and the target is a
-VMware guest on the same PC. Every QNX timing
-number we report comes from that VMware guest, not from car hardware, and
-is stated against our own bound (for example "the deadline fired within
-X ms of 8000 ms"), not as an absolute claim. Steps, in order:
-[docs/windows-runbook.md](docs/windows-runbook.md). The first thing to run
-in the VM is the day-1 probe (`probes/replug_probe.c`), which checks the
-QNX behavior the design depends on: [docs/day1-probes.md](docs/day1-probes.md).
+Run on 2026-11-30 on a QNX 8.0 x86_64 guest: QEMU 10.2 with KVM, inside
+WSL2 on Windows 11 (so nested under Hyper-V), 2 virtual CPUs. Not car
+hardware. Other QNX guests were running on the same PC, so the timing
+numbers are development numbers; the runbook has the command for the final
+quiet-machine run. Every value below is in a file in
+[evidence/](evidence/README.md).
 
-`make qnx` builds the QNX binaries and only works with the QNX SDP
-environment loaded (on the Windows PC, in WSL). Without it, it stops with
+| What | Result on the QNX guest |
+| --- | --- |
+| Build | `make qnx` builds `evccd`, `planner`, `cp_hal`, `rp_tool`, the probe and both C test programs with qcc; `secpolcompile` accepts the policy |
+| Day-1 probe | 8 PASS, 0 FAIL, 0 WARN |
+| C unit tests on QNX | core 183/183, evcc 289/289 |
+| Decision core, QNX against host | 74 table rows and 144 `rp_tool` commands (1508 lines) the same, byte for byte |
+| Corpus cases end to end (`cp_hal`, `evccd`, `planner` on QNX; simulator and bridge on the host) | 18 of 18 run; 18 of 18 give the same evccd, history and RESULT lines as the host twin; the 10 faults end charging |
+| F01 timing | plan accepted 2423 ms after the job (replayed live latency: 2418 ms); retry starts 5000 ms after the failure |
+| Deadline demo, planner held 10 s, 10 runs | `AI late, using table` 0 to 2 ms after 8000 ms; the late plan refused in 10 of 10 |
+| Planner killed while waiting | released with `EINTR`; a new planner completes the next job |
+
+What these runs are not:
+
+- **No model was called on QNX.** The planner bridge replayed, per case, the
+  answer time recorded in the live kill check, with the hand-written
+  reference plan (the live run did not save the model's plan text). The QNX
+  runs prove the QNX side: relay, deadline, checks, retry. That the AI picks
+  good plans is shown only by the live kill check above.
+- **The security policy is not enforced.** `target/qnx/replug.secpol`
+  compiles, but the guest image has no security policies loaded.
+- **Priorities.** evccd's session thread and its deadline pulse run at
+  priority 40 and the planner at 10. A resource manager thread takes the
+  priority of the client it is serving (QNX priority inheritance), so the
+  planner's own requests are served at 10.
+
+Terminal recordings of all of this on the guest are in
+[video/clips/](video/clips/); chart data is in [media/](media/README.md).
+
+## Run it on QNX
+
+QNX SDP 8.0 is installed in WSL on the Windows PC, and the guest runs there
+too. Timing numbers are stated against our own bound (for example "the
+deadline fired within 2 ms of 8000 ms"), not as absolute claims. Steps, in
+order: [docs/windows-runbook.md](docs/windows-runbook.md). In short, with
+the guest up:
+
+```
+make qnx && make build/rp_tool build/evcc_demo
+scripts/qnx-run.sh push          # copy the binaries to the guest
+scripts/qnx-run.sh probe         # the day-1 probe
+scripts/qnx-run.sh case F01      # one fault end to end, compared with the host twin
+scripts/qnx-evidence.sh 10       # everything in evidence/, about 12 minutes
+```
+
+The day-1 probe (`probes/replug_probe.c`) checks the QNX behavior the
+design depends on: [docs/day1-probes.md](docs/day1-probes.md).
+
+`make qnx` only works with the QNX SDP environment loaded (on the
+Windows PC, in WSL). Without it, it stops with
 "qcc not found".
 
 ## Layout
@@ -182,7 +227,7 @@ environment loaded (on the Windows PC, in WSL). Without it, it stops with
 | `target/evcc/` | Portable C: evccd state machine, text formats, TCP framing |
 | `target/tools/rp_tool.c` | Command-line front end to the core |
 | `target/tools/evcc_demo.c` | Mac twin of evccd + planner + cp-hal |
-| `target/qnx/` | QNX programs `evccd`, `planner`, `cp_hal`, and `replug.secpol` (written to the QNX 8.0 docs; not yet built with qcc) |
+| `target/qnx/` | QNX programs `evccd`, `planner`, `cp_hal`, and `replug.secpol` (built with qcc and run on the QNX 8.0 guest; the policy compiles but is not enforced there) |
 | `probes/replug_probe.c` | Day-1 QNX probe (8 checks) |
 | `host/sim/` | Charger model, V2GTP framing, TCP SECC server |
 | `host/bridge/` | Planner bridge: the host end of the QNX planner relay |
@@ -190,8 +235,11 @@ environment loaded (on the Windows PC, in WSL). Without it, it stops with
 | `host/demo/` | Mac demo driver (`replay.ts`) and evcc.conf generator |
 | `host/score/` | 10-fault corpus and kill check scorer |
 | `tests/` | C and TypeScript tests, fixture plans |
-| `docs/` | Research, design, build plan, runbook, video script, submission draft |
-| `evidence/` | Output captured on QNX (filled on Windows) |
+| `scripts/` | Host gate, and the QNX guest tools: `qnx-run.sh`, `qnx-evidence.sh`, `qnx-demo.sh`, `qnx-clips.sh`, `media-data.mjs` |
+| `docs/` | Research, design, build plan, runbook, video shots, voiceover script, submission form |
+| `evidence/` | Output captured from the live model runs, the host gates and the QNX guest |
+| `video/clips/` | Terminal recordings (asciinema) and transcripts of Replug on the QNX guest |
+| `media/` | Chart data derived from `evidence/`, and the architecture diagram source |
 
 ## Status
 
