@@ -32,7 +32,7 @@ The files are listed in `evidence/README.md`.
   in `slog2info`, planner REPLY-blocked on evccd at priority 10.
 - **End to end (37):** F01 gives the same evccd, history and RESULT lines
   as the host twin. So do all 18 corpus cases; the 10 faults end charging.
-- **Deadline (39):** 10 runs, `AI late, using table` 0 to 2 ms after
+- **Deadline (39):** 10 runs, `AI late, using table` 0 to 1 ms after
   8000 ms, late plan refused in 10 of 10.
 - **Killed planner:** released with `EINTR`; a new planner completes F01.
 - **Evidence (40):** every file in `evidence/README.md` exists. Six
@@ -49,9 +49,12 @@ What the QNX phase changed in the code:
   abilities; without it `socket()` failed with `EPERM` on the guest.
 - `evccd` logs one `RESULT source=... ok=... attempts=...` line per episode,
   the same line the host twin prints.
-- The planner bridge has `--mode replay`: reference plan plus the latency
-  recorded in `evidence/killcheck-live.json`. **No model was called in any
-  QNX run**, by the owner's rule (no spending).
+- The planner bridge has `--mode replay`, which makes no model call.
+- **Live pass on the guest (2026-11-30):** `scripts/qnx-run.sh live`, one
+  pass of F01 to F10 under the owner's standing approval for live AI
+  (`qnx-hackathon/docs/11-windows-handoff.md`, "Owner decisions").
+  10 of 10 faults ended charging with `source=AI`, and the model answered in 2129 to 3545 ms (`claude-opus-5-5`, 8000 ms deadline, 10 calls, no retries). The control and safety cases were not run live.
+  Output: `evidence/qnx-live.txt`; plans: `evidence/qnx-live-plans.json`.
 - The security policy is **enforced**. The guest image is built with
   `mkqnximage --secpol=secure --policy=build/qnx/replug-full.secpol`, the
   three programs run under `cphal_t`, `evccd_t` and `planner_t`, and every
@@ -70,9 +73,9 @@ Known limits, stated wherever the numbers are quoted:
 - The timing numbers are **development numbers**: eight or nine other QEMU
   guests were running on the PC. Final command: `docs/windows-runbook.md`, step 13,
   "The final run on a quiet machine".
-- The QNX runs use recorded planner replies, and the plan text is the
-  hand-written reference plan, because the live run did not save the
-  model's plan text.
+- Apart from the live pass, the QNX runs are replays: for the 10 faults
+  the model's own saved plan and latency, for the control cases the
+  hand-written reference plan with the latency of the live kill check.
 - A resource manager thread runs at its client's priority, so only evccd's
   session thread and deadline pulse are fixed at 40.
 
@@ -83,7 +86,6 @@ Left to do:
 | Quiet-machine rerun of `scripts/qnx-evidence.sh 10` | Arvind, or a session with the PC to itself | Runbook step 13. Then recheck the numbers marked *(recheck)* in `docs/submission-form.md` and `docs/voiceover-script.md` |
 | 41, 44 Video | Arvind | Clips and data are captured. Shots: `docs/video-script.md`. Narration: `docs/voiceover-script.md` |
 | 42 Submit | Arvind | `docs/submission-form.md` is ready to paste; it needs the repo and video links. Making the repo public is Arvind's call |
-| Live pass of the 10 faults on the guest | Arvind's own go-ahead, then any session | It spends money (10 model calls), so it waits for Arvind to say so himself. The code is done and tested without a model: `scripts/qnx-run.sh live > evidence/qnx-live.txt` (runbook step 12). It saves the plans in `evidence/qnx-live-plans.json`, and replay mode then uses them; after it, rerun step 13 and change the "reference plan" wording in `evidence/README.md` and the README |
 
 To resume in WSL: `export PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH`,
 work in `~/qnx/replug-qnx`, `source ~/qnx800/qnxsdp-env.sh` for builds,

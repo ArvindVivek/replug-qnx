@@ -40,8 +40,8 @@ Results on our 10-fault test set, where the standard table picks the wrong retry
 
 Measured on QNX 8.0 (an x86_64 guest under QEMU/KVM, not car hardware):
 
-- All 18 test cases run end to end on the target with the security policy enforced, each with the same decisions as the reference run on the host. In these runs the planner replayed the reply timing recorded in the live run; no model was called.
-- Deadline accuracy: with the planner held 10 seconds, the deadline fired 0 to 2 ms after 8000 ms in 10 of 10 runs *(recheck)*, and the late plan was refused every time.
+- All 18 test cases run end to end on the target with the security policy enforced, each with the same decisions as the reference run on the host. We also ran the 10 faults once on the target with the model answering live: 10 of 10 faults ended charging with source=AI, and the model answered in 2129 to 3545 ms (claude-opus-5-5, 8000 ms deadline, 10 calls, no retries). All other target runs replay those saved plans and answer times, with no model call.
+- Deadline accuracy: with the planner held 10 seconds, the deadline fired 0 to 1 ms after 8000 ms in 10 of 10 runs *(recheck)*, and the late plan was refused every time.
 - The C unit tests pass on the target: 183 of 183 and 289 of 289 checks. The decision core gives byte-identical output on QNX and on the host.
 
 ## How we built it
@@ -50,14 +50,14 @@ Measured on QNX 8.0 (an x86_64 guest under QEMU/KVM, not car hardware):
   - `evccd` is a resource manager at `/dev/evcc`. Its session thread and its deadline pulse run at priority 40.
   - It hands failure jobs to a planner process at priority 10 by replying to the planner's waiting request, so evccd never blocks on the planner. The planner is a relay: the model call itself runs on a host computer, and the planner posts back the plan it gets.
   - If the planner is killed while it waits, evccd's unblock handler releases it with `EINTR`, so a dead planner never holds evccd's planner slot. Our day-1 probe checks this on the real kernel (step 8): the killed client was reaped 10.6 ms after the `EINTR` reply *(recheck)*. With the three programs, `pidin` shows the killed planner gone and a new planner finishing the next job.
-  - The deadline is a `timer_create()` pulse on evccd's own channel. The QNX docs say that `TimerTimeout()` cannot bound a call to a server that sets `_NTO_CHF_UNBLOCK`, so we designed around it. Day-1 probe step 4 checks that prediction on the real kernel: the client stayed blocked 2000.8 ms past a 3000 ms timeout *(recheck)*, until the server replied.
+  - The deadline is a `timer_create()` pulse on evccd's own channel. The QNX docs say that `TimerTimeout()` cannot bound a call to a server that sets `_NTO_CHF_UNBLOCK`, so we designed around it. Day-1 probe step 4 checks that prediction on the real kernel: the client stayed blocked 2000.9 ms past a 3000 ms timeout *(recheck)*, until the server replied.
   - Logging uses slog2. After startup the daemons drop the process abilities they do not need.
   - A QNX security policy is enforced on the target (`mkqnximage --secpol=secure`), and each program runs under its own type. The planner's type may connect to evccd, the logger and the network stack, and nothing else. We checked the denial on the target: a process of the planner's type opens `/dev/evcc` but gets "Operation not permitted" on the charge-port device `/dev/cp0`, and only the charge-port type can attach `/dev/cp0`. All 18 cases pass under the policy. We wrote the rules for our three types from what `secpolgenerate` observed in development mode.
 - **Portable core (C11):** the ChargeX table, the safety checks and the decision logic, with strict text formats for plans and context. The same code is unit-tested on macOS and Linux, cross-built with qcc, and unit-tested again on QNX.
 - **Host tools (TypeScript, Node):**
   - a fault-scriptable charger simulator (message-level ISO 15118 / DIN over TCP)
   - the AI client: Claude `claude-opus-5-5`, recorded fixtures by default, live with an API key
-  - a planner bridge for the QNX planner, with a replay mode that sends recorded reply timing without calling a model
+  - a planner bridge for the QNX planner, with a live mode that saves each plan and a replay mode that sends the saved plans and answer times without calling a model
   - a versioned prompt
   - the scorer that runs the kill check
 - **Honest evaluation:**

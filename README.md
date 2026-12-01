@@ -115,7 +115,7 @@ the AI.
 
 The same gate on the Windows PC (2026-11-30): in WSL2 Ubuntu 26.04 with
 gcc 15.2 and Node 24.23.0 the counts are 183/183, 289/289 and 54/54 (the
-QNX phase added one TypeScript test, for the bridge's replay mode). Plain Windows has no C compiler, so only the
+QNX phase added two TypeScript tests, for the bridge's replay mode and its saved plans). Plain Windows has no C compiler, so only the
 typecheck and the 34 TypeScript tests that need no C binary pass there. The
 comparison is in [evidence/README.md](evidence/README.md). Node 22.6 to 23.5
 also works (the Makefile adds `--experimental-strip-types`), but Ubuntu's own
@@ -176,17 +176,21 @@ quiet-machine run. Every value below is in a file in
 | C unit tests on QNX | core 183/183, evcc 289/289 |
 | Decision core, QNX against host | 74 table rows and 144 `rp_tool` commands (1508 lines) the same, byte for byte |
 | Corpus cases end to end (`cp_hal`, `evccd`, `planner` on QNX; simulator and bridge on the host) | 18 of 18 run; 18 of 18 give the same evccd, history and RESULT lines as the host twin; the 10 faults end charging |
-| F01 timing | plan accepted 2423 ms after the job (replayed live latency: 2418 ms); retry starts 5000 ms after the failure |
-| Deadline demo, planner held 10 s, 10 runs | `AI late, using table` 0 to 2 ms after 8000 ms; the late plan refused in 10 of 10 |
+| Live model on QNX, one pass of the 10 faults (2026-11-30) | 10 of 10 faults ended charging with `source=AI`, and the model answered in 2129 to 3545 ms (`claude-opus-5-5`, 8000 ms deadline, 10 calls, no retries). Each run gives the same lines as the host twin fed the same plan |
+| F01 timing (replay of the saved live plan) | plan accepted 3553 ms after the job (saved live latency: 3545 ms); retry starts 5001 ms after the failure |
+| Deadline demo, planner held 10 s, 10 runs | `AI late, using table` 0 to 1 ms after 8000 ms; the late plan refused in 10 of 10 |
 | Planner killed while waiting | released with `EINTR`; a new planner completes the next job |
 
 What these runs are not:
 
-- **No model was called on QNX.** The planner bridge replayed, per case, the
-  answer time recorded in the live kill check, with the hand-written
-  reference plan (the live run did not save the model's plan text). The QNX
-  runs prove the QNX side: relay, deadline, checks, retry. That the AI picks
-  good plans is shown only by the live kill check above.
+- **Only the live pass called the model on QNX**, and it was one pass of
+  the 10 faults, not an average (`evidence/qnx-live.txt`). It did not run
+  the control or safety cases live, so "no regressions" still rests on the
+  live kill check above. Every other QNX run, and every clip, is a replay
+  with no model call: for the 10 faults the bridge sends the plan the model
+  gave in that live pass, after the same latency
+  (`evidence/qnx-live-plans.json`); for the control cases it sends the
+  hand-written reference plan with the latency of the live kill check.
 - **Priorities.** evccd's session thread and its deadline pulse run at
   priority 40 and the planner at 10. A resource manager thread takes the
   priority of the client it is serving (QNX priority inheritance), so the

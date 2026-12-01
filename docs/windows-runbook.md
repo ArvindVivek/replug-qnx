@@ -25,8 +25,8 @@ The simulator and the bridge listen on `127.0.0.1` in WSL (ports 15118 and
 15119), which is where `10.0.2.2` leads.
 
 The planner bridge runs in **replay mode** and makes no model call: see
-"Replay mode" below. The live model runs were done once, on the Mac, on
-2026-11-29 (step 12) and are not repeated here.
+"Replay mode" below. The live model runs were done once on the Mac on
+2026-11-29, and once against this guest on 2026-11-30 (step 12).
 
 ## 0. What you need
 
@@ -260,7 +260,8 @@ make killcheck-live     # the 18 cases once
 
 **The live pass against the QNX guest** is one command. It makes one model
 call per fault (10 calls, same model and 8000 ms deadline), so it spends
-money and is run only on Arvind's own go-ahead:
+money. **Done on 2026-11-30** under the owner's standing approval for live
+AI; 10 of 10 faults ended charging. Do not repeat it without a reason:
 
 ```
 scripts/qnx-run.sh live > evidence/qnx-live.txt
@@ -299,8 +300,9 @@ QNX planner without calling a model:
   `injectAi`): at once for S03, 10 s late for S04. S01 and S02 are hard
   stops, so the bridge is never asked.
 
-So the QNX runs show the QNX side (the relay, the deadline, the checks, the
-retry) against recorded timing. They do not show a model answering.
+So the replayed QNX runs show the QNX side (the relay, the deadline, the
+checks, the retry) against the model's recorded plans and timing. Only
+`evidence/qnx-live.txt` shows the model answering during the run.
 
 ## 13. Capture all the evidence
 

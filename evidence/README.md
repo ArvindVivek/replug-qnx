@@ -18,14 +18,15 @@ files below are committed.
   guests and builds). The timing numbers are therefore development numbers. The
   command for the final run on a quiet machine is in
   `docs/windows-runbook.md`, step 13.
-- **Recorded planner replies.** The QNX runs made no model call. The planner
-  bridge ran in replay mode: for each fault and control case it sent the
-  hand-written reference plan (`tests/fixtures/ai/<id>.json`) after waiting
-  the latency that the live run measured for that case
-  (`killcheck-live.json`). The live run did not save the model's plan text,
-  only its latency, verdict and reason. So the QNX files show the QNX side
-  working (relay, deadline, checks, retry) with recorded timing; the claim
-  that the AI picks good plans rests only on `killcheck-live.json`.
+- **One live pass, the rest replayed.** `qnx-live.txt` is the only QNX file
+  made with model calls: one pass of the 10 faults, one call each, no
+  retries, the bridge in live mode. The bridge saved each plan and its
+  latency in `qnx-live-plans.json`. Every other QNX file is a replay with
+  no model call: for F01 to F10 the bridge sends that saved plan after the
+  saved latency; for the control cases it sends the hand-written reference
+  plan (`tests/fixtures/ai/<id>.json`) after the latency of
+  `killcheck-live.json`. The live pass did not cover the control or safety
+  cases, and it is a single run.
 - **Timing source.** Times between log lines are read from `slog2info`
   timestamps, which have 1 ms resolution. Deadline accuracy is stated
   against our own bound (how far from 8000 ms), not as an absolute claim.
@@ -56,6 +57,7 @@ files below are committed.
 | `qnx-cases.txt` | `scripts/qnx-run.sh all`: the 18 corpus cases end to end on the guest | 9 | 37 |
 | `deadline-slog2.txt` | `scripts/qnx-run.sh deadline 10`: `planner --delay-ms 10000`, ten runs | 10 | 39 |
 | `qnx-killed-planner.txt` | `scripts/qnx-run.sh kill`: SIGKILL a waiting planner | 11 | 36 |
+| `qnx-live.txt`, `qnx-live-plans.json` | `scripts/qnx-run.sh live`: the 10 faults once with live model calls; the plans the model returned | 12 | 38 |
 | `qnx-secpol.txt` | `scripts/qnx-run.sh secpol`: the policy in force, what each type may connect to, five allow and deny checks | 12 | 33 |
 
 All eleven QNX files are rewritten by one command, `scripts/qnx-evidence.sh 10`.
@@ -67,26 +69,27 @@ in `video/clips/` take their place.
 | What | Result | File |
 | --- | --- | --- |
 | Day-1 probe | 8 PASS, 0 FAIL, 0 WARN | `probe-output.txt` |
-| Message round trip (probe step 2) | p50 1.1 us, p99 23.8 us over 1000 round trips | `probe-output.txt` |
-| `TimerTimeout()` against a server that handles unblock (step 4) | client stayed blocked 2000.8 ms past a 3000 ms timeout, as the docs predict | `probe-output.txt` |
+| Message round trip (probe step 2) | p50 1.1 us, p99 45.6 us over 1000 round trips | `probe-output.txt` |
+| `TimerTimeout()` against a server that handles unblock (step 4) | client stayed blocked 2000.9 ms past a 3000 ms timeout, as the docs predict | `probe-output.txt` |
 | Timer pulse deadline in the probe (step 5) | fired at 3000.8 ms for 3000 ms (error +0.8 ms); late plan got `ETIME` | `probe-output.txt` |
 | Killed REPLY-blocked client (step 8) | reaped 10.6 ms after `MsgError(EINTR)` | `probe-output.txt` |
 | C unit tests built with qcc, run on QNX | core 183/183, evcc 289/289 | `qnx-unit-tests.txt` |
 | `rp_tool rows` on QNX against the host | same 74 lines, byte for byte | `qnx-core.txt`, `qnx-rows.txt`, `host-rows.txt` |
 | `rp_tool table`, `check`, `decide` over the 18 cases | 144 commands, 1508 lines, same on QNX and host | `qnx-core.txt` |
 | Cases run end to end on the guest | 18 of 18, each with the same evccd, history and RESULT lines as the host twin | `qnx-cases.txt` |
-| Fault cases that end charging on the guest | 10 of 10 (with the replayed reference plans) | `qnx-cases.txt` |
-| F01: `job ready` to `decision` | 2423 ms (the replayed live latency is 2418 ms) | `demo-slog2.txt` |
-| F01: first failure to the start of the retry | 5000 ms (the dwell is 5000 ms) | `demo-slog2.txt` |
-| Deadline demo, 10 runs | `AI late, using table` at 8000 to 8002 ms after `job ready`: error 0 to 2 ms; late post refused in 10 of 10 | `deadline-slog2.txt` |
+| Fault cases that end charging on the guest, model live | 10 of 10, `source=AI`; bridge latency 2129 to 3545 ms; 10 of 10 match the host twin fed the same plan | `qnx-live.txt` |
+| Fault cases that end charging on the guest, replay | 10 of 10 (with the saved live plans) | `qnx-cases.txt` |
+| F01: `job ready` to `decision` | 3553 ms (the replayed live latency is 3545 ms) | `demo-slog2.txt` |
+| F01: first failure to the start of the retry | 5001 ms (the dwell is 5000 ms) | `demo-slog2.txt` |
+| Deadline demo, 10 runs | `AI late, using table` at 8000 to 8001 ms after `job ready`: error 0 to 1 ms; late post refused in 10 of 10 | `deadline-slog2.txt` |
 | Killed planner | gone from `pidin`; evccd logs `planner unblocked: EINTR`; a new planner completes F01 | `qnx-killed-planner.txt` |
 | Security policy enforced | all of the above ran under it. `planner_t` opens `/dev/evcc` but gets `Operation not permitted` on `/dev/cp0`; a process typed `evccd_t` or `planner_t` cannot attach `/dev/cp0`; a process typed `evccd_t` cannot open `/dev/evcc`; the root login cannot start a program as `slogger_t`; F01 under the three types matches the host twin | `qnx-secpol.txt` |
 
 The timing figures move a little between runs; after a rerun, quote them
 from the files, not from this table.
 
-Not measured on QNX: anything with a live model, and CPU load or memory
-figures.
+Not measured on QNX: the control and safety cases with a live model, and
+CPU load or memory figures.
 
 ## Host gate on three machines
 
