@@ -1,0 +1,12 @@
+replug-qnx commit 477565d
+date: 2026-12-01T03:17:45Z
+guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+guest cpu: 2 vCPUs, FreeMem:848MB/1023MB
+virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 3.12 4.31 4.94
+other QEMU guests running on this machine: 5
+planner bridge: replay mode, no model call
+
+rp_tool rows: QNX output is the same 74 lines, byte for byte, as the host (Linux x86_64, cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0)
+18 contexts and 18 plans written to /tmp/tmp.olR9uG2S64/in
+rp_tool table, check and decide: 144 commands over the 18 corpus contexts and 18 plans give the same output on QNX and on the host, byte for byte (1508 lines, sha256 0fdd8f04b420a1e2 on the host copy of both)

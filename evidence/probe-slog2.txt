@@ -1,0 +1,10 @@
+Dec 01 03:17:28.014          replug_probe.41222165                probe*     0  PASS step 1: slog2 registered; check with: slog2info -b replug_probe
+Dec 01 03:17:28.020          replug_probe.41222165                probe      0  PASS step 2: 1000 round trips, p50 1.2 us, p99 22.3 us
+Dec 01 03:17:31.021          replug_probe.41222165                probe      0  PASS step 3: MsgSend timed out at 3000.8 ms (ETIMEDOUT); late MsgReply got No such process
+Dec 01 03:17:36.022          replug_probe.41222165                probe      0  PASS step 4: client stayed blocked 2000.7 ms past a 3000 ms timeout; unblock pulse at 3000.7 ms was ignored; only the server's reply freed it
+Dec 01 03:17:39.022          replug_probe.41222165                probe      0  AI late, using table (epoch 1)
+Dec 01 03:17:44.025          replug_probe.41222165                probe      0  PASS step 5: deadline pulse at 3000.5 ms (error +0.5 ms); late plan got ETIME; fast plan accepted, no stray pulse
+Dec 01 03:17:44.026          replug_probe.41222165                probe      0  PASS step 6: read back 40 and 10; step 5 threads set: evccd 1, planner 1
+Dec 01 03:17:44.026          replug_probe.41222165                probe      0  PASS step 7: name_open found replug_probe and the message round-tripped
+Dec 01 03:17:45.038          replug_probe.41222165                probe      0  INFO step 8: hang without handler: yes (unblock pulse seen; child reaped after the late reply)
+Dec 01 03:17:45.049          replug_probe.41222165                probe      0  PASS step 8: killed child reaped 10.6 ms after MsgError(EINTR) on the unblock pulse

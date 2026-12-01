@@ -1,0 +1,15 @@
+replug-qnx commit 477565d
+date: 2026-12-01T03:17:47Z
+guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+guest cpu: 2 vCPUs, FreeMem:848MB/1023MB
+virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 3.12 4.31 4.94
+other QEMU guests running on this machine: 5
+planner bridge: replay mode, no model call
+
+$ /data/replug/test_core
+183/183 checks passed
+exit code: 0
+$ /data/replug/test_evcc
+289/289 checks passed
+exit code: 0

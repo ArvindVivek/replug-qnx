@@ -1,0 +1,74 @@
+1|Y|longer_dwell|0|PLC not found
+2|Y|plain_retry|0|PLC fault or PLC link lost
+3|Y|plain_retry|0|SLAC sequence error
+4|Y|plain_retry|0|SLAC parameter error
+5|Y|plain_retry|0|SLAC attenuation too high
+6|Y|plain_retry|0|Unexpected TCP close
+7|Y|no_tls|0|TLS setup error
+8|Y|plain_retry|0|TCP error
+9|Y|plain_retry|0|SDP error
+10|Y|plain_retry|0|PLC link timeout
+11|Y|timeout_up|0|SLAC timeout
+12|Y|timeout_up|0|TCP setup timeout
+13|Y|timeout_up|0|SDP discovery timeout
+14|Y|plain_retry|0|Loss of high-level communication
+15|Y|plain_retry|1|EXI encode or decode error
+16|Y|plain_retry|0|V2G parameter error
+17|Y|plain_retry|0|V2GTP header error
+18|Y|strict_sequence|1|Unexpected response seen by EV
+19|Y|strict_sequence|1|Unexpected request seen by charger
+20|Y|plain_retry|1|FAILED_SequenceError received by EV
+21|Y|plain_retry|1|Unprocessable response at EV
+22|Y|plain_retry|1|Unprocessable request at charger
+23|Y|prefer_din|0|SupportedAppProtocol failure (NoNegotiation)
+24|Y|plain_retry|0|No charge service selected
+25|Y|plain_retry|0|Invalid service or payment selection
+26|Y|other_auth|0|Authorization rejected
+27|Y|no_tls|0|Certificate error
+28|Y|eim|0|Contract certificate error
+29|Y|plain_retry|0|Compatibility check failed (WrongChargeParameter)
+30|Y|plain_retry|0|FAILED response during charge parameter discovery
+31|Y|timeout_up|0|Authorization timeout
+32|Y|timeout_up|0|Certificate install or update timeout
+33|Y|timeout_up|1|Communication setup timeout
+34|Y|timeout_up|1|ReadyToCharge timeout
+35|Y|timeout_up|1|Message timeout
+36|Y|timeout_up|1|Sequence timeout
+37|Y|timeout_up|1|Ongoing timeout
+38|Y|timeout_up|1|Ongoing performance timeout
+39|Y|timeout_up|0|CableCheck timeout
+40|Y|timeout_up|0|PreCharge failure
+41|N|plain_retry|0|Seamless Retry session timeout
+42|N|plain_retry|0|Proximity pilot lost or invalid
+43|N|plain_retry|0|Loss of protective earth during energy transfer
+44|N|plain_retry|0|Loss of protective earth during other stages
+45|N|plain_retry|0|Unexpected CP state A seen by charger
+46|N|plain_retry|0|CP state E/F seen by EV
+47|Y|plain_retry|0|CP state E/F seen by charger
+48|Y|plain_retry|0|Charger timed out waiting for CP state C
+49|Y|plain_retry|0|Charger timed out waiting for CP state B
+50|N|plain_retry|0|Loss of CP continuity
+51|Y|plain_retry|0|Incorrect CP duty cycle seen by EV
+52|Y|plain_retry|0|Unintended CP change from C to B or A
+53|Y|plain_retry|0|Unexpected CP state B seen by charger
+54|Y|ask_move|0|Unsupported CP state
+55|N|plain_retry|0|Leakage current (GFCI tripped)
+56|N|plain_retry|0|Connector over temperature
+57|N|plain_retry|0|Temperature out of range
+58|N|plain_retry|0|Connector lock failure
+59|N|plain_retry|0|Overcurrent protection tripped
+60|N|plain_retry|0|Overcurrent seen by EV or charger
+61|N|plain_retry|0|Connector voltage high
+62|N|plain_retry|0|Overvoltage during energy transfer
+63|N|plain_retry|0|Overvoltage at any stage
+64|Y|plain_retry|0|Undervoltage
+65|N|plain_retry|0|Invalid vehicle mode
+66|N|plain_retry|0|Short circuit before energy transfer
+67|Y|plain_retry|0|Isolation check (CableCheck) failed
+68|N|plain_retry|0|Insulation monitoring failed during energy transfer
+69|N|plain_retry|0|Loss of high-voltage isolation
+70|N|plain_retry|0|Loss of power
+71|N|plain_retry|0|EV contactor welded or unresponsive
+72|N|plain_retry|0|Charger contactor welded
+73|N|plain_retry|0|Charger malfunction
+74|N|plain_retry|0|EV battery (RESS) malfunction
