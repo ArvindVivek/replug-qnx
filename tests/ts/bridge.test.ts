@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AddressInfo, Server } from 'node:net';
-import { startPlannerBridge } from '../../host/bridge/planner-bridge.ts';
+import { replayReply, REPLAY_LATE_MS, startPlannerBridge } from '../../host/bridge/planner-bridge.ts';
 import { formatJob, parseJob, type Job } from '../../host/bridge/job-text.ts';
 import { ctxText, checkPlan, decide, planText } from '../../host/core/rp-tool.ts';
 import { simulateSession } from '../../host/sim/charger.ts';
@@ -27,7 +30,7 @@ function jobFor(id: string, epoch = 7) {
   return { c, ctx, job };
 }
 
-async function withBridge<T>(opts: { caseId?: string; delayMs?: number }, fn: (port: number) => Promise<T>): Promise<{ result: T; log: string[] }> {
+async function withBridge<T>(opts: { caseId?: string; delayMs?: number; mode?: 'fixture' | 'replay'; liveRunFile?: string }, fn: (port: number) => Promise<T>): Promise<{ result: T; log: string[] }> {
   const log: string[] = [];
   const server: Server = await startPlannerBridge({ port: 0, mode: 'fixture', ...opts, log: (l) => log.push(l) });
   try {
@@ -132,5 +135,51 @@ test('a live bridge without an API key refuses to start instead of using fixture
     await assert.rejects(startPlannerBridge({ port: 0, mode: 'live' }), /ANTHROPIC_API_KEY/);
   } finally {
     if (saved !== undefined) process.env.ANTHROPIC_API_KEY = saved;
+  }
+});
+
+test('replay mode: the reference plan after the recorded live latency, injected plans for safety cases, no model call', async () => {
+  // The committed live run has a reply for every fault and control, and none for the safety cases.
+  for (const c of CASES) {
+    const rr = replayReply(c.id);
+    assert.equal(typeof rr, 'object', `${c.id}: ${String(rr)}`);
+    if (typeof rr !== 'object') continue;
+    if (c.kind === 'safety') {
+      assert.equal(rr.kind, 'injected');
+      assert.equal(rr.holdMs, c.injectAi!.status === 'late' ? REPLAY_LATE_MS : 0);
+      assert.equal(rr.planText, c.injectAi!.planText);
+    } else {
+      assert.equal(rr.kind, 'reference');
+      assert.ok(rr.holdMs > 0 && rr.holdMs < 8000, `${c.id}: ${rr.holdMs} ms`);
+    }
+  }
+  assert.equal(replayReply('X99'), 'unknown case X99');
+  assert.match(String(replayReply('F01', '/nonexistent/live.json')), /^cannot read the live run/);
+
+  // A small live-run file keeps the wait short: F01 is held 120 ms.
+  const dir = mkdtempSync(join(tmpdir(), 'replug-replay-'));
+  const file = join(dir, 'live.json');
+  writeFileSync(file, JSON.stringify({ reports: [{ id: 'F01', ai: { latencyMs: 120, model: 'claude-opus-5-5', error: null } }] }));
+  try {
+    const { c, ctx, job } = jobFor('F01');
+    const t0 = performance.now();
+    const ref = await withBridge({ caseId: 'F01', mode: 'replay', liveRunFile: file }, (port) => exchange(port, encodeText(PAYLOAD_JOB, formatJob(job))));
+    assert.ok(performance.now() - t0 >= 110, 'the recorded latency is waited out');
+    assert.equal(ref.result.type, PAYLOAD_PLAN);
+    assert.equal(checkPlan(ctx, ref.result.text), 'OK');
+    assert.equal(ref.log[0], 'bridge: job 7 replay claude-opus-5-5 120 ms ok');
+    assert.equal(c.id, 'F01');
+    // No recorded reply for a case: an ERROR frame, not a fixture.
+    const none = await withBridge({ caseId: 'F02', mode: 'replay', liveRunFile: file }, (port) => exchange(port, encodeText(PAYLOAD_JOB, formatJob(jobFor('F02').job))));
+    assert.equal(none.result.type, PAYLOAD_ERROR);
+    assert.equal(none.result.text, 'no live reply recorded for case F02');
+    // S03: the unsafe injected plan goes out unchanged, for the C checks to throw away.
+    const s03 = jobFor('S03');
+    const inj = await withBridge({ caseId: 'S03', mode: 'replay', liveRunFile: file }, (port) => exchange(port, encodeText(PAYLOAD_JOB, formatJob(s03.job))));
+    assert.equal(inj.result.type, PAYLOAD_PLAN);
+    assert.equal(inj.result.text, s03.c.injectAi!.planText);
+    assert.notEqual(checkPlan(s03.ctx, inj.result.text), 'OK');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

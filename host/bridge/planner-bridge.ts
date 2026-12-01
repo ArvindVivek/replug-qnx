@@ -1,5 +1,5 @@
 // Planner bridge: the host end of the QNX planner's job exchange.
-//   node host/bridge/planner-bridge.ts --mode fixture|live [--case F01] [--port 15119]
+//   node host/bridge/planner-bridge.ts --mode fixture|replay|live [--case F01] [--port 15119]
 //        [--host 0.0.0.0] [--delay-ms N]
 // The planner on QNX sends one PAYLOAD_JOB frame (job text, see job-text.ts);
 // the bridge asks the model (or the fixture) for a plan and answers with one
@@ -9,18 +9,66 @@
 //
 // Fixture mode returns the fixture's plan immediately: the fixture's latencyMs
 // is NOT simulated. Use --delay-ms to make a reply late (the deadline demo).
+//
+// Replay mode makes no model call either. It answers from what is on disk:
+//   fault and control cases  the reference plan in tests/fixtures/ai/<case>.json,
+//                            held for the latency the live run measured for that
+//                            case (evidence/killcheck-live.json, reports[].ai.latencyMs).
+//                            The live run saved each reply's latency, verdict and
+//                            reason but not the plan text, so the plan is the
+//                            reference plan, not the model's own words.
+//   safety cases             the plan the scorer injects (corpus.ts injectAi):
+//                            sent at once when its status is on_time, and
+//                            REPLAY_LATE_MS after the job when it is late.
+// The QNX runs in evidence/ use this mode.
 
+import { readFileSync } from 'node:fs';
 import { createServer, type Server, type Socket } from 'node:net';
-import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { plan, type AiMode, type PlannerInput } from '../ai/client.ts';
 import { planJsonToText } from '../ai/plan-json.ts';
 import { encodeText, FrameDecoder, PAYLOAD_ERROR, PAYLOAD_JOB, PAYLOAD_PLAN } from '../sim/v2gtp.ts';
+import { CASES } from '../score/corpus.ts';
 import { parseJob } from './job-text.ts';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const LIVE_RUN_FILE = join(REPO, 'evidence', 'killcheck-live.json');
+// A late injected plan is held this long: more than the largest deadline evccd accepts (9000 ms).
+export const REPLAY_LATE_MS = 10000;
+
+export type BridgeMode = AiMode | 'replay';
+
+export interface ReplayReply {
+  kind: 'reference' | 'injected';
+  holdMs: number; // how long the bridge waits before it answers
+  model: string; // the model of the live reply whose latency is replayed, or 'injected'
+  planText?: string; // injected plans are already plan text
+}
+
+/** What replay mode answers for a case, or an error line. Reads the live run's file. */
+export function replayReply(caseId: string, liveRunFile: string = LIVE_RUN_FILE): ReplayReply | string {
+  const c = CASES.find((x) => x.id === caseId);
+  if (!c) return `unknown case ${caseId}`;
+  if (c.injectAi) {
+    return { kind: 'injected', holdMs: c.injectAi.status === 'late' ? REPLAY_LATE_MS : 0, model: 'injected', planText: c.injectAi.planText };
+  }
+  let reports: { id: string; ai?: { latencyMs: number; model: string; error: string | null } }[];
+  try {
+    reports = (JSON.parse(readFileSync(liveRunFile, 'utf8')) as { reports: typeof reports }).reports;
+  } catch (e) {
+    return `cannot read the live run: ${(e as Error).message}`;
+  }
+  const ai = reports.find((r) => r.id === caseId)?.ai;
+  if (!ai || ai.error !== null) return `no live reply recorded for case ${caseId}`;
+  return { kind: 'reference', holdMs: ai.latencyMs, model: ai.model };
+}
 
 export interface BridgeOptions {
   port: number;
   host?: string;
-  mode: AiMode;
+  mode: BridgeMode;
+  liveRunFile?: string; // replay mode: the saved live run (default evidence/killcheck-live.json)
   caseId?: string; // fixture file to answer with; live jobs are not tied to a case
   delayMs?: number; // wait this long before every reply
   log?: (line: string) => void; // default: stderr
@@ -59,14 +107,27 @@ export function startPlannerBridge(opts: BridgeOptions): Promise<Server> {
       history: job.history,
       tablePlanText: job.tableText,
     };
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    let replay: ReplayReply | null = null;
+    if (opts.mode === 'replay') {
+      const rr = replayReply(inp.caseId, opts.liveRunFile);
+      if (typeof rr === 'string') return fail(label, 'none', 0, oneLine(rr));
+      replay = rr;
+      if (replay.holdMs + delayMs > 0) await sleep(replay.holdMs + delayMs);
+      if (replay.planText !== undefined) {
+        log(`bridge: job ${label} replay injected ${replay.holdMs} ms ok`);
+        return reply(PAYLOAD_PLAN, replay.planText);
+      }
+    }
     let rep;
     try {
-      rep = await plan(inp, opts.mode);
+      rep = await plan(inp, replay ? 'fixture' : (opts.mode as AiMode));
     } catch (e) {
       const err = e as NodeJS.ErrnoException;
       return fail(label, 'none', 0, err.code === 'ENOENT' ? `no fixture for case ${inp.caseId}` : oneLine(`planner failed: ${err.message}`));
     }
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    if (replay) rep = { ...rep, model: `replay ${replay.model}`, latencyMs: replay.holdMs };
+    else if (delayMs > 0) await sleep(delayMs);
     if (rep.error !== null) return fail(label, rep.model, rep.latencyMs, oneLine(rep.error));
     const pj = planJsonToText(rep.json);
     if (!pj.ok) return fail(label, rep.model, rep.latencyMs, oneLine(`bad plan: ${pj.error}`));
@@ -112,9 +173,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(2);
   };
   const mode = arg('--mode');
-  if (mode !== 'fixture' && mode !== 'live') die('--mode fixture|live is required');
+  if (mode !== 'fixture' && mode !== 'replay' && mode !== 'live') die('--mode fixture|replay|live is required');
   const caseId = arg('--case');
-  if (mode === 'fixture' && !caseId) die('fixture mode needs --case <id> (the fixture to answer with), e.g. --case F01');
+  if (mode !== 'live' && !caseId) die(`${mode} mode needs --case <id> (the case to answer for), e.g. --case F01`);
   if (mode === 'live' && !process.env.ANTHROPIC_API_KEY) die('live mode needs ANTHROPIC_API_KEY in the environment; not falling back to fixtures');
   // EVCC_BRIDGE_PORT in evcc.h.
   const port = Number(arg('--port') ?? '15119');
@@ -122,6 +183,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const delayMs = Number(arg('--delay-ms') ?? '0');
   if (!Number.isInteger(port) || port < 0 || port > 65535) die(`bad --port ${arg('--port')}`);
   if (!Number.isFinite(delayMs) || delayMs < 0) die(`bad --delay-ms ${arg('--delay-ms')}`);
-  await startPlannerBridge({ port, host, mode: mode as AiMode, caseId, delayMs });
+  await startPlannerBridge({ port, host, mode: mode as BridgeMode, caseId, delayMs });
   console.log(`planner bridge (${mode}${caseId ? `, case ${caseId}` : ''}${delayMs ? `, delay ${delayMs} ms` : ''}) listening on ${host}:${port}`);
 }

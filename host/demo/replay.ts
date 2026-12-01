@@ -1,7 +1,13 @@
 // Demo replay driver (build-plan task 26): runs one corpus case through the Mac
 // twin of evccd, build/evcc_demo, against the real simulator and the planner
 // bridge (fixture mode) on ephemeral loopback ports.
-//   node host/demo/replay.ts --case F01 [--delay-ms N] [--deadline-ms N] [--emit-config]
+//   node host/demo/replay.ts --case F01 [--delay-ms N] [--deadline-ms N] [--bridge-mode fixture|replay]
+//        [--emit-config | --emit-history | --emit-history-file]
+// --bridge-mode replay answers with the recorded latency of the live run, or
+// the injected plan of a safety case (see planner-bridge.ts); it really waits.
+// --emit-history prints the case's charger history lines, and
+// --emit-history-file the file name evccd keeps them under (scripts/qnx-run.sh
+// copies both to the QNX guest).
 // --delay-ms holds the bridge's reply (to show the "AI late, using table" path);
 // --deadline-ms is the deadline evccd arms (default 8000, 500..9000).
 // --emit-config prints the evcc.conf text for the case and exits (the Windows
@@ -97,6 +103,7 @@ export interface ReplayOptions {
   caseId: string;
   delayMs?: number;
   deadlineMs?: number;
+  bridgeMode?: 'fixture' | 'replay';
   quiet?: boolean; // do not echo the demo's output and the bridge log to this process
 }
 
@@ -120,7 +127,7 @@ export async function runReplay(opts: ReplayOptions): Promise<{ code: number; st
     track(sim);
     const bridge = await startPlannerBridge({
       port: 0,
-      mode: 'fixture',
+      mode: opts.bridgeMode ?? 'fixture',
       caseId: c.id,
       delayMs: opts.delayMs,
       log: opts.quiet ? () => {} : undefined,
@@ -180,11 +187,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   };
   const delayMs = num('--delay-ms');
   const deadlineMs = num('--deadline-ms');
+  const bridgeMode = arg('--bridge-mode') ?? 'fixture';
+  if (bridgeMode !== 'fixture' && bridgeMode !== 'replay') die(`bad --bridge-mode ${bridgeMode}`);
   try {
     if (process.argv.includes('--emit-config')) {
       process.stdout.write(formatConfig(findCase(caseId!), deadlineMs));
+    } else if (process.argv.includes('--emit-history')) {
+      const h = findCase(caseId!).history;
+      process.stdout.write(h.length ? h.join('\n') + '\n' : '');
+    } else if (process.argv.includes('--emit-history-file')) {
+      // evcc_history_file_name in target/evcc/evcc_text.c.
+      console.log(findCase(caseId!).charger.evseId.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\./, '_'));
     } else {
-      const { code } = await runReplay({ caseId: caseId!, delayMs, deadlineMs });
+      const { code } = await runReplay({ caseId: caseId!, delayMs, deadlineMs, bridgeMode: bridgeMode as 'fixture' | 'replay' });
       process.exitCode = code;
     }
   } catch (e) {
