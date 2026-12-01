@@ -13,9 +13,9 @@ files below are committed.
   Hyper-V guest, so the KVM is nested. This is not car hardware and not
   VMware. Each QNX file starts with a header that states this, the commit,
   the time, the host load average and how many other QEMU guests were up.
-- **Development numbers.** During the runs committed here, five other QNX
-  guests were running on the same 24-thread PC (four other projects' guests
-  and builds). The timing numbers are therefore development numbers. The
+- **Development numbers.** During the runs committed here, eight or nine
+  other QEMU guests were running on the same 24-thread PC (other projects'
+  guests and builds). The timing numbers are therefore development numbers. The
   command for the final run on a quiet machine is in
   `docs/windows-runbook.md`, step 13.
 - **Recorded planner replies.** The QNX runs made no model call. The planner
@@ -29,19 +29,21 @@ files below are committed.
 - **Timing source.** Times between log lines are read from `slog2info`
   timestamps, which have 1 ms resolution. Deadline accuracy is stated
   against our own bound (how far from 8000 ms), not as an absolute claim.
-- **Security policy.** The guest image has no security policies
-  (`--secpol=no`). `target/qnx/replug.secpol` compiles with `secpolcompile`
-  but was not enforced in any run here.
-- Some headers say `(with uncommitted changes)`: documentation and
-  `scripts/media-data.mjs` were being edited while the pass ran. No program
-  that runs on the guest or produces these files was changed.
+- **Security policy: enforced.** The guest image is built with
+  `mkqnximage --secpol=secure --policy=build/qnx/replug-full.secpol`
+  (`target/qnx/system.secpol` plus `target/qnx/replug.secpol`), and in every
+  run `cp_hal`, `evccd` and `planner` are started with `on -T cphal_t`,
+  `on -T evccd_t` and `on -T planner_t`. Each header names the policy id.
+  `qnx-secpol.txt` shows what the policy denies.
+- Every QNX file here was written by one pass from a clean tree; no header
+  says `(with uncommitted changes)`.
 
 ## Files
 
 | File | Made by | Runbook step | Build plan task |
 | --- | --- | --- | --- |
-| `latency-live.json` | `make latency-live` (Mac, live model calls) | 12 | 43 |
-| `killcheck-live.json` | `make killcheck-live` (Mac, live model calls) | 12 | 38 |
+| `latency-live.json` | `make latency-live` (Mac, live model calls) | 14 | 43 |
+| `killcheck-live.json` | `make killcheck-live` (Mac, live model calls) | 14 | 38 |
 | `host-gate-wsl.txt` | `scripts/host-gate.sh 5` in WSL2 Ubuntu 26.04 | 2 | Windows session |
 | `host-gate-windows.txt` | `scripts/host-gate.sh 3` in Git Bash on plain Windows (no make, no C compiler) | 2 | Windows session |
 | `crosshost-twin.txt` | `scripts/twin-crosshost.sh` (rehearsal before the guest existed; not a QNX result) | none | 37 (rehearsal) |
@@ -54,8 +56,9 @@ files below are committed.
 | `qnx-cases.txt` | `scripts/qnx-run.sh all`: the 18 corpus cases end to end on the guest | 9 | 37 |
 | `deadline-slog2.txt` | `scripts/qnx-run.sh deadline 10`: `planner --delay-ms 10000`, ten runs | 10 | 39 |
 | `qnx-killed-planner.txt` | `scripts/qnx-run.sh kill`: SIGKILL a waiting planner | 11 | 36 |
+| `qnx-secpol.txt` | `scripts/qnx-run.sh secpol`: the policy in force, what each type may connect to, five allow and deny checks | 12 | 33 |
 
-All ten QNX files are rewritten by one command, `scripts/qnx-evidence.sh 10`.
+All eleven QNX files are rewritten by one command, `scripts/qnx-evidence.sh 10`.
 There are no screenshots: the guest has no display. The terminal recordings
 in `video/clips/` take their place.
 
@@ -64,9 +67,9 @@ in `video/clips/` take their place.
 | What | Result | File |
 | --- | --- | --- |
 | Day-1 probe | 8 PASS, 0 FAIL, 0 WARN | `probe-output.txt` |
-| Message round trip (probe step 2) | p50 1.2 us, p99 22.3 us over 1000 round trips | `probe-output.txt` |
-| `TimerTimeout()` against a server that handles unblock (step 4) | client stayed blocked 2000.7 ms past a 3000 ms timeout, as the docs predict | `probe-output.txt` |
-| Timer pulse deadline in the probe (step 5) | fired at 3000.5 ms for 3000 ms (error +0.5 ms); late plan got `ETIME` | `probe-output.txt` |
+| Message round trip (probe step 2) | p50 1.1 us, p99 23.8 us over 1000 round trips | `probe-output.txt` |
+| `TimerTimeout()` against a server that handles unblock (step 4) | client stayed blocked 2000.8 ms past a 3000 ms timeout, as the docs predict | `probe-output.txt` |
+| Timer pulse deadline in the probe (step 5) | fired at 3000.8 ms for 3000 ms (error +0.8 ms); late plan got `ETIME` | `probe-output.txt` |
 | Killed REPLY-blocked client (step 8) | reaped 10.6 ms after `MsgError(EINTR)` | `probe-output.txt` |
 | C unit tests built with qcc, run on QNX | core 183/183, evcc 289/289 | `qnx-unit-tests.txt` |
 | `rp_tool rows` on QNX against the host | same 74 lines, byte for byte | `qnx-core.txt`, `qnx-rows.txt`, `host-rows.txt` |
@@ -77,12 +80,13 @@ in `video/clips/` take their place.
 | F01: first failure to the start of the retry | 5000 ms (the dwell is 5000 ms) | `demo-slog2.txt` |
 | Deadline demo, 10 runs | `AI late, using table` at 8000 to 8002 ms after `job ready`: error 0 to 2 ms; late post refused in 10 of 10 | `deadline-slog2.txt` |
 | Killed planner | gone from `pidin`; evccd logs `planner unblocked: EINTR`; a new planner completes F01 | `qnx-killed-planner.txt` |
+| Security policy enforced | all of the above ran under it. `planner_t` opens `/dev/evcc` but gets `Operation not permitted` on `/dev/cp0`; a process typed `evccd_t` or `planner_t` cannot attach `/dev/cp0`; a process typed `evccd_t` cannot open `/dev/evcc`; the root login cannot start a program as `slogger_t`; F01 under the three types matches the host twin | `qnx-secpol.txt` |
 
 The timing figures move a little between runs; after a rerun, quote them
 from the files, not from this table.
 
-Not measured on QNX: anything with a live model, security policy
-enforcement, and CPU load or memory figures.
+Not measured on QNX: anything with a live model, and CPU load or memory
+figures.
 
 ## Host gate on three machines
 
@@ -94,10 +98,11 @@ Counts are from real runs. The Mac column is the Mac phase's own record
 | C core | 183/183 | 183/183 | not run: no C compiler |
 | C evcc | 289/289 | 289/289 | not run: no C compiler |
 | Typecheck | clean | clean | clean |
-| TS tests | 52/52 | 53/53 | 34 pass, 15 fail, 3 skipped of 52 |
+| TS tests | 52/52 | 54/54 | 34 pass, 15 fail, 3 skipped of 52 |
 | Fixture kill check | PASS | PASS | not run: needs `build/rp_tool` |
 
-- **53 tests:** the QNX phase added one test, for the bridge's replay mode.
+- **54 tests:** the QNX phase added two tests, for the bridge's replay mode
+  and for its saved plans.
   The Mac and plain Windows columns are from before it existed, and
   `host-gate-wsl.txt` was captured again after it.
 - **Plain Windows:** all 15 failures are the same error, `rp_tool not built`,

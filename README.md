@@ -114,7 +114,7 @@ hand-written reference plans (fixture mode); that tests the harness, not
 the AI.
 
 The same gate on the Windows PC (2026-11-30): in WSL2 Ubuntu 26.04 with
-gcc 15.2 and Node 24.23.0 the counts are 183/183, 289/289 and 53/53 (the
+gcc 15.2 and Node 24.23.0 the counts are 183/183, 289/289 and 54/54 (the
 QNX phase added one TypeScript test, for the bridge's replay mode). Plain Windows has no C compiler, so only the
 typecheck and the 34 TypeScript tests that need no C binary pass there. The
 comparison is in [evidence/README.md](evidence/README.md). Node 22.6 to 23.5
@@ -163,14 +163,15 @@ numbers are a single sample, not an average.
 
 Run on 2026-11-30 on a QNX 8.0 x86_64 guest: QEMU 10.2 with KVM, inside
 WSL2 on Windows 11 (so nested under Hyper-V), 2 virtual CPUs. Not car
-hardware. Other QNX guests were running on the same PC, so the timing
+hardware. Other guests were running on the same PC, so the timing
 numbers are development numbers; the runbook has the command for the final
 quiet-machine run. Every value below is in a file in
 [evidence/](evidence/README.md).
 
 | What | Result on the QNX guest |
 | --- | --- |
-| Build | `make qnx` builds `evccd`, `planner`, `cp_hal`, `rp_tool`, the probe and both C test programs with qcc; `secpolcompile` accepts the policy |
+| Build | `make qnx` builds `evccd`, `planner`, `cp_hal`, `rp_tool`, the probe and both C test programs with qcc, and the security policy with `secpolcompile` |
+| Security policy | Enforced on the guest in every run below (`mkqnximage --secpol=secure`); the three programs run as `cphal_t`, `evccd_t` and `planner_t`. `planner_t` can open `/dev/evcc` but gets `Operation not permitted` on `/dev/cp0`, and only `cphal_t` can attach `/dev/cp0` |
 | Day-1 probe | 8 PASS, 0 FAIL, 0 WARN |
 | C unit tests on QNX | core 183/183, evcc 289/289 |
 | Decision core, QNX against host | 74 table rows and 144 `rp_tool` commands (1508 lines) the same, byte for byte |
@@ -186,8 +187,6 @@ What these runs are not:
   reference plan (the live run did not save the model's plan text). The QNX
   runs prove the QNX side: relay, deadline, checks, retry. That the AI picks
   good plans is shown only by the live kill check above.
-- **The security policy is not enforced.** `target/qnx/replug.secpol`
-  compiles, but the guest image has no security policies loaded.
 - **Priorities.** evccd's session thread and its deadline pulse run at
   priority 40 and the planner at 10. A resource manager thread takes the
   priority of the client it is serving (QNX priority inheritance), so the
@@ -209,6 +208,7 @@ make qnx && make build/rp_tool build/evcc_demo
 scripts/qnx-run.sh push          # copy the binaries to the guest
 scripts/qnx-run.sh probe         # the day-1 probe
 scripts/qnx-run.sh case F01      # one fault end to end, compared with the host twin
+scripts/qnx-run.sh secpol        # what the security policy allows and denies
 scripts/qnx-evidence.sh 10       # everything in evidence/, about 12 minutes
 ```
 
@@ -227,7 +227,7 @@ Windows PC, in WSL). Without it, it stops with
 | `target/evcc/` | Portable C: evccd state machine, text formats, TCP framing |
 | `target/tools/rp_tool.c` | Command-line front end to the core |
 | `target/tools/evcc_demo.c` | Mac twin of evccd + planner + cp-hal |
-| `target/qnx/` | QNX programs `evccd`, `planner`, `cp_hal`, and `replug.secpol` (built with qcc and run on the QNX 8.0 guest; the policy compiles but is not enforced there) |
+| `target/qnx/` | QNX programs `evccd`, `planner`, `cp_hal`, `replug.secpol` and `system.secpol` (built with qcc and run on the QNX 8.0 guest with the policy enforced) |
 | `probes/replug_probe.c` | Day-1 QNX probe (8 checks) |
 | `host/sim/` | Charger model, V2GTP framing, TCP SECC server |
 | `host/bridge/` | Planner bridge: the host end of the QNX planner relay |

@@ -86,14 +86,16 @@ make build/rp_tool build/evcc_demo
 
 `make qnx` leaves in `build/qnx/`: `rp_tool`, `replug_probe`, `evccd`,
 `planner`, `cp_hal`, the two C test programs `test_core` and `test_evcc`,
-and `replug.secpol.bin` (the security policy compiled by `secpolcompile`;
-it must report no errors). The second line builds the host tools the
+`replug-full.secpol` (the security policy the guest image is built with:
+`target/qnx/system.secpol` followed by `target/qnx/replug.secpol`) and
+`replug.secpol.bin` (the same policy compiled by `secpolcompile`; it must
+report no errors). The second line builds the host tools the
 comparison needs.
 
 ## 4. Build and boot the guest
 
 ```
-~/bin/qnx-guest.sh build replug-qnx
+~/bin/qnx-guest.sh build replug-qnx --secpol=secure --policy=$PWD/build/qnx/replug-full.secpol
 ~/bin/qnx-guest.sh start replug-qnx 2305
 ~/bin/qnx-guest.sh ssh replug-qnx uname -a
 ```
@@ -103,7 +105,8 @@ Acceptance: `QNX replug-qnx 8.0.0 ... x86pc x86_64`. The image lives in
 
 ```
 mkqnximage --noprompt --type=qemu --arch=x86_64 --cpu=2 --ram=1G \
-  --secure-procfs=no --graphics=no --hostname=replug-qnx --ssh-ident=$HOME/.ssh/id_ed25519.pub
+  --secure-procfs=no --graphics=no --hostname=replug-qnx --ssh-ident=$HOME/.ssh/id_ed25519.pub \
+  --secpol=secure --policy=<repo>/build/qnx/replug-full.secpol
 qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -m 1G \
   -drive file=output/disk-qemu.vmdk,if=ide,id=drv0 \
   -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2305-:22 -device virtio-net-pci,netdev=net0 \
@@ -114,8 +117,9 @@ qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -m 1G \
 Guest facts: `/` is a read-only image; `/data` is writable (63 MB) and
 `/var` and `/tmp` are links into it. The binaries go in `/data/replug`, the
 config in `/var/evcc/evcc.conf` and the charger history in
-`/var/evcc/chargers/`. The image is built without security policies
-(`--secpol=no`, the default), so `replug.secpol` is not enforced on it.
+`/var/evcc/chargers/`. The image is built with the security policy compiled in
+(`/proc/boot/secpol.bin`) and enforced from boot; `secpol -Q` prints its
+id. See "Security policy" below.
 
 Stop the guest with `~/bin/qnx-guest.sh stop replug-qnx`.
 
@@ -213,7 +217,36 @@ Kills a planner that is REPLY-blocked in `DCMD_EVCC_GET_JOB` with SIGKILL.
 Acceptance: `pidin` no longer lists it, evccd logs `planner unblocked:
 EINTR`, and a new planner then carries F01 to `RESULT source=AI ok=1`.
 
-## 12. Live model runs (done, do not repeat)
+## Security policy
+
+The guest enforces `build/qnx/replug-full.secpol`. The scripts start the
+three programs with `on -T cphal_t`, `on -T evccd_t` and `on -T planner_t`
+(`REPLUG_SECPOL=0` turns that off for an image built without a policy).
+
+```
+scripts/qnx-run.sh secpol
+```
+
+Acceptance: `on -T planner_t cat /dev/evcc` exits 0, `on -T planner_t cat
+/dev/cp0` prints `Operation not permitted`, `cp_hal` started as `evccd_t`
+or `planner_t` cannot attach `/dev/cp0`, and F01 under the three types
+matches the host twin. The output is `evidence/qnx-secpol.txt`.
+
+How the policy was made, in case the image or the programs change:
+
+1. Build the image with `--secpol=develop` instead of the two options
+   above, boot it, push the binaries, and run everything once
+   (`scripts/qnx-evidence.sh 1`, `scripts/qnx-clips.sh`). In this mode
+   `secpolgenerate` records what every type does and denies nothing.
+2. Copy `/dev/secpolgenerate/policy` from the guest. The sections for
+   `cphal_t`, `evccd_t` and `planner_t` are `target/qnx/replug.secpol`; the
+   rest is `target/qnx/system.secpol`. `/dev/secpolgenerate/errors` lists
+   anything the generator could not express.
+3. `make qnx`, rebuild the image with `--secpol=secure --policy=...`, and
+   run step 13 again. Anything the develop run did not exercise is denied,
+   including for the root ssh login (type `user_root_t`).
+
+## 12. Live model runs
 
 **Done on the Mac on 2026-11-29.** `evidence/latency-live.json` and
 `evidence/killcheck-live.json` are committed (PASS, `claude-opus-5-5` at
@@ -223,6 +256,26 @@ kept here only in case Arvind asks for a rerun:
 ```
 make latency-live       # 30 live calls per model
 make killcheck-live     # the 18 cases once
+```
+
+**The live pass against the QNX guest** is one command. It makes one model
+call per fault (10 calls, same model and 8000 ms deadline), so it spends
+money and is run only on Arvind's own go-ahead:
+
+```
+scripts/qnx-run.sh live > evidence/qnx-live.txt
+```
+
+The bridge runs in live mode, the QNX planner relays each plan to evccd,
+and the bridge saves each plan's text and latency in
+`evidence/qnx-live-plans.json`. From then on replay mode sends those saved
+plans instead of the reference plans. To pass the key from the Windows user
+environment without printing it, run this in PowerShell:
+
+```
+$env:ANTHROPIC_API_KEY = [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY','User')
+$env:WSLENV = 'ANTHROPIC_API_KEY'
+wsl -d Ubuntu -u arvind -- bash -lc 'cd ~/qnx/replug-qnx && PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH scripts/qnx-run.sh live > evidence/qnx-live.txt; tail -20 evidence/qnx-live.txt'
 ```
 
 Never paste the key into a file in the repo.
@@ -238,6 +291,10 @@ QNX planner without calling a model:
   `reports[].ai.latencyMs`). The live run saved each reply's latency,
   verdict and reason, but not the plan text, so the plan is the hand-written
   reference plan, not the model's own words.
+- If `evidence/qnx-live-plans.json` has the case (written by
+  `scripts/qnx-run.sh live`, step 12), it sends that saved plan after that
+  run's latency instead. Each evidence header says which of the two a run
+  used.
 - For a safety case it sends the plan the scorer injects (`corpus.ts`,
   `injectAi`): at once for S03, 10 s late for S04. S01 and S02 are hard
   stops, so the bridge is never asked.
@@ -258,8 +315,8 @@ rebuilds the chart data in `media/` from those files.
 
 ### The final run on a quiet machine
 
-The numbers committed on 2026-11-30 are **development numbers**: four other
-QNX guests and their builds were running on this PC. Each evidence file
+The numbers committed on 2026-11-30 are **development numbers**: eight or nine
+other QEMU guests and their builds were running on this PC. Each evidence file
 says so in its header (`other QEMU guests running on this machine`, and the
 load average). For the numbers that go in the submission, rerun with only
 this guest up:
@@ -287,8 +344,8 @@ The terminal recordings in `video/clips/` are made with asciinema 2.4
 (`sudo apt install asciinema`), with the guest up and the binaries pushed:
 
 ```
-scripts/qnx-clips.sh            # all six clips, about 4 minutes
-scripts/qnx-clips.sh deadline   # one flow: start, f01, deadline, safety, kill or probe
+scripts/qnx-clips.sh            # all seven clips, about 4 minutes
+scripts/qnx-clips.sh deadline   # one flow: start, f01, deadline, safety, kill, probe or secpol
 ```
 
 Each clip is one flow of `scripts/qnx-demo.sh`, saved as a `.cast` and as a

@@ -400,14 +400,18 @@ What the first run on QNX changed:
   threads at 10 after a priority 10 client and at 40 after the session
   thread or the deadline pulse. evccd's session thread and the deadline
   pulse are fixed at 40; the planner's requests are served at 10.
-- The security policy uses the image's own type names (`slogger_t`,
-  `io_sock_t`). It compiles with `secpolcompile`; the evidence runs used an
-  image without security policies, so it was not enforced there.
+- The security policy is enforced in the evidence runs. Its rules for the
+  three Replug types are what `secpolgenerate` observed on the guest in
+  development mode (abilities with `channel_connect` subranges and
+  `allow_attach` paths), and the rest of the image's policy was generated
+  the same way (`target/qnx/system.secpol`). On the guest, a process of
+  type `planner_t` cannot open `/dev/cp0` (`evidence/qnx-secpol.txt`).
 
 Build and image commands (WSL2 on the Windows PC, SDP environment loaded):
 
 - `qcc -Vgcc_ntox86_64` for every target binary (`make qnx`).
-- `mkqnximage --type=qemu --arch=x86_64` for the guest, run by QEMU with KVM
+- `mkqnximage --type=qemu --arch=x86_64 --secpol=secure --policy=...` for the
+  guest, run by QEMU with KVM
   (`docs/windows-runbook.md`, step 4).
 
 ## Failure modes

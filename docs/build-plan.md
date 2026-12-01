@@ -38,8 +38,9 @@ The files are listed in `evidence/README.md`.
 - **Evidence (40):** every file in `evidence/README.md` exists. Six
   terminal recordings with transcripts are in `video/clips/`, chart data in
   `media/`.
-- **Host gate after the changes:** C 183/183 and 289/289, TypeScript 53/53
-  (one test added for the bridge's replay mode), fixture kill check PASS
+- **Host gate after the changes:** C 183/183 and 289/289, TypeScript 54/54
+  (two tests added, for the bridge's replay mode and its saved plans),
+  fixture kill check PASS
   (`evidence/host-gate-wsl.txt`).
 
 What the QNX phase changed in the code:
@@ -51,15 +52,23 @@ What the QNX phase changed in the code:
 - The planner bridge has `--mode replay`: reference plan plus the latency
   recorded in `evidence/killcheck-live.json`. **No model was called in any
   QNX run**, by the owner's rule (no spending).
-- `replug.secpol` uses the image's real type names and compiles. It is
-  **not enforced**: the guest image has no security policies.
+- The security policy is **enforced**. The guest image is built with
+  `mkqnximage --secpol=secure --policy=build/qnx/replug-full.secpol`, the
+  three programs run under `cphal_t`, `evccd_t` and `planner_t`, and every
+  evidence file and clip was captured that way. `replug.secpol` holds the
+  rules `secpolgenerate` reported for the three types; `system.secpol` is
+  the generated policy for the rest of the image. The denials are in
+  `evidence/qnx-secpol.txt`.
+- The planner bridge can save the model's plan text in live mode
+  (`--save-plans`), and replay mode sends a saved plan when there is one.
+  `scripts/qnx-run.sh live` is the one-command live pass on the guest.
 - `scripts/qnx-run.sh`, `qnx-evidence.sh`, `qnx-demo.sh`, `qnx-clips.sh`
   and `media-data.mjs` are new.
 
 Known limits, stated wherever the numbers are quoted:
 
-- The timing numbers are **development numbers**: five other QNX guests
-  were running on the PC. Final command: `docs/windows-runbook.md`, step 13,
+- The timing numbers are **development numbers**: eight or nine other QEMU
+  guests were running on the PC. Final command: `docs/windows-runbook.md`, step 13,
   "The final run on a quiet machine".
 - The QNX runs use recorded planner replies, and the plan text is the
   hand-written reference plan, because the live run did not save the
@@ -74,7 +83,7 @@ Left to do:
 | Quiet-machine rerun of `scripts/qnx-evidence.sh 10` | Arvind, or a session with the PC to itself | Runbook step 13. Then recheck the numbers marked *(recheck)* in `docs/submission-form.md` and `docs/voiceover-script.md` |
 | 41, 44 Video | Arvind | Clips and data are captured. Shots: `docs/video-script.md`. Narration: `docs/voiceover-script.md` |
 | 42 Submit | Arvind | `docs/submission-form.md` is ready to paste; it needs the repo and video links. Making the repo public is Arvind's call |
-| Optional: enforce the security policy | anyone | Build an image with `mkqnximage --secpol=...` and start the programs with `on -T <type>`. Not started; cut for time, and nothing claims it |
+| Live pass of the 10 faults on the guest | Arvind's own go-ahead, then any session | It spends money (10 model calls), so it waits for Arvind to say so himself. The code is done and tested without a model: `scripts/qnx-run.sh live > evidence/qnx-live.txt` (runbook step 12). It saves the plans in `evidence/qnx-live-plans.json`, and replay mode then uses them; after it, rerun step 13 and change the "reference plan" wording in `evidence/README.md` and the README |
 
 To resume in WSL: `export PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH`,
 work in `~/qnx/replug-qnx`, `source ~/qnx800/qnxsdp-env.sh` for builds,
