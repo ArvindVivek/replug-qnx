@@ -245,7 +245,7 @@ probe)
   g "$GDIR/replug_probe; echo \"exit code: \$?\""
   ;;
 probe-slog2)
-  g "slog2info -b probe"
+  g "slog2info -b replug_probe"
   ;;
 core)
   header
@@ -390,6 +390,13 @@ start)
   guest_stop
   guest_config "$c" >/dev/null
   guest_start "$@"
+  ;;
+host-start) # used by scripts/qnx-demo.sh
+  host_start "${1:-F01}"
+  ;;
+guest-config) # used by scripts/qnx-demo.sh: stop the programs, write the config and history of a case
+  guest_stop
+  guest_config "${1:-F01}"
   ;;
 stop)
   guest_stop
