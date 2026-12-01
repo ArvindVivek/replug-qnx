@@ -147,7 +147,7 @@ static void step1_slog2(void)
     }
     g_log_ok = 1;
     slog2_set_default_buffer(g_log);
-    result("PASS", 1, "slog2 registered; check with: slog2info -b probe");
+    result("PASS", 1, "slog2 registered; check with: slog2info -b replug_probe");
 }
 
 /* ---- step 2 ------------------------------------------------------------ */
