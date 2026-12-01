@@ -1,8 +1,8 @@
 # target/qnx
 
 QNX-only code. Nothing in this folder is compiled by the Mac gate
-(`make test`). It is built only on the Windows host with the QNX SDP 8.0
-environment loaded (`qcc -Vgcc_ntox86_64`).
+(`make test`). It is built only by `make qnx`, with the QNX SDP 8.0
+environment loaded (`qcc -Vgcc_ntox86_64`; on the Windows PC that is WSL).
 
 The retry logic itself is not here. The decision lives in `target/core/` and
 the charging state machine in `target/evcc/`, both portable C and tested on
@@ -33,7 +33,8 @@ echo plug > /dev/evcc
 ```
 
 Without a security policy loaded, drop the `on -T <type>` prefix.
-`planner --delay-ms 4000` holds every plan past the 3 s deadline, to show
+`planner --delay-ms 10000` holds every plan past the deadline (8 s by
+default, 9 s at most), to show
 `plan <e> late: evccd used the table`. Logs: `slog2info`.
 
 ## Build
@@ -47,7 +48,8 @@ qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -O2 -Itarget -o build/qnx/planner t
 qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -O2 -Itarget -o build/qnx/cp_hal target/qnx/cp_hal.c target/evcc/evcc_net.c target/evcc/evcc_text.c target/core/*.c -lsocket -lslog2
 ```
 
-These are not in `make qnx` yet, which builds `rp_tool` and `replug_probe`.
+`make qnx` runs these three commands after building `rp_tool` and
+`replug_probe`.
 `make qnx` stops with "qcc not found" on any machine without the SDP
 environment. Binaries go to `build/qnx/`.
 

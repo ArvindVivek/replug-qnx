@@ -7,23 +7,61 @@ run, and capture evidence.
 Lines marked **verify on day 1** are commands or paths we have not yet run on
 this PC. Check them first and fix this file if they differ.
 
+## Where things run (set on 2026-11-30)
+
+The Windows PC has three places to run things, and each step below names
+one:
+
+- **WSL** (Ubuntu 26.04 in WSL2): the QNX SDP, `make test`, `make qnx`,
+  `ssh` and `scp` to the guest. Work in a Linux path (a clone under `~/qnx/`
+  or `/srv/qnx/`), not under `/mnt/c`.
+- **Plain Windows** (PowerShell or Git Bash): VMware, and the two host
+  programs the guest talks to, the charger simulator and the planner bridge.
+  Plain Windows has Node but no C compiler and no make, so `make test` does
+  not run there (measured: `evidence/host-gate-windows.txt`).
+- **The QNX guest** in VMware.
+
+What is already checked on this PC, without QNX (see `evidence/README.md`,
+"Host gate on three machines"): the full gate in WSL, and the simulator and
+bridge on plain Windows answering the Linux twin in WSL over TCP
+(`scripts/twin-crosshost.sh`, `evidence/crosshost-twin.txt`).
+
 ## 0. What you need
 
 - The Windows PC, with virtualization turned on in the BIOS.
 - A myQNX account with the free QNX SDP 8.0 license (non-commercial).
-- VMware Workstation Player (free for personal use).
-- Git for Windows (it includes Git Bash, `ssh`, and `scp`).
-- Node.js 23.6 or newer, and GNU make (the SDP ships a `make`; **verify on
-  day 1** that it is on `PATH` after loading the SDP environment).
-- An `ANTHROPIC_API_KEY` for the live kill check only.
+- VMware Workstation (17 or newer runs beside WSL2).
+- WSL2 Ubuntu with `build-essential`, `git`, `make`, `openssh-client`
+  (installed).
+- **In WSL, a nodejs.org build of Node 23.6 or newer.** Ubuntu's own
+  `nodejs` package (22.22.1) is built without TypeScript support and cannot
+  run the host code at all (`ERR_NO_TYPESCRIPT`). Node 24.23.0 is unpacked
+  in `/opt/node-v24.23.0-linux-x64`; put it first on `PATH`:
+
+  ```
+  export PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH
+  ```
+
+- On plain Windows, Node 22.11.0 is enough for the simulator and the bridge,
+  with one setting (Node older than 23.6 needs it to run `.ts` files):
+
+  ```
+  $env:NODE_OPTIONS = "--experimental-strip-types"     # PowerShell
+  export NODE_OPTIONS=--experimental-strip-types        # Git Bash
+  ```
+
+- No API key. The latency run and the live kill check were done on the Mac
+  on 2026-11-29 (step 11) and are not repeated.
 
 ## 1. Install QNX SDP 8.0
 
-1. Download and install QNX Software Center from the myQNX site.
-2. Sign in, add the SDP 8.0 license key, and install **QNX SDP 8.0** with the
-   x86_64 target.
-3. Note the install folder, for example `C:\Users\<you>\qnx800`
-   (**verify on day 1**).
+1. In WSL, download and run QNX Software Center for Linux from the myQNX
+   site (the window opens through WSLg). Arvind signs in.
+2. Add the SDP 8.0 license key and install **QNX SDP 8.0** with the x86_64
+   target into `~/qnx800`.
+3. Only if the Linux installer fails: install on plain Windows into
+   `C:\qnx800` and use `qnxsdp-env.bat` in step 2. Then `make qnx` needs a
+   `make` and a POSIX shell in that window (**verify on day 1**).
 
 Never copy SDK headers, libraries, images, or license files into the repo.
 `.gitignore` already ignores `qnx800/`, `qnxsdp-env.*`, `*.ifs`, `*.vmdk`,
@@ -31,56 +69,56 @@ Never copy SDK headers, libraries, images, or license files into the repo.
 
 ## 2. Load the SDP environment
 
-Open a Command Prompt and run the environment script from the SDP folder:
+In every WSL shell used for a build:
 
 ```
-C:\Users\<you>\qnx800\qnxsdp-env.bat
-```
-
-Check that the compiler is found:
-
-```
+source ~/qnx800/qnxsdp-env.sh
 qcc -V
 ```
 
-Acceptance: the list includes `gcc_ntox86_64`.
+Acceptance: the list includes `gcc_ntox86_64`. (**verify on day 1**: the
+script name, and that it sets `QNX_HOST` and `QNX_TARGET`.)
 
-Run every later build command from this same window, or from a Git Bash
-started from it, so the environment carries over (**verify on day 1** that
-Git Bash inherits `QNX_HOST` and `QNX_TARGET`).
+## 3. Get the repo and run the host gate
 
-## 3. Get the repo onto Windows
-
-Copy the repo folder from the Mac (USB drive or a local file share). Do not
-add a git remote. Then, in the repo folder:
+In WSL, clone to a Linux path and run the gate:
 
 ```
+git clone https://github.com/ArvindVivek/replug-qnx.git ~/qnx/replug-qnx
+cd ~/qnx/replug-qnx
 npm install --no-audit --no-fund
 make test
 ```
 
-Acceptance: `make test` gives the same counts as on the Mac. This proves the
-host side works on Windows before QNX is involved. If `make test` fails only
-on the C build because there is no host `cc`, that is fine; `make ts-test`
-and `make killcheck` still need to pass (**verify on day 1**).
+Acceptance: C core 183/183, C evcc 289/289, TypeScript 52/52, fixture kill
+check PASS. This was run on 2026-11-30 (five runs, all green,
+`evidence/host-gate-wsl.txt`). To capture it again:
+`scripts/host-gate.sh 5 > evidence/host-gate-wsl.txt`.
+
+On plain Windows the repo is the checkout that is already there. Only
+`npm install` is needed in it, for the simulator and the bridge.
 
 ## 4. Build the VMware image
 
-Make an empty working folder outside the repo, then:
+The base image is shared with the other entries and is built once (planning
+repo, `docs/11-windows-handoff.md`, section B). If it already exists, take
+the Replug snapshot of it and skip to step 5. Otherwise, in WSL with the SDP
+environment loaded, in an empty folder outside the repo that VMware on
+Windows can also open:
 
 ```
-mkdir C:\replug-vm
-cd C:\replug-vm
+mkdir -p /mnt/c/qnx/vm/base && cd /mnt/c/qnx/vm/base
 mkqnximage --type=vmware --arch=x86_64 --build
 ```
 
 Acceptance: the output folder contains a `.vmx` file
-(**verify on day 1** for the exact output path and any extra options, such as
-`--ssh-ident` for SSH keys; run `mkqnximage --help` first).
+(**verify on day 1** for the exact output path and the extra options the
+handoff asks for: 2 CPUs, an ssh key, no secure procfs; run
+`mkqnximage --help` first, and check that it can build under `/mnt/c`).
 
 ## 5. Boot the VM
 
-1. Open VMware Workstation Player and choose **Open a Virtual Machine**.
+1. Open VMware Workstation and choose **Open a Virtual Machine**.
 2. Pick the `.vmx` file from step 4 and start it.
 3. Log in on the console and find the IP address:
 
@@ -88,7 +126,9 @@ Acceptance: the output folder contains a `.vmx` file
 ifconfig
 ```
 
-4. From Git Bash on Windows, connect:
+4. From WSL, connect (**verify on day 1** that WSL2 can reach the guest's
+   address; if it cannot, use `ssh` and `scp` from Git Bash on plain Windows
+   for this and every later step, with the binaries copied out of WSL):
 
 ```
 ssh root@<vm-ip>
@@ -100,21 +140,26 @@ passwords come from `mkqnximage` (**verify on day 1**).
 
 ## 6. Cross-build
 
-Back in the SDP command window, in the repo folder:
+In the WSL shell with the SDP environment, in the repo folder:
 
 ```
 make qnx
+secpolcompile -o build/qnx/replug.secpol.bin target/qnx/replug.secpol
 ```
 
 Acceptance: `build/qnx/` holds `rp_tool`, `replug_probe`, `evccd`,
 `planner` and `cp_hal`. This is the first real compile of the three QNX
 programs: on the Mac they were only syntax-checked against stub headers. Fix
-any compile error against the SDP headers, then rerun `make test` on the
-Mac side before going on.
+any compile error against the SDP headers, then rerun `make test` in WSL
+before going on. `secpolcompile` must report no errors (**verify on day 1**:
+its exact options, with `secpolcompile -h`). The names to look at first if
+something fails, because the Mac stub headers could not confirm them: the
+`socket_t` and `slogger2_t` secpol types, `PROCMGR_AID_EOL` and
+`_DEVCTL_DATA`.
 
 ## 7. Copy binaries to the VM
 
-From Git Bash in the repo folder:
+From WSL in the repo folder:
 
 ```
 scp build/qnx/rp_tool build/qnx/replug_probe build/qnx/evccd build/qnx/planner build/qnx/cp_hal root@<vm-ip>:/tmp/
@@ -149,22 +194,42 @@ build/rp_tool rows > evidence/host-rows.txt
 diff evidence/qnx-rows.txt evidence/host-rows.txt
 ```
 
-Acceptance: `diff` prints nothing. (Context fixture paths depend on the final
-test layout; **verify on day 1**.)
+Acceptance: `diff` prints nothing. `evidence/host-rows.txt` was already
+captured in WSL on 2026-11-30 (74 lines); the third command only refreshes
+it. (Context fixture paths depend on the final test layout; **verify on
+day 1**.)
 
 ## 10. Run the daemons and the simulator
 
-On Windows, in two Git Bash windows in the repo folder, start the charger
-simulator (V2GTP over TCP, text bodies, payload type 0xA002) and the planner
-bridge (the host end of the planner relay; fixture mode needs no key):
+On plain Windows, in two Git Bash windows in the repo folder, with
+`NODE_OPTIONS=--experimental-strip-types` set in each (step 0), start the
+charger simulator (V2GTP over TCP, text bodies, payload type 0xA002) and the
+planner bridge (the host end of the planner relay; fixture mode needs no
+key). Neither needs a C binary, so both run without WSL:
 
 ```
 node --disable-warning=ExperimentalWarning host/sim/secc-server.ts --fault F01 --host 0.0.0.0
 node --disable-warning=ExperimentalWarning host/bridge/planner-bridge.ts --mode fixture --case F01 --host 0.0.0.0
 ```
 
-Allow ports 15118 and 15119 through Windows Firewall when asked. Write the
-evccd config for the same case and copy it to the VM:
+Allow ports 15118 and 15119 through Windows Firewall if asked. Before
+involving the guest, check both programs from WSL with the Linux twin:
+
+```
+make build/evcc_demo
+scripts/twin-crosshost.sh
+```
+
+It must end with `SAME as the all-loopback replay.ts run` (it did on
+2026-11-30, `evidence/crosshost-twin.txt`). That covers the programs, the
+ports and the firewall for WSL. The guest reaches Windows over a different
+network (VMware's), so the firewall may still ask once more.
+
+`<windows-ip>` below is the address of the Windows PC on the guest's VMware
+network (with NAT networking, the "VMware Network Adapter VMnet8" address
+in `ipconfig`; **verify on day 1**).
+
+Write the evccd config for the same case and copy it to the VM (from WSL):
 
 ```
 node --disable-warning=ExperimentalWarning host/demo/replay.ts --case F01 --emit-config > evidence/raw/evcc-F01.conf
@@ -195,8 +260,11 @@ is pending) and check with `pidin` that it is gone and `slog2info` shows
 
 ## 11. Live kill check
 
-The latency run and the live kill check are not QNX steps; they can run on
-the Mac too (build plan Day 0) if the key is allowed there.
+**Done on the Mac on 2026-11-29; do not repeat it on Windows.** Both
+evidence files are committed (PASS, Opus at 8000 ms). The commands are kept
+here only in case Arvind asks for a rerun; they spend money.
+
+The latency run and the live kill check are not QNX steps.
 
 First the latency run (30 live calls per model, about 60 calls in all):
 

@@ -32,7 +32,7 @@ Spoken word count is about 380 words, which fits in 2:45 at a calm pace. Trim th
 2. **S2 Problem slides.** Two slides: the CEC figure with its source, and the ChargeX table excerpt with the quote. Source lines must be visible.
 3. **S3 Architecture diagram.** Exported from design.md's diagram. Optional 2 s animation of the deadline bar.
 4. **S4 F01 live run.** Both windows side by side. Command: the scorer's single-fault demo mode for F01 in live mode. Keep the take where the AI latency is typical, and note the value in `evidence/`.
-5. **S5 Deadline run.** Planner started with an injected delay longer than 3 s. The capture must show the slog2 "AI late, using table" line and the measured deadline time.
+5. **S5 Deadline run.** Planner started with an injected delay longer than the 8 s deadline (`--delay-ms 10000`). The capture must show the slog2 "AI late, using table" line and the measured deadline time.
 6. **S6 Unsafe plan run.** `rp_tool check` on the QNX guest with the unsafe plan file, then the hard-exit context through `rp_tool decide`.
 7. **S7 Score table.** Full live kill-check output. The same text is saved in `evidence/` so judges can check it.
 8. **S8 Closing card.** Static.
