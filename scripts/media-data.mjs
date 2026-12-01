@@ -53,10 +53,12 @@ const latRows = [];
 const latSum = [];
 for (const [model, m] of Object.entries(lat.byModel)) {
   m.samples.forEach((s, i) => latRows.push([model, i + 1, s.caseId, s.latencyMs, s.error ?? '']));
-  latSum.push([model, m.samples.length, m.p50Ms, m.p95Ms, model === lat.decision.model ? 1 : 0]);
+  const s = m.summary;
+  const over = m.samples.filter((x) => x.latencyMs > lat.decision.deadlineMs).length;
+  latSum.push([model, s.n, s.errors, s.p50Ms, s.p95Ms, s.maxMs, over, model === lat.decision.model ? 1 : 0]);
 }
 csv('latency-live-samples.csv', ['model', 'sample', 'case', 'latency_ms', 'error'], latRows);
-csv('latency-live-summary.csv', ['model', 'samples', 'p50_ms', 'p95_ms', 'chosen'], latSum);
+csv('latency-live-summary.csv', ['model', 'samples', 'errors', 'p50_ms', 'p95_ms', 'max_ms', `samples_over_${lat.decision.deadlineMs}_ms`, 'chosen'], latSum);
 
 // ---- QNX runs ----------------------------------------------------------------
 const headerOf = (text) => text.split('\n').slice(0, 8).filter((l) => /^(replug-qnx commit|date:|guest:|virtual machine:|host:|other QEMU)/.test(l));

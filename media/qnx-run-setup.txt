@@ -1,0 +1,31 @@
+qnx-cases.txt
+  replug-qnx commit 477565d (with uncommitted changes)
+  date: 2026-12-01T03:18:06Z
+  guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+  virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+  host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 2.80 4.16 4.88
+  other QEMU guests running on this machine: 5
+
+deadline-slog2.txt
+  replug-qnx commit 477565d (with uncommitted changes)
+  date: 2026-12-01T03:20:27Z
+  guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+  virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+  host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 4.01 4.14 4.76
+  other QEMU guests running on this machine: 5
+
+demo-slog2.txt
+  replug-qnx commit 477565d
+  date: 2026-12-01T03:17:48Z
+  guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+  virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+  host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 3.12 4.31 4.94
+  other QEMU guests running on this machine: 5
+
+probe-output.txt
+  replug-qnx commit 477565d
+  date: 2026-12-01T03:17:28Z
+  guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+  virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+  host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 3.48 4.45 5.00
+  other QEMU guests running on this machine: 5

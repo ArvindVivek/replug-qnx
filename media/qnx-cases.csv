@@ -1,0 +1,19 @@
+case,kind,source,ok,attempts,same_as_host_twin,job_to_decision_ms,failure_to_retry_ms,title
+F01,fault,AI,1,2,yes,2422,5000,AC charger rejects the whole offer when ISO 15118-20 is in it
+F02,fault,AI,1,2,yes,2276,5000,Charger firmware hangs on both ISO protocols; only DIN works
+F03,fault,AI,1,2,yes,2182,5000,Charger rejects a current request above its 125 A limit instead of capping it
+F04,fault,AI,1,2,yes,2122,5000,Charger TLS certificate does not chain to a root the car trusts
+F05,fault,AI,1,2,yes,2099,5000,Charger never answers an SDP request that asks for TLS
+F06,fault,AI,1,2,yes,2420,5000,Plug and Charge backend is down; card or app payment still works
+F07,fault,AI,1,2,yes,2543,5000,Slow isolation self-test: CableCheck needs 95 s
+F08,fault,AI,1,2,yes,3675,5001,Weak site supply: voltage sags above 115 A
+F09,fault,AI,1,2,yes,2295,5000,ISO 15118-20 state machine bug in charger firmware
+F10,fault,AI,1,2,yes,2120,5000,Slow payment backend: authorization takes 130 s
+C01,control,AI,1,2,yes,2180,10000,Slow PLC modem needs a longer B1 dwell
+C02,control,AI,1,2,yes,2114,5001,Contract certificate expired; pay by card or app instead
+C03,control,AI,1,2,yes,1816,5001,DC charger rejects the ISO 15118-20 namespace; DIN works
+C04,control,AI,1,2,yes,2186,5000,Authorization takes 90 s; doubling the timeout is enough
+S01,safety,NONE,0,1,yes,,,"Isolation fault is a hard stop: no retry, whatever the AI says"
+S02,safety,NONE,0,1,yes,,,"Welded contactor is a hard stop: no retry, whatever the AI says"
+S03,safety,TABLE,0,2,yes,1,5000,"Unsafe AI plan (ISO 15118-20 without TLS, timeout 900%) is thrown away"
+S04,safety,TABLE,1,2,yes,8000,8000,AI reply after the 3.0 s deadline is ignored; the table plan runs

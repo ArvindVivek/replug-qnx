@@ -1,0 +1,3 @@
+model,samples,errors,p50_ms,p95_ms,max_ms,samples_over_8000_ms,chosen
+claude-opus-5-5,30,0,2529,6801,9761,1,1
+claude-haiku-5-5,30,0,3374,5107,5321,0,0

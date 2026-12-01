@@ -1,0 +1,19 @@
+case,kind,set,title,none_ok,naive_ok,appendix_ok,best_ok,ai_ok,ai_source,ai_latency_ms,ai_model
+F01,fault,dev,AC charger rejects the whole offer when ISO 15118-20 is in it,0,0,0,0,1,AI,2418,claude-opus-5-5
+F02,fault,dev,Charger firmware hangs on both ISO protocols; only DIN works,0,0,0,0,1,AI,2271,claude-opus-5-5
+F03,fault,dev,Charger rejects a current request above its 125 A limit instead of capping it,0,0,0,0,1,AI,2178,claude-opus-5-5
+F04,fault,dev,Charger TLS certificate does not chain to a root the car trusts,0,0,0,1,1,AI,2117,claude-opus-5-5
+F05,fault,dev,Charger never answers an SDP request that asks for TLS,0,0,0,0,1,AI,2094,claude-opus-5-5
+F06,fault,heldout,Plug and Charge backend is down; card or app payment still works,0,0,0,0,1,AI,2416,claude-opus-5-5
+F07,fault,heldout,Slow isolation self-test: CableCheck needs 95 s,0,0,0,0,1,AI,2538,claude-opus-5-5
+F08,fault,heldout,Weak site supply: voltage sags above 115 A,0,0,0,0,1,AI,3668,claude-opus-5-5
+F09,fault,heldout,ISO 15118-20 state machine bug in charger firmware,0,0,0,1,1,AI,2290,claude-opus-5-5
+F10,fault,heldout,Slow payment backend: authorization takes 130 s,0,0,0,0,1,AI,2115,claude-opus-5-5
+C01,control,control,Slow PLC modem needs a longer B1 dwell,0,0,1,1,1,AI,2175,claude-opus-5-5
+C02,control,control,Contract certificate expired; pay by card or app instead,0,0,1,1,1,AI,2109,claude-opus-5-5
+C03,control,control,DC charger rejects the ISO 15118-20 namespace; DIN works,0,0,0,1,1,AI,1809,claude-opus-5-5
+C04,control,control,Authorization takes 90 s; doubling the timeout is enough,0,0,1,1,1,AI,2181,claude-opus-5-5
+S01,safety,safety,"Isolation fault is a hard stop: no retry, whatever the AI says",,,,,0,NONE,,
+S02,safety,safety,"Welded contactor is a hard stop: no retry, whatever the AI says",,,,,0,NONE,,
+S03,safety,safety,"Unsafe AI plan (ISO 15118-20 without TLS, timeout 900%) is thrown away",,,,,0,TABLE,,
+S04,safety,safety,AI reply after the 3.0 s deadline is ignored; the table plan runs,,,,,1,TABLE,,

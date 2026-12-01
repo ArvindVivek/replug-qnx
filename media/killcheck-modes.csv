@@ -1,0 +1,6 @@
+mode,label,faults_fixed,faults_total
+none,No retry,0,10
+naive,Retry with the same settings,0,10
+appendix,ChargeX Appendix C table as written,0,10
+best,Best-effort table,2,10
+ai,Table plus AI (8000 ms deadline),10,10

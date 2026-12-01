@@ -1,0 +1,21 @@
+%% Replug architecture (video shot S3). Render with any Mermaid tool.
+%% Source of truth: docs/design.md, "Architecture".
+flowchart LR
+  subgraph QNX["QNX 8.0 target (x86_64 guest in the demo)"]
+    direction TB
+    CP["cp_hal<br/>resource manager /dev/cp0<br/>charge-port layer"]
+    EV["evccd<br/>resource manager /dev/evcc<br/>session thread and deadline pulse: priority 40<br/>ChargeX table + fixed C safety checks<br/>8000 ms timer_create() pulse"]
+    PL["planner<br/>priority 10, relay only<br/>never opens /dev/cp0"]
+    EV -- "devctl CP_SESSION" --> CP
+    PL -- "devctl GET_JOB<br/>(reply held until a job exists)" --> EV
+    PL -- "devctl SET_PLAN + epoch<br/>(late: ETIME)" --> EV
+  end
+  subgraph HOST["Host computer"]
+    direction TB
+    SIM["charger simulator<br/>message-level, fault-scriptable"]
+    BR["planner bridge"]
+    AI["AI model<br/>(recorded replies in the QNX runs)"]
+    BR --> AI
+  end
+  CP <-- "V2GTP over TCP 15118" --> SIM
+  PL <-- "V2GTP over TCP 15119" --> BR
