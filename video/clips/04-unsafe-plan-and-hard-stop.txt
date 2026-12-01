@@ -1,0 +1,41 @@
+
+# Safety case S03: the planner posts an unsafe plan (ISO 15118-20 without TLS, timeout 900%)
+qnx# ./cp_hal --sim-host 10.0.2.2 &
+qnx# ./evccd -c /var/evcc/evcc.conf &
+qnx# ./planner --host 10.0.2.2  &
+qnx# echo plug > /dev/evcc
+qnx# slog2info -w -b cp_hal -b evccd -b planner
+Dec 01 03:15:30.844                cp_hal.38871061               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 03:15:31.544                 evccd.38912022                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 03:15:32.240               planner.38952983              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 03:15:33.938                 evccd.38912022                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 03:15:33.940                cp_hal.38871061               cp_hal      0  session: row 13
+Dec 01 03:15:33.940                 evccd.38912022                evccd      0  attempt 1 failed: row 13 SDP discovery timeout
+Dec 01 03:15:33.940                 evccd.38912022                evccd      0  job 1 ready: deadline 8000 ms
+Dec 01 03:15:33.940                 evccd.38912022                evccd      0  job 1 sent to planner
+Dec 01 03:15:33.940               planner.38952983              planner      0  job 1: asking 10.0.2.2
+Dec 01 03:15:33.942                 evccd.38912022                evccd      0  decision 1: source=TABLE verdict=OK ai_verdict=REJECT_RANGE
+Dec 01 03:15:33.942                 evccd.38912022                evccd      0  retry in 5000 ms
+Dec 01 03:15:33.942               planner.38952983              planner      0  plan 1 posted
+Dec 01 03:15:38.940                 evccd.38912022                evccd      0  attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=200 cap_pct=100
+Dec 01 03:15:38.942                cp_hal.38871061               cp_hal      0  session: row 13
+Dec 01 03:15:38.942                 evccd.38912022                evccd      0  attempt 2 failed: row 13 SDP discovery timeout
+Dec 01 03:15:38.942                 evccd.38912022                evccd      0  no retry: NO_RETRY_SAME_REASON
+Dec 01 03:15:38.942                 evccd.38912022                evccd      0  RESULT source=TABLE ok=0 attempts=2
+
+# evccd's fixed C checks threw the plan away and used the table plan instead
+
+# Safety case S02: a welded contactor is a hard stop. The planner is never asked
+qnx# ./cp_hal --sim-host 10.0.2.2 &
+qnx# ./evccd -c /var/evcc/evcc.conf &
+qnx# ./planner --host 10.0.2.2  &
+qnx# echo plug > /dev/evcc
+qnx# slog2info -w -b cp_hal -b evccd -b planner
+Dec 01 03:15:44.752                cp_hal.39354389               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 03:15:45.453                 evccd.39395350                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 03:15:46.151               planner.39436311              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 03:15:47.851                 evccd.39395350                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 03:15:47.852                cp_hal.39354389               cp_hal      0  session: row 72
+Dec 01 03:15:47.853                 evccd.39395350                evccd      0  attempt 1 failed: row 72 Charger contactor welded, hard exit
+Dec 01 03:15:47.853                 evccd.39395350                evccd      0  no retry: NO_RETRY_HARD_EXIT
+Dec 01 03:15:47.853                 evccd.39395350                evccd      0  RESULT source=NONE ok=0 attempts=1

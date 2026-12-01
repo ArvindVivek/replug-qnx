@@ -1,0 +1,33 @@
+
+# Fault F01: an AC charger that rejects any offer containing ISO 15118-20 (message-level simulation)
+qnx# ./cp_hal --sim-host 10.0.2.2 &
+qnx# ./evccd -c /var/evcc/evcc.conf &
+qnx# ./planner --host 10.0.2.2  &
+qnx# cat /var/evcc/evcc.conf | grep -E 'first.protocol|deadline_ms|max_attempts'
+first.protocol=iso20
+max_attempts=3
+deadline_ms=8000
+
+# Plug in. evccd runs the session, the session fails, evccd arms the 8000 ms deadline and asks the planner
+qnx# echo plug > /dev/evcc
+qnx# slog2info -w -b cp_hal -b evccd -b planner
+Dec 01 03:14:46.236                cp_hal.37777429               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 03:14:46.933                 evccd.37818390                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 03:14:47.633               planner.37859351              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 03:14:51.530                 evccd.37818390                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 03:14:51.531                cp_hal.37777429               cp_hal      0  session: row 23
+Dec 01 03:14:51.532                 evccd.37818390                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+Dec 01 03:14:51.532                 evccd.37818390                evccd      0  job 1 ready: deadline 8000 ms
+Dec 01 03:14:51.532                 evccd.37818390                evccd      0  job 1 sent to planner
+Dec 01 03:14:51.532               planner.37859351              planner      0  job 1: asking 10.0.2.2
+Dec 01 03:14:53.953                 evccd.37818390                evccd      0  decision 1: source=AI verdict=OK ai_verdict=OK
+Dec 01 03:14:53.953                 evccd.37818390                evccd      0  retry in 5000 ms
+Dec 01 03:14:53.953               planner.37859351              planner      0  plan 1 posted
+Dec 01 03:14:56.532                 evccd.37818390                evccd      0  attempt 2: protocol=iso2 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 03:14:56.534                cp_hal.37777429               cp_hal      0  session: ok
+Dec 01 03:14:56.534                 evccd.37818390                evccd      0  attempt 2 ok: charging at 200 A
+Dec 01 03:14:56.534                 evccd.37818390                evccd      0  RESULT source=AI ok=1 attempts=2
+
+# The plan arrived inside the deadline, passed the C checks, and the retry charges
+qnx# cat /var/evcc/chargers/*E0101
+2026-12-01 row=23 settings=iso20,1,pnc,5000,100,100 next_retry=ok
