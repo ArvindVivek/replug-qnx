@@ -317,8 +317,8 @@ rebuilds the chart data in `media/` from those files.
 
 ### The final run on a quiet machine
 
-The numbers committed on 2026-11-30 are **development numbers**: eight or nine
-other QEMU guests and their builds were running on this PC. Each evidence file
+The numbers committed on 2026-12-01 are from this quiet run; the ones from 2026-11-30 were development numbers, with eight or nine
+other QEMU guests and their builds running on this PC. Each evidence file
 says so in its header (`other QEMU guests running on this machine`, and the
 load average). For the numbers that go in the submission, rerun with only
 this guest up:

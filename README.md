@@ -161,11 +161,11 @@ numbers are a single sample, not an average.
 
 ## Results on QNX
 
-Run on 2026-11-30 on a QNX 8.0 x86_64 guest: QEMU 10.2 with KVM, inside
-WSL2 on Windows 11 (so nested under Hyper-V), 2 virtual CPUs. Not car
-hardware. Other guests were running on the same PC, so the timing
-numbers are development numbers; the runbook has the command for the final
-quiet-machine run. Every value below is in a file in
+Run on 2026-12-01 (the quiet-machine run; the live model pass is from
+2026-11-30) on a QNX 8.0 x86_64 guest: one guest, idle PC, QEMU 10.2.1 with
+KVM inside WSL2 on Windows 11 (so nested under Hyper-V), 2 virtual CPUs. Not car
+hardware. No other guest was running, so the timing numbers are quiet-machine
+numbers. Every value below is in a file in
 [evidence/](evidence/README.md).
 
 | What | Result on the QNX guest |
@@ -177,8 +177,8 @@ quiet-machine run. Every value below is in a file in
 | Decision core, QNX against host | 74 table rows and 144 `rp_tool` commands (1508 lines) the same, byte for byte |
 | Corpus cases end to end (`cp_hal`, `evccd`, `planner` on QNX; simulator and bridge on the host) | 18 of 18 run; 18 of 18 give the same evccd, history and RESULT lines as the host twin; the 10 faults end charging |
 | Live model on QNX, one pass of the 10 faults (2026-11-30) | 10 of 10 faults ended charging with `source=AI`, and the model answered in 2129 to 3545 ms (`claude-opus-5-5`, 8000 ms deadline, 10 calls, no retries). Each run gives the same lines as the host twin fed the same plan |
-| F01 timing (replay of the saved live plan) | plan accepted 3553 ms after the job (saved live latency: 3545 ms); retry starts 5001 ms after the failure |
-| Deadline demo, planner held 10 s, 10 runs | `AI late, using table` 0 to 1 ms after 8000 ms; the late plan refused in 10 of 10 |
+| F01 timing (replay of the saved live plan) | plan accepted 3551 ms after the job (saved live latency: 3545 ms); retry starts 5001 ms after the failure |
+| Deadline demo, planner held 10 s, 10 runs | `AI late, using table` 1 ms after 8000 ms in all 10 runs; the late plan refused in 10 of 10 |
 | Planner killed while waiting | released with `EINTR`; a new planner completes the next job |
 
 What these runs are not:

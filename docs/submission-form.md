@@ -4,7 +4,7 @@ Category: **Automotive & Mobility**. Deadline: 2026-12-15, 2:00 pm ET.
 
 Every field below is ready to paste. Every measured value is in `evidence/`; `evidence/README.md` lists the file each one is read from. Two things are left for Arvind: the two links at the bottom, and the check in the next paragraph.
 
-**Before submitting:** the QNX timing numbers here were taken on 2026-11-30 while other QNX guests were running on the same PC. After the quiet-machine rerun (`docs/windows-runbook.md`, step 13), compare the three values marked *(recheck)* with the new files and change them if they moved.
+**QNX timing numbers:** taken on 2026-12-01 in the quiet-machine run (one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs; no other guest running). The values marked *(recheck)* below were compared with the new files.
 
 ## Project name
 
@@ -41,7 +41,7 @@ Results on our 10-fault test set, where the standard table picks the wrong retry
 Measured on QNX 8.0 (an x86_64 guest under QEMU/KVM, not car hardware):
 
 - All 18 test cases run end to end on the target with the security policy enforced, each with the same decisions as the reference run on the host. We also ran the 10 faults once on the target with the model answering live: 10 of 10 faults ended charging with source=AI, and the model answered in 2129 to 3545 ms (claude-opus-5-5, 8000 ms deadline, 10 calls, no retries). All other target runs replay those saved plans and answer times, with no model call.
-- Deadline accuracy: with the planner held 10 seconds, the deadline fired 0 to 1 ms after 8000 ms in 10 of 10 runs *(recheck)*, and the late plan was refused every time.
+- Deadline accuracy: with the planner held 10 seconds, the deadline fired 1 ms after 8000 ms in 10 of 10 runs (one guest, idle PC; the log timestamps have 1 ms resolution), and the late plan was refused every time.
 - The C unit tests pass on the target: 183 of 183 and 289 of 289 checks. The decision core gives byte-identical output on QNX and on the host.
 
 ## How we built it
@@ -49,8 +49,8 @@ Measured on QNX 8.0 (an x86_64 guest under QEMU/KVM, not car hardware):
 - **Target (QNX 8.0, x86_64 guest under QEMU/KVM in WSL2 on Windows 11):**
   - `evccd` is a resource manager at `/dev/evcc`. Its session thread and its deadline pulse run at priority 40.
   - It hands failure jobs to a planner process at priority 10 by replying to the planner's waiting request, so evccd never blocks on the planner. The planner is a relay: the model call itself runs on a host computer, and the planner posts back the plan it gets.
-  - If the planner is killed while it waits, evccd's unblock handler releases it with `EINTR`, so a dead planner never holds evccd's planner slot. Our day-1 probe checks this on the real kernel (step 8): the killed client was reaped 10.6 ms after the `EINTR` reply *(recheck)*. With the three programs, `pidin` shows the killed planner gone and a new planner finishing the next job.
-  - The deadline is a `timer_create()` pulse on evccd's own channel. The QNX docs say that `TimerTimeout()` cannot bound a call to a server that sets `_NTO_CHF_UNBLOCK`, so we designed around it. Day-1 probe step 4 checks that prediction on the real kernel: the client stayed blocked 2000.9 ms past a 3000 ms timeout *(recheck)*, until the server replied.
+  - If the planner is killed while it waits, evccd's unblock handler releases it with `EINTR`, so a dead planner never holds evccd's planner slot. Our day-1 probe checks this on the real kernel (step 8): the killed client was reaped 10.7 ms after the `EINTR` reply. With the three programs, `pidin` shows the killed planner gone and a new planner finishing the next job.
+  - The deadline is a `timer_create()` pulse on evccd's own channel. The QNX docs say that `TimerTimeout()` cannot bound a call to a server that sets `_NTO_CHF_UNBLOCK`, so we designed around it. Day-1 probe step 4 checks that prediction on the real kernel: the client stayed blocked 2000.9 ms past a 3000 ms timeout, until the server replied.
   - Logging uses slog2. After startup the daemons drop the process abilities they do not need.
   - A QNX security policy is enforced on the target (`mkqnximage --secpol=secure`), and each program runs under its own type. The planner's type may connect to evccd, the logger and the network stack, and nothing else. We checked the denial on the target: a process of the planner's type opens `/dev/evcc` but gets "Operation not permitted" on the charge-port device `/dev/cp0`, and only the charge-port type can attach `/dev/cp0`. All 18 cases pass under the policy. We wrote the rules for our three types from what `secpolgenerate` observed in development mode.
 - **Portable core (C11):** the ChargeX table, the safety checks and the decision logic, with strict text formats for plans and context. The same code is unit-tested on macOS and Linux, cross-built with qcc, and unit-tested again on QNX.
@@ -78,7 +78,7 @@ Measured on QNX 8.0 (an x86_64 guest under QEMU/KVM, not car hardware):
 
 - The AI can never make a retry less safe: the deadline and the C checks hold whether the AI is fast, slow, wrong or offline. It can still pick a safe plan that fails where the table would have worked; the 4 control cases measure that, and the live run had 0 such regressions.
 - A real, reproducible kill check with a held-out set, run live: it passed, with the AI fixing all 8 faults the best table gets wrong, 0 regressions and 0 unsafe plans accepted.
-- The whole thing runs on QNX 8.0: 18 of 18 cases end to end on the target with the same decisions as the host, and the deadline fired within 2 ms of 8000 ms in 10 of 10 runs *(recheck)* (QEMU/KVM guest, not car hardware).
+- The whole thing runs on QNX 8.0: 18 of 18 cases end to end on the target with the same decisions as the host, and the deadline fired within 1 ms of 8000 ms in 10 of 10 runs (one guest, idle PC, QEMU/KVM guest, not car hardware).
 
 ## What we learned
 

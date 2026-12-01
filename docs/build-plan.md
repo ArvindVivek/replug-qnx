@@ -14,8 +14,8 @@ Status: `done` means the acceptance check has been run and passed.
 ## Where we are (updated 2026-11-30, Windows session, QNX phase)
 
 **Resume here.** Tasks 30 to 40 are done on a real QNX 8.0 guest. What is
-left is Arvind's: one quiet-machine rerun of the timing numbers, the video,
-and the submission. Nothing else is open.
+left is Arvind's: the video and the submission. The quiet-machine rerun of the timing
+numbers is done (2026-12-01). Nothing else is open.
 
 The target changed: VMware could not boot QNX on this PC with Hyper-V on,
 so the guest is a QEMU 10.2 / KVM guest inside WSL2 on Windows 11 (nested
@@ -32,8 +32,8 @@ The files are listed in `evidence/README.md`.
   in `slog2info`, planner REPLY-blocked on evccd at priority 10.
 - **End to end (37):** F01 gives the same evccd, history and RESULT lines
   as the host twin. So do all 18 corpus cases; the 10 faults end charging.
-- **Deadline (39):** 10 runs, `AI late, using table` 0 to 1 ms after
-  8000 ms, late plan refused in 10 of 10.
+- **Deadline (39):** 10 runs, `AI late, using table` 1 ms after
+  8000 ms in all 10 runs, late plan refused in 10 of 10.
 - **Killed planner:** released with `EINTR`; a new planner completes F01.
 - **Evidence (40):** every file in `evidence/README.md` exists. Six
   terminal recordings with transcripts are in `video/clips/`, chart data in
@@ -70,9 +70,7 @@ What the QNX phase changed in the code:
 
 Known limits, stated wherever the numbers are quoted:
 
-- The timing numbers are **development numbers**: eight or nine other QEMU
-  guests were running on the PC. Final command: `docs/windows-runbook.md`, step 13,
-  "The final run on a quiet machine".
+- The timing numbers are from the quiet-machine run of 2026-12-01 (one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs; no other guest running). They are not car-hardware numbers.
 - Apart from the live pass, the QNX runs are replays: for the 10 faults
   the model's own saved plan and latency, for the control cases the
   hand-written reference plan with the latency of the live kill check.
@@ -83,7 +81,7 @@ Left to do:
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| Quiet-machine rerun of `scripts/qnx-evidence.sh 10` | Arvind, or a session with the PC to itself | Runbook step 13. Then recheck the numbers marked *(recheck)* in `docs/submission-form.md` and `docs/voiceover-script.md` |
+| Quiet-machine rerun of `scripts/qnx-evidence.sh 10` | Done 2026-12-01 | Runbook step 13; the numbers in the form, voiceover and README were updated from it |
 | 41, 44 Video | Arvind | Clips and data are captured. Shots: `docs/video-script.md`. Narration: `docs/voiceover-script.md` |
 | 42 Submit | Arvind | `docs/submission-form.md` is ready to paste; it needs the repo and video links. Making the repo public is Arvind's call |
 
@@ -185,7 +183,7 @@ room to spare.
 | 34 | [WIN] | Run the day-1 probe in the VM, then `rp_tool` on QNX against the same corpus contexts (task 35 folded in) | All 8 steps print PASS, or each FAIL is handled per `docs/day1-probes.md`; `rp_tool rows` on QNX matches the host byte for byte | done 2026-11-30: 8 PASS; rows and 144 commands the same; unit tests 183/183 and 289/289 on QNX (`evidence/probe-output.txt`, `qnx-core.txt`, `qnx-unit-tests.txt`) |
 | 36 | [WIN] | Start `cp_hal`, `evccd`, and `planner` in the VM | `ls /dev/evcc /dev/cp0` works; `slog2info` shows startup lines | done 2026-11-30 (`evidence/demo-slog2.txt`, `video/clips/01-three-programs.txt`) |
 | 37 | [WIN] | Run the charger simulator and the planner bridge on Windows against the VM over TCP (V2GTP 0xA002 text) | F01 runs end to end; `slog2info` shows the same decision and `RESULT` lines as `node host/demo/replay.ts --case F01` | done 2026-11-30 with the simulator and bridge in WSL and the bridge in replay mode (no model call): F01 and all 18 cases match the host twin (`evidence/demo-slog2.txt`, `qnx-cases.txt`) |
-| 39 | [WIN] | Deadline demo: `planner --delay-ms 10000` (longer than any allowed deadline) | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | done 2026-11-30: error 0 to 2 ms over 10 runs, development numbers (`evidence/deadline-slog2.txt`) |
+| 39 | [WIN] | Deadline demo: `planner --delay-ms 10000` (longer than any allowed deadline) | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | done 2026-11-30; rerun on the quiet machine 2026-12-01: error 1 ms in all 10 runs, one guest, idle PC (`evidence/deadline-slog2.txt`) |
 | 40 | [WIN] | Capture evidence: probe output, slog2 logs, kill check JSON, screenshots, video takes | Every file in `evidence/README.md` exists | done 2026-11-30: every file exists; recordings in `video/clips/` instead of screenshots (the guest has no display) |
 | 41 | [WIN] | Record the video takes per `docs/video-script.md` | Every `[LIVE]` shot captured from the VM | changed: terminal recordings captured 2026-11-30 (`video/clips/`); the video itself is Arvind's |
 | 44 | [MAC] | Edit the video | Final cut under 3:00 | open (Arvind) |
