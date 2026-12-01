@@ -1,73 +1,56 @@
 # Windows runbook
 
-This is the Windows phase, step by step. The Mac phase has already produced
-all source, tests, docs, and the scorer. On Windows we only install, build,
-run, and capture evidence.
+How to build Replug for QNX, run it on a QNX 8.0 guest and capture the
+evidence, on the Windows PC. Every command here was run on 2026-11-30 unless
+a line says otherwise.
 
-Lines marked **verify on day 1** are commands or paths we have not yet run on
-this PC. Check them first and fix this file if they differ.
+## Where things run
 
-## Where things run (set on 2026-11-30)
+Everything runs inside WSL2 (Ubuntu 26.04) on Windows 11. Nothing needs
+plain Windows.
 
-The Windows PC has three places to run things, and each step below names
-one:
+- **WSL** holds the QNX SDP 8.0 (`~/qnx800`), the repo (`~/qnx/replug-qnx`),
+  the builds, and the two host programs the guest talks to: the charger
+  simulator and the planner bridge.
+- **The QNX guest** is a QNX 8.0 x86_64 image made by `mkqnximage`, run by
+  QEMU 10.2 with KVM inside WSL. WSL2 is itself a Hyper-V guest, so KVM is
+  nested under Hyper-V. Every timing number is from that setup, not from car
+  hardware.
+- VMware is not used. It could not boot QNX on this PC while Hyper-V is on,
+  and it has been removed.
 
-- **WSL** (Ubuntu 26.04 in WSL2): the QNX SDP, `make test`, `make qnx`,
-  `ssh` and `scp` to the guest. Work in a Linux path (a clone under `~/qnx/`
-  or `/srv/qnx/`), not under `/mnt/c`.
-- **Plain Windows** (PowerShell or Git Bash): VMware, and the two host
-  programs the guest talks to, the charger simulator and the planner bridge.
-  Plain Windows has Node but no C compiler and no make, so `make test` does
-  not run there (measured: `evidence/host-gate-windows.txt`).
-- **The QNX guest** in VMware.
+Networking is QEMU user mode: the guest reaches WSL at `10.0.2.2`, and WSL
+reaches the guest only through forwarded ports (ssh on `127.0.0.1:2305`).
+The simulator and the bridge listen on `127.0.0.1` in WSL (ports 15118 and
+15119), which is where `10.0.2.2` leads.
 
-What is already checked on this PC, without QNX (see `evidence/README.md`,
-"Host gate on three machines"): the full gate in WSL, and the simulator and
-bridge on plain Windows answering the Linux twin in WSL over TCP
-(`scripts/twin-crosshost.sh`, `evidence/crosshost-twin.txt`).
+The planner bridge runs in **replay mode** and makes no model call: see
+"Replay mode" below. The live model runs were done once, on the Mac, on
+2026-11-29 (step 12) and are not repeated here.
 
 ## 0. What you need
 
-- The Windows PC, with virtualization turned on in the BIOS.
-- A myQNX account with the free QNX SDP 8.0 license (non-commercial).
-- VMware Workstation (17 or newer runs beside WSL2).
-- WSL2 Ubuntu with `build-essential`, `git`, `make`, `openssh-client`
-  (installed).
-- **In WSL, a nodejs.org build of Node 23.6 or newer.** Ubuntu's own
-  `nodejs` package (22.22.1) is built without TypeScript support and cannot
-  run the host code at all (`ERR_NO_TYPESCRIPT`). Node 24.23.0 is unpacked
-  in `/opt/node-v24.23.0-linux-x64`; put it first on `PATH`:
+- WSL2 Ubuntu with `build-essential`, `git`, `make`, `openssh-client`,
+  `qemu-system-x86`, and membership of the `kvm` group.
+- A myQNX account with the free QNX SDP 8.0 license, and the SDP installed in
+  `~/qnx800` (QNX Software Center for Linux; Arvind signs in).
+- A nodejs.org build of Node 23.6 or newer first on `PATH`. Ubuntu's own
+  `nodejs` package cannot run TypeScript files. This PC has Node 24.23.0 in
+  `/opt/node-v24.23.0-linux-x64`:
 
   ```
   export PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH
   ```
 
-- On plain Windows, Node 22.11.0 is enough for the simulator and the bridge,
-  with one setting (Node older than 23.6 needs it to run `.ts` files):
+- `~/bin/qnx-guest.sh`, the guest launcher from the planning repo (its
+  header explains every command). Step 4 gives the plain commands it wraps.
+- No API key.
 
-  ```
-  $env:NODE_OPTIONS = "--experimental-strip-types"     # PowerShell
-  export NODE_OPTIONS=--experimental-strip-types        # Git Bash
-  ```
+Never copy SDK headers, libraries, images or license files into the repo.
+`.gitignore` ignores `qnx800/`, `qnxsdp-env.*`, `*.ifs`, `*.vmdk`, `*.vmx`,
+`*.qnxlicense` and `output/`.
 
-- No API key. The latency run and the live kill check were done on the Mac
-  on 2026-11-29 (step 11) and are not repeated.
-
-## 1. Install QNX SDP 8.0
-
-1. In WSL, download and run QNX Software Center for Linux from the myQNX
-   site (the window opens through WSLg). Arvind signs in.
-2. Add the SDP 8.0 license key and install **QNX SDP 8.0** with the x86_64
-   target into `~/qnx800`.
-3. Only if the Linux installer fails: install on plain Windows into
-   `C:\qnx800` and use `qnxsdp-env.bat` in step 2. Then `make qnx` needs a
-   `make` and a POSIX shell in that window (**verify on day 1**).
-
-Never copy SDK headers, libraries, images, or license files into the repo.
-`.gitignore` already ignores `qnx800/`, `qnxsdp-env.*`, `*.ifs`, `*.vmdk`,
-`*.vmx`, and `*.qnxlicense`.
-
-## 2. Load the SDP environment
+## 1. Load the SDP environment
 
 In every WSL shell used for a build:
 
@@ -76,12 +59,9 @@ source ~/qnx800/qnxsdp-env.sh
 qcc -V
 ```
 
-Acceptance: the list includes `gcc_ntox86_64`. (**verify on day 1**: the
-script name, and that it sets `QNX_HOST` and `QNX_TARGET`.)
+The list must include `gcc_ntox86_64`.
 
-## 3. Get the repo and run the host gate
-
-In WSL, clone to a Linux path and run the gate:
+## 2. Get the repo and run the host gate
 
 ```
 git clone https://github.com/ArvindVivek/replug-qnx.git ~/qnx/replug-qnx
@@ -90,255 +70,238 @@ npm install --no-audit --no-fund
 make test
 ```
 
-Acceptance: C core 183/183, C evcc 289/289, TypeScript 52/52, fixture kill
-check PASS. This was run on 2026-11-30 (five runs, all green,
-`evidence/host-gate-wsl.txt`). To capture it again:
-`scripts/host-gate.sh 5 > evidence/host-gate-wsl.txt`.
+Acceptance: C core 183/183, C evcc 289/289, TypeScript 53/53, fixture kill
+check PASS. To capture it: `scripts/host-gate.sh 5 > evidence/host-gate-wsl.txt`.
+`host-gate.sh` starts with `make clean`, which also removes `build/qnx`, so
+run step 3 again after it.
 
-On plain Windows the repo is the checkout that is already there. Only
-`npm install` is needed in it, for the simulator and the bridge.
+## 3. Cross-build
 
-## 4. Build the VMware image
-
-The base image is shared with the other entries and is built once (planning
-repo, `docs/11-windows-handoff.md`, section B). If it already exists, take
-the Replug snapshot of it and skip to step 5. Otherwise, in WSL with the SDP
-environment loaded, in an empty folder outside the repo that VMware on
-Windows can also open:
-
-```
-mkdir -p /mnt/c/qnx/vm/base && cd /mnt/c/qnx/vm/base
-mkqnximage --type=vmware --arch=x86_64 --build
-```
-
-Acceptance: the output folder contains a `.vmx` file
-(**verify on day 1** for the exact output path and the extra options the
-handoff asks for: 2 CPUs, an ssh key, no secure procfs; run
-`mkqnximage --help` first, and check that it can build under `/mnt/c`).
-
-## 5. Boot the VM
-
-1. Open VMware Workstation and choose **Open a Virtual Machine**.
-2. Pick the `.vmx` file from step 4 and start it.
-3. Log in on the console and find the IP address:
-
-```
-ifconfig
-```
-
-4. From WSL, connect (**verify on day 1** that WSL2 can reach the guest's
-   address; if it cannot, use `ssh` and `scp` from Git Bash on plain Windows
-   for this and every later step, with the binaries copied out of WSL):
-
-```
-ssh root@<vm-ip>
-uname -a
-```
-
-Acceptance: `uname -a` reports QNX 8.0 on x86_64. The default user names and
-passwords come from `mkqnximage` (**verify on day 1**).
-
-## 6. Cross-build
-
-In the WSL shell with the SDP environment, in the repo folder:
+With the SDP environment loaded, in the repo:
 
 ```
 make qnx
-secpolcompile -o build/qnx/replug.secpol.bin target/qnx/replug.secpol
+make build/rp_tool build/evcc_demo
 ```
 
-Acceptance: `build/qnx/` holds `rp_tool`, `replug_probe`, `evccd`,
-`planner` and `cp_hal`. This is the first real compile of the three QNX
-programs: on the Mac they were only syntax-checked against stub headers. Fix
-any compile error against the SDP headers, then rerun `make test` in WSL
-before going on. `secpolcompile` must report no errors (**verify on day 1**:
-its exact options, with `secpolcompile -h`). The names to look at first if
-something fails, because the Mac stub headers could not confirm them: the
-`socket_t` and `slogger2_t` secpol types, `PROCMGR_AID_EOL` and
-`_DEVCTL_DATA`.
+`make qnx` leaves in `build/qnx/`: `rp_tool`, `replug_probe`, `evccd`,
+`planner`, `cp_hal`, the two C test programs `test_core` and `test_evcc`,
+and `replug.secpol.bin` (the security policy compiled by `secpolcompile`;
+it must report no errors). The second line builds the host tools the
+comparison needs.
 
-## 7. Copy binaries to the VM
-
-From WSL in the repo folder:
+## 4. Build and boot the guest
 
 ```
-scp build/qnx/rp_tool build/qnx/replug_probe build/qnx/evccd build/qnx/planner build/qnx/cp_hal root@<vm-ip>:/tmp/
+~/bin/qnx-guest.sh build replug-qnx
+~/bin/qnx-guest.sh start replug-qnx 2305
+~/bin/qnx-guest.sh ssh replug-qnx uname -a
 ```
 
-## 8. Run the day-1 probe
+Acceptance: `QNX replug-qnx 8.0.0 ... x86pc x86_64`. The image lives in
+`~/qnx-vm/replug-qnx`, outside the repo. What the launcher runs:
 
 ```
-ssh root@<vm-ip>
-/tmp/replug_probe
+mkqnximage --noprompt --type=qemu --arch=x86_64 --cpu=2 --ram=1G \
+  --secure-procfs=no --graphics=no --hostname=replug-qnx --ssh-ident=$HOME/.ssh/id_ed25519.pub
+qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -m 1G \
+  -drive file=output/disk-qemu.vmdk,if=ide,id=drv0 \
+  -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2305-:22 -device virtio-net-pci,netdev=net0 \
+  -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
+  -kernel output/ifs.bin -display none -serial file:output/console.log -daemonize
 ```
 
-Acceptance: 8 steps, each printing PASS, or each FAIL handled as described in
-`docs/day1-probes.md`. Save the full output:
+Guest facts: `/` is a read-only image; `/data` is writable (63 MB) and
+`/var` and `/tmp` are links into it. The binaries go in `/data/replug`, the
+config in `/var/evcc/evcc.conf` and the charger history in
+`/var/evcc/chargers/`. The image is built without security policies
+(`--secpol=no`, the default), so `replug.secpol` is not enforced on it.
+
+Stop the guest with `~/bin/qnx-guest.sh stop replug-qnx`.
+
+## 5. Copy the binaries
 
 ```
-ssh root@<vm-ip> /tmp/replug_probe > evidence/probe-output.txt
+scripts/qnx-run.sh push
 ```
 
-Then save the system log lines:
+`scripts/qnx-run.sh` is the one tool for everything below; its header lists
+the commands and the environment variables (ssh port, host address, ports).
+
+## 6. Day-1 probe
 
 ```
-ssh root@<vm-ip> slog2info > evidence/probe-slog2.txt
+scripts/qnx-run.sh probe
 ```
 
-## 9. Check that the core behaves the same on QNX
+Acceptance: 8 steps, each PASS, or each FAIL handled as described in
+`docs/day1-probes.md`.
+
+## 7. The core and the unit tests on QNX
 
 ```
-scp -r tests/fixtures root@<vm-ip>:/tmp/fixtures
-ssh root@<vm-ip> /tmp/rp_tool rows > evidence/qnx-rows.txt
-build/rp_tool rows > evidence/host-rows.txt
-diff evidence/qnx-rows.txt evidence/host-rows.txt
+scripts/qnx-run.sh core
+scripts/qnx-run.sh unit
 ```
 
-Acceptance: `diff` prints nothing. `evidence/host-rows.txt` was already
-captured in WSL on 2026-11-30 (74 lines); the third command only refreshes
-it. (Context fixture paths depend on the final test layout; **verify on
-day 1**.)
+`core` runs `rp_tool rows` and 144 `table`, `check` and `decide` commands
+over the 18 corpus contexts on QNX and on the host and compares the output
+byte for byte. `unit` runs the two C test programs on the guest; the counts
+must be 183/183 and 289/289, the same as on the host.
 
-## 10. Run the daemons and the simulator
-
-On plain Windows, in two Git Bash windows in the repo folder, with
-`NODE_OPTIONS=--experimental-strip-types` set in each (step 0), start the
-charger simulator (V2GTP over TCP, text bodies, payload type 0xA002) and the
-planner bridge (the host end of the planner relay; fixture mode needs no
-key). Neither needs a C binary, so both run without WSL:
+## 8. One case end to end
 
 ```
-node --disable-warning=ExperimentalWarning host/sim/secc-server.ts --fault F01 --host 0.0.0.0
-node --disable-warning=ExperimentalWarning host/bridge/planner-bridge.ts --mode fixture --case F01 --host 0.0.0.0
+scripts/qnx-run.sh case F01
 ```
 
-Allow ports 15118 and 15119 through Windows Firewall if asked. Before
-involving the guest, check both programs from WSL with the Linux twin:
+This starts the simulator and the bridge for the case in WSL, writes the
+config and the charger history on the guest, starts `cp_hal`, `evccd` and
+`planner` there, plugs in (`echo plug > /dev/evcc`), waits for evccd's
+`RESULT` line, and prints the `slog2info` lines of the three programs. It
+then runs the host twin (`node host/demo/replay.ts --case F01 --bridge-mode
+replay`) and compares: the evccd lines, the history lines and the `RESULT`
+line must be the same. It ends with `SAME: ... lines match the host twin`.
+
+By hand, the guest side is:
 
 ```
-make build/evcc_demo
-scripts/twin-crosshost.sh
-```
-
-It must end with `SAME as the all-loopback replay.ts run` (it did on
-2026-11-30, `evidence/crosshost-twin.txt`). That covers the programs, the
-ports and the firewall for WSL. The guest reaches Windows over a different
-network (VMware's), so the firewall may still ask once more.
-
-`<windows-ip>` below is the address of the Windows PC on the guest's VMware
-network (with NAT networking, the "VMware Network Adapter VMnet8" address
-in `ipconfig`; **verify on day 1**).
-
-Write the evccd config for the same case and copy it to the VM (from WSL):
-
-```
-node --disable-warning=ExperimentalWarning host/demo/replay.ts --case F01 --emit-config > evidence/raw/evcc-F01.conf
-ssh root@<vm-ip> mkdir -p /var/evcc/chargers
-scp evidence/raw/evcc-F01.conf root@<vm-ip>:/var/evcc/evcc.conf
-```
-
-On the VM, start the three programs in this order, then plug in:
-
-```
-/tmp/cp_hal --sim-host <windows-ip> &
-/tmp/evccd -c /var/evcc/evcc.conf &
-/tmp/planner --host <windows-ip> &
-ls /dev/evcc /dev/cp0
+cd /data/replug
+./cp_hal --sim-host 10.0.2.2 &
+./evccd -c /var/evcc/evcc.conf &
+./planner --host 10.0.2.2 &
+ls -l /dev/evcc /dev/cp0
 echo plug > /dev/evcc
-slog2info > /tmp/demo-slog2.txt
+slog2info -b cp_hal; slog2info -b evccd; slog2info -b planner
 ```
 
-Acceptance: `slog2info` shows the same lines as the Mac run of
-`node host/demo/replay.ts --case F01` (the `attempt`, `decision 1:
-source=AI`, and `attempt 2 ok` lines), and the retry starts about 5 s after
-the failure (the dwell, which the Mac twin does not sleep). Save the log:
-`scp root@<vm-ip>:/tmp/demo-slog2.txt evidence/`.
+`scripts/qnx-run.sh start F01` does the same and leaves everything running;
+`scripts/qnx-run.sh stop` stops it. slogger2 keeps the log buffers of
+programs that have exited, so a plain `slog2info -b evccd` also shows
+earlier runs; the script prints only the current one.
 
-Also kill a waiting planner once (`kill -9 <planner pid>` while no failure
-is pending) and check with `pidin` that it is gone and `slog2info` shows
-`planner unblocked: EINTR`; then start a new planner.
-
-## 11. Live kill check
-
-**Done on the Mac on 2026-11-29; do not repeat it on Windows.** Both
-evidence files are committed (PASS, Opus at 8000 ms). The commands are kept
-here only in case Arvind asks for a rerun; they spend money.
-
-The latency run and the live kill check are not QNX steps.
-
-First the latency run (30 live calls per model, about 60 calls in all):
+## 9. All 18 corpus cases
 
 ```
-export ANTHROPIC_API_KEY=<key>
-make latency-live
+scripts/qnx-run.sh all
 ```
 
-It writes `evidence/latency-live.json` and prints p50 and p95 per model and
-the chosen model and deadline (rule in `docs/build-plan.md`, Day 0). The
-Mac run on 2026-11-29 chose Opus at 8000 ms, and that is now the default in
-evcc.h, `replay.ts` and the scorer. If this run chooses differently, set it
-before the kill check:
-`export REPLUG_MODEL=<model>` and `export REPLUG_DEADLINE_MS=<ms>` (the
-scorer then judges against that deadline), and put `deadline_ms=<ms>` in the
-evcc config (`replay.ts --emit-config --deadline-ms <ms>`). Then:
+Runs F01 to F10, C01 to C04 and S01 to S04 the same way and prints one row
+per case, then the totals. About 5 minutes.
+
+## 10. Deadline demo
 
 ```
-make killcheck-live
+scripts/qnx-run.sh deadline 10
 ```
 
-To try the faster model:
-
-```
-export REPLUG_MODEL=claude-haiku-5-5
-make killcheck-live
-```
-
-Acceptance: `evidence/killcheck-live.json` is written and the kill check line
-is recorded as it came out, pass or fail. Never paste the key into a file in
-the repo.
-
-## 12. Deadline demo
-
-Restart the planner with a delay longer than the deadline, then plug in
-again:
-
-```
-slay planner
-/tmp/planner --host <windows-ip> --delay-ms 10000 &
-echo plug > /dev/evcc
-slog2info > /tmp/deadline-slog2.txt
-```
-
-Acceptance: the log shows `AI late, using table`, then `decision <e>:
-source=TABLE`, and the planner's late post is refused (`plan <e> late:
-evccd used the table`). The slog2 timestamps of `job <e> ready` and `AI
-late, using table` give the deadline accuracy; report it against our own
-bound (how far from the configured `deadline_ms`, 8000 ms by default), and
-say it was measured in a VMware guest. The 10000 ms delay is longer than
+Runs F01 with `planner --delay-ms 10000` ten times. The delay is longer than
 the largest deadline evccd accepts (9000 ms), so the plan is late at any
-setting.
-Save it: `scp root@<vm-ip>:/tmp/deadline-slog2.txt evidence/`.
+setting. Acceptance, per run: the log shows `AI late, using table`, then
+`decision 1: source=TABLE`, and the planner's late post is refused (`plan 1
+late: evccd used the table`). The deadline error is the time from `job 1
+ready` to `AI late, using table`, minus 8000 ms, read from the slog2
+timestamps (1 ms resolution).
 
-## 13. Evidence to save
+## 11. Killed planner
 
-All of these go in `evidence/` (raw captures go in `evidence/raw/`, which is
-ignored by git):
+```
+scripts/qnx-run.sh kill
+```
 
-| File | From step |
-| --- | --- |
-| `probe-output.txt` | 8 |
-| `probe-slog2.txt` | 8 |
-| `qnx-rows.txt`, `host-rows.txt` | 9 |
-| `demo-slog2.txt` | 10 |
-| `latency-live.json` | 11 |
-| `killcheck-live.json` | 11 |
-| `deadline-slog2.txt` | 12 |
-| Screenshots of the VM console and the simulator | 8 to 12 |
-| Video takes for every `[LIVE]` shot in `docs/video-script.md` | 8 to 12 |
+Kills a planner that is REPLY-blocked in `DCMD_EVCC_GET_JOB` with SIGKILL.
+Acceptance: `pidin` no longer lists it, evccd logs `planner unblocked:
+EINTR`, and a new planner then carries F01 to `RESULT source=AI ok=1`.
 
-## 14. Submit
+## 12. Live model runs (done, do not repeat)
 
-Fill every `[FILL FROM evidence/<file>]` gap in `docs/submission-form.md`
-from the named file (`evidence/README.md` says which value), upload the
-video, and submit on Devpost before
-2026-12-15, 2:00 pm ET.
+**Done on the Mac on 2026-11-29.** `evidence/latency-live.json` and
+`evidence/killcheck-live.json` are committed (PASS, `claude-opus-5-5` at
+8000 ms). The commands spend money and need `ANTHROPIC_API_KEY`; they are
+kept here only in case Arvind asks for a rerun:
+
+```
+make latency-live       # 30 live calls per model
+make killcheck-live     # the 18 cases once
+```
+
+Never paste the key into a file in the repo.
+
+## Replay mode
+
+`node host/bridge/planner-bridge.ts --mode replay --case <id>` answers the
+QNX planner without calling a model:
+
+- For a fault or control case it sends the reference plan from
+  `tests/fixtures/ai/<id>.json`, after waiting the latency the live run
+  measured for that case (`evidence/killcheck-live.json`,
+  `reports[].ai.latencyMs`). The live run saved each reply's latency,
+  verdict and reason, but not the plan text, so the plan is the hand-written
+  reference plan, not the model's own words.
+- For a safety case it sends the plan the scorer injects (`corpus.ts`,
+  `injectAi`): at once for S03, 10 s late for S04. S01 and S02 are hard
+  stops, so the bridge is never asked.
+
+So the QNX runs show the QNX side (the relay, the deadline, the checks, the
+retry) against recorded timing. They do not show a model answering.
+
+## 13. Capture all the evidence
+
+```
+scripts/qnx-evidence.sh 10
+node scripts/media-data.mjs
+```
+
+The first line reruns steps 6 to 11 and writes every QNX file listed in
+`evidence/README.md`; it prints `ok` or `FAIL` per file. The second line
+rebuilds the chart data in `media/` from those files.
+
+### The final run on a quiet machine
+
+The numbers committed on 2026-11-30 are **development numbers**: four other
+QNX guests and their builds were running on this PC. Each evidence file
+says so in its header (`other QEMU guests running on this machine`, and the
+load average). For the numbers that go in the submission, rerun with only
+this guest up:
+
+```
+~/bin/qnx-guest.sh status                      # every other guest must say "stopped"
+~/bin/qnx-guest.sh start replug-qnx 2305       # if it is not running
+cd ~/qnx/replug-qnx
+export PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH
+( source ~/qnx800/qnxsdp-env.sh && make qnx ) && make build/rp_tool build/evcc_demo
+scripts/qnx-run.sh push
+scripts/qnx-evidence.sh 10
+node scripts/media-data.mjs
+git diff --stat evidence media
+```
+
+Then check that the headers say `other QEMU guests running on this machine:
+0`, update the numbers quoted in `README.md`, `docs/submission-form.md` and
+`docs/voiceover-script.md` if they moved (`evidence/README.md` says where
+each one is read from), and commit.
+
+## 14. Clips for the video
+
+The terminal recordings in `video/clips/` are made with asciinema 2.4
+(`sudo apt install asciinema`), with the guest up and the binaries pushed:
+
+```
+scripts/qnx-clips.sh            # all six clips, about 4 minutes
+scripts/qnx-clips.sh deadline   # one flow: start, f01, deadline, safety, kill or probe
+```
+
+Each clip is one flow of `scripts/qnx-demo.sh`, saved as a `.cast` and as a
+plain-text transcript. `scripts/qnx-demo.sh` prints each command it runs on
+the guest and the real output, and follows the log live with `slog2info
+-w`; run it directly to watch a flow without recording. Play a clip with
+`asciinema play video/clips/02-f01-retry.cast`. To turn one into video for
+the edit, play it in a terminal at 18 pt or larger and screen-record it, or
+convert it with `agg` (asciinema's GIF tool; not installed here).
+
+## 15. Submit (Arvind)
+
+`docs/submission-form.md` has every Devpost field ready to paste, and
+`docs/voiceover-script.md` is the narration. Record and edit the video,
+upload it, make the repo public, put both links in the form, and submit on
+Devpost before 2026-12-15, 2:00 pm ET.

@@ -13,17 +13,18 @@ the Mac. The files here wrap them in three QNX processes. See
 
 | File | What it is |
 | --- | --- |
-| `evccd.c` | `evccd`, priority 40. Resource manager at `/dev/evcc`: takes `plug`, holds the planner's `DCMD_EVCC_GET_JOB` until there is a job, accepts `DCMD_EVCC_SET_PLAN`, runs the deadline timer and each session through `/dev/cp0`. All decisions come from the `evcc_*` state machine. |
+| `evccd.c` | `evccd`; its session thread and its deadline pulse run at priority 40. Resource manager at `/dev/evcc`: takes `plug`, holds the planner's `DCMD_EVCC_GET_JOB` until there is a job, accepts `DCMD_EVCC_SET_PLAN`, runs the deadline timer and each session through `/dev/cp0`. All decisions come from the `evcc_*` state machine. |
 | `planner.c` | `planner`, priority 10. Client of `/dev/evcc` only: fetches each job, asks the host's model bridge over TCP, posts the plan back. Never opens `/dev/cp0`. |
-| `cp_hal.c` | `cp_hal`, priority 40. Resource manager at `/dev/cp0`: runs one session per `DCMD_CP_SESSION` by asking the host's charger simulator over TCP. |
+| `cp_hal.c` | `cp_hal`, started at priority 40. Resource manager at `/dev/cp0`: runs one session per `DCMD_CP_SESSION` by asking the host's charger simulator over TCP. |
 | `evcc_devctl.h` | Device paths, priorities, and the devctl codes and message layouts shared by the three processes. |
-| `replug.secpol` | Security policy: types `evccd_t`, `planner_t`, `cphal_t`. The planner may connect to evccd, evccd to cp-hal, and nothing lets the planner reach cp-hal. |
+| `replug.secpol` | Security policy: types `evccd_t`, `planner_t`, `cphal_t`. The planner may connect to evccd, evccd to cp-hal, and nothing lets the planner reach cp-hal. Compiled by `make qnx` together with `system-types.secpol`; not enforced in the evidence runs, whose image has no security policies. |
 
 ## Start order
 
 cp_hal first (evccd opens `/dev/cp0` at startup), then evccd (the planner
-opens `/dev/evcc`), then the planner. `HOST` is the Windows machine that runs
-the simulator and the model bridge.
+opens `/dev/evcc`), then the planner. `HOST` is the machine that runs the
+simulator and the planner bridge: `10.0.2.2` from the QEMU guest, which is
+WSL on the Windows PC. `scripts/qnx-run.sh start F01` does all of this.
 
 ```
 on -T cphal_t   cp_hal --sim-host HOST --sim-port 15118 &
@@ -32,7 +33,10 @@ on -T planner_t planner --host HOST --port 15119 --timeout-ms 20000 &
 echo plug > /dev/evcc
 ```
 
-Without a security policy loaded, drop the `on -T <type>` prefix.
+Without a security policy loaded, drop the `on -T <type>` prefix (the
+evidence runs did). A resource manager thread takes the priority of the
+client it is serving, so `pidin` shows 10 or 40 for it depending on who
+sent the last message.
 `planner --delay-ms 10000` holds every plan past the deadline (8 s by
 default, 9 s at most), to show
 `plan <e> late: evccd used the table`. Logs: `slog2info`.

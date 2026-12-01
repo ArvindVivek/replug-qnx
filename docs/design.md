@@ -19,7 +19,7 @@ The design rests on three rules:
 ## Architecture
 
 ```
-   QNX 8.0 target (VMware guest for the demo)
+   QNX 8.0 target (QEMU/KVM guest for the demo)
   +-------------------------------------------------------------+
   |  cp-hal  (/dev/cp0)      evccd  (/dev/evcc, priority 40)    |
   |  control pilot state <-> retry core (target/core, C11)      |
@@ -35,7 +35,7 @@ The design rests on three rules:
         v  (demo stand-in only)   v
    charger simulator         planner bridge (host/bridge/) --> model API
    (host/sim/secc-server)    (claude-opus-5-5 by default)
-   ------------------ host computer (Windows or Mac) ------------------
+   ---------- host computer (WSL2 on the Windows PC, or the Mac) ----------
 ```
 
 The model call runs on the host, not on QNX. The QNX `planner` is a relay:
@@ -387,14 +387,28 @@ reference: `https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref
 | secpol policy language | `evccd_t`, `planner_t` and `cphal_t` types | `target/qnx/replug.secpol` | [secpol language](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html) |
 
 Every URL in this table was opened on 2026-11-28 and documents the named
-API for QNX SDP 8.0 (build plan task 28). The code in `target/qnx/` is
-written against these pages and syntax-checked on the Mac against stub
-headers only; it has not been compiled with `qcc` yet.
+API for QNX SDP 8.0 (build plan task 28). The code in `target/qnx/` was
+written against these pages on the Mac and first compiled with `qcc` and run
+on a QNX 8.0 guest on 2026-11-30 (`evidence/README.md`).
 
-Build and image commands (Windows host with the SDP environment loaded):
+What the first run on QNX changed:
+
+- `cp_hal` drops its abilities after startup but must keep the io-sock
+  ability `network/jailroot`; without it `socket()` fails with `EPERM`.
+- A thread that serves messages runs at the sender's priority (QNX priority
+  inheritance), so `pidin` shows evccd's and cp_hal's resource manager
+  threads at 10 after a priority 10 client and at 40 after the session
+  thread or the deadline pulse. evccd's session thread and the deadline
+  pulse are fixed at 40; the planner's requests are served at 10.
+- The security policy uses the image's own type names (`slogger_t`,
+  `io_sock_t`). It compiles with `secpolcompile`; the evidence runs used an
+  image without security policies, so it was not enforced there.
+
+Build and image commands (WSL2 on the Windows PC, SDP environment loaded):
 
 - `qcc -Vgcc_ntox86_64` for every target binary (`make qnx`).
-- `mkqnximage --type=vmware --arch=x86_64 --build` for the VMware guest.
+- `mkqnximage --type=qemu --arch=x86_64` for the guest, run by QEMU with KVM
+  (`docs/windows-runbook.md`, step 4).
 
 ## Failure modes
 

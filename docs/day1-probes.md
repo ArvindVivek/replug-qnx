@@ -8,7 +8,7 @@ short-lived child processes. It prints one PASS or FAIL line per step (plus
 INFO lines that do not count either way), and keeps going after a FAIL, so
 one run shows everything.
 
-Build with `make qnx`. Run in the VM with `/tmp/replug_probe` (see
+Build with `make qnx`. Run in the VM with `/data/replug/replug_probe` (see
 `docs/windows-runbook.md`, step 8). The exit code is the number of failed
 steps.
 

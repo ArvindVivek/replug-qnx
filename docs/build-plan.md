@@ -3,7 +3,7 @@
 Deadline: 2026-12-15, 2:00 pm ET.
 
 Each task is tagged **[MAC]** (can be done on the Mac with no QNX tools) or
-**[WIN]** (needs the Windows PC with QNX SDP 8.0 and the VMware guest). The
+**[WIN]** (needs the Windows PC with QNX SDP 8.0 and the QNX guest). The
 goal is to finish everything possible on the Mac, so the Windows phase is
 only build, run, and capture evidence. On the Windows PC the SDP and the
 builds live in WSL (`docs/windows-runbook.md`, "Where things run").
@@ -11,65 +11,75 @@ builds live in WSL (`docs/windows-runbook.md`, "Where things run").
 Status: `done` means the acceptance check has been run and passed.
 `open` means not started or not yet verified.
 
-## Where we are (updated 2026-11-30, Windows session, first pass)
+## Where we are (updated 2026-11-30, Windows session, QNX phase)
 
-**Resume here.** The QNX SDP and VMware are not installed yet. Everything
-that needs neither is done; all 12 open tasks below are still open, and each
-one waits on the SDP or on the guest.
+**Resume here.** Tasks 30 to 40 are done on a real QNX 8.0 guest. What is
+left is Arvind's: one quiet-machine rerun of the timing numbers, the video,
+and the submission. Nothing else is open.
 
-Done on the Windows PC on 2026-11-30 (all run, not inferred, unless marked):
+The target changed: VMware could not boot QNX on this PC with Hyper-V on,
+so the guest is a QEMU 10.2 / KVM guest inside WSL2 on Windows 11 (nested
+under Hyper-V). Everything below was run on it on 2026-11-30, not inferred.
+The files are listed in `evidence/README.md`.
 
-- **Host gate in WSL2** (Ubuntu 26.04, gcc 15.2, Node 24.23.0 from
-  nodejs.org): C core 183/183, C evcc 289/289, TypeScript 52/52, typecheck
-  clean, fixture kill check PASS. Same counts as the Mac gate. 13 runs in a
-  row on an idle machine and 3 under heavy CPU load, no flakes. ASan and
-  UBSan builds pass 183/183 and 289/289. Capture:
-  `evidence/host-gate-wsl.txt`.
-- **Plain Windows** (Node 22.11.0, no C compiler, no make): typecheck clean;
-  TypeScript 34 pass, 15 fail, 3 skipped of 52. All 15 failures say
-  `rp_tool not built` and the 3 skips need `evcc_demo`; both are C programs.
-  No toolchain was installed to change that. Capture:
-  `evidence/host-gate-windows.txt`.
-- **Fixes this needed:** the Makefile adds `--experimental-strip-types` for
-  Node older than 23.6; `.gitattributes` forces LF (the Makefile and the
-  scripts were checked out with CRLF on Windows); Ubuntu's `nodejs` package
-  cannot run TypeScript at all, so WSL uses `/opt/node-v24.23.0-linux-x64`
-  (put its `bin` first on `PATH`).
-- **Host half of task 34:** `evidence/host-rows.txt` (74 lines, from WSL).
-- **Rehearsal of task 37 without a guest:** the simulator and the planner
-  bridge ran on plain Windows and the Linux twin in WSL ran F01 against
-  them over TCP; the log matched the loopback replay line for line
-  (`scripts/twin-crosshost.sh`, `evidence/crosshost-twin.txt`). This is not
-  a QNX result.
-- **Runbook** rewritten for how this PC is set up: SDP, builds and ssh in
-  WSL; simulator and bridge on plain Windows. A `secpolcompile` step was
-  added (task 33 asks for it and the runbook had none).
-- Not rerun, on purpose: the latency run and the live kill check (done on
-  the Mac, no API calls here), and the Josev cross-check (task 29).
+- **Build (33):** `make qnx` builds `rp_tool`, `replug_probe`, `evccd`,
+  `planner`, `cp_hal`, `test_core`, `test_evcc`; `secpolcompile` reports no
+  errors.
+- **Probe and core (34):** probe 8 PASS, 0 FAIL, 0 WARN. `rp_tool rows` on
+  QNX is the same 74 lines as the host; 144 `rp_tool` commands over the 18
+  cases give the same 1508 lines. C unit tests on QNX: 183/183 and 289/289.
+- **Three programs (36):** `ls -l /dev/cp0 /dev/evcc` works, startup lines
+  in `slog2info`, planner REPLY-blocked on evccd at priority 10.
+- **End to end (37):** F01 gives the same evccd, history and RESULT lines
+  as the host twin. So do all 18 corpus cases; the 10 faults end charging.
+- **Deadline (39):** 10 runs, `AI late, using table` 0 to 2 ms after
+  8000 ms, late plan refused in 10 of 10.
+- **Killed planner:** released with `EINTR`; a new planner completes F01.
+- **Evidence (40):** every file in `evidence/README.md` exists. Six
+  terminal recordings with transcripts are in `video/clips/`, chart data in
+  `media/`.
+- **Host gate after the changes:** C 183/183 and 289/289, TypeScript 53/53
+  (one test added for the bridge's replay mode), fixture kill check PASS
+  (`evidence/host-gate-wsl.txt`).
 
-What each open task waits on:
+What the QNX phase changed in the code:
 
-| Task | Waits on | Ready for it |
+- `cp_hal` keeps the io-sock ability `network/jailroot` when it drops its
+  abilities; without it `socket()` failed with `EPERM` on the guest.
+- `evccd` logs one `RESULT source=... ok=... attempts=...` line per episode,
+  the same line the host twin prints.
+- The planner bridge has `--mode replay`: reference plan plus the latency
+  recorded in `evidence/killcheck-live.json`. **No model was called in any
+  QNX run**, by the owner's rule (no spending).
+- `replug.secpol` uses the image's real type names and compiles. It is
+  **not enforced**: the guest image has no security policies.
+- `scripts/qnx-run.sh`, `qnx-evidence.sh`, `qnx-demo.sh`, `qnx-clips.sh`
+  and `media-data.mjs` are new.
+
+Known limits, stated wherever the numbers are quoted:
+
+- The timing numbers are **development numbers**: five other QNX guests
+  were running on the PC. Final command: `docs/windows-runbook.md`, step 13,
+  "The final run on a quiet machine".
+- The QNX runs use recorded planner replies, and the plan text is the
+  hand-written reference plan, because the live run did not save the
+  model's plan text.
+- A resource manager thread runs at its client's priority, so only evccd's
+  session thread and deadline pulse are fixed at 40.
+
+Left to do:
+
+| Task | Who | Notes |
 | --- | --- | --- |
-| 30 SDP install | Arvind: myQNX license and sign-in (SDP) | Runbook steps 1 and 2 |
-| 31 VMware image | SDP (`mkqnximage`); shared base image | Runbook step 4 |
-| 32 Boot and ssh | VMware install (Arvind downloads it) and task 31 | Runbook step 5 |
-| 33 `make qnx`, `secpolcompile` | SDP only, no guest | Runbook step 6. First thing to do when `qcc` works |
-| 34 Probe and `rp_tool` on QNX | Guest | Host rows captured; runbook steps 7 to 9 |
-| 36 Start the three programs | Guest | Runbook step 10 |
-| 37 F01 end to end | Guest | Host side rehearsed with the twin; runbook step 10 |
-| 39 Deadline demo | Guest | Runbook step 12 |
-| 40 Capture evidence | Guest | Three host files of the list already exist |
-| 41 Video takes | Guest | `docs/video-script.md` |
-| 44 Edit the video | Task 41 | |
-| 42 Submit | Tasks 40 and 44, and Arvind's go-ahead | `docs/submission-form.md` |
+| Quiet-machine rerun of `scripts/qnx-evidence.sh 10` | Arvind, or a session with the PC to itself | Runbook step 13. Then recheck the numbers marked *(recheck)* in `docs/submission-form.md` and `docs/voiceover-script.md` |
+| 41, 44 Video | Arvind | Clips and data are captured. Shots: `docs/video-script.md`. Narration: `docs/voiceover-script.md` |
+| 42 Submit | Arvind | `docs/submission-form.md` is ready to paste; it needs the repo and video links. Making the repo public is Arvind's call |
+| Optional: enforce the security policy | anyone | Build an image with `mkqnximage --secpol=...` and start the programs with `on -T <type>`. Not started; cut for time, and nothing claims it |
 
-Next step for a fresh session: check `qcc -V` in WSL after
-`source ~/qnx800/qnxsdp-env.sh`. If it works, do task 33 (`make qnx`); it
-needs no guest. In WSL, first `export
-PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH` and work in a Linux clone
-(the first pass used `/srv/qnx/replug-qnx`, a throwaway clone made as root
-because no Linux user existed yet).
+To resume in WSL: `export PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH`,
+work in `~/qnx/replug-qnx`, `source ~/qnx800/qnxsdp-env.sh` for builds,
+`~/bin/qnx-guest.sh start replug-qnx 2305` for the guest (it was stopped at
+the end of the session), then `scripts/qnx-run.sh push`.
 
 ## Mac phase
 
@@ -118,9 +128,9 @@ its Windows day at all.
 
 | # | Tag | Task | Acceptance check | Status |
 | --- | --- | --- | --- | --- |
-| 30 | [WIN] Day 0 | Install QNX SDP 8.0 with QNX Software Center and activate the free license | `qcc -V` lists `gcc_ntox86_64` after loading `qnxsdp-env.sh` in WSL | open |
-| 31 | [WIN] Day 0 | Build the VMware image with `mkqnximage --type=vmware --arch=x86_64 --build` | The output folder has a `.vmx` file | open |
-| 32 | [WIN] Day 0 | Boot the VM in VMware Workstation Player and reach it over SSH | `ssh` login works and `uname -a` reports QNX 8.0 | open |
+| 30 | [WIN] Day 0 | Install QNX SDP 8.0 with QNX Software Center and activate the free license | `qcc -V` lists `gcc_ntox86_64` after loading `qnxsdp-env.sh` in WSL | done 2026-11-30 (SDP in `~/qnx800` in WSL) |
+| 31 | [WIN] Day 0 | Build the VMware image with `mkqnximage --type=vmware --arch=x86_64 --build` | The output folder has a `.vmx` file | done 2026-11-30 as a QEMU image: `mkqnximage --type=qemu` (VMware could not boot QNX with Hyper-V on; runbook step 4) |
+| 32 | [WIN] Day 0 | Boot the VM in VMware Workstation Player and reach it over SSH | `ssh` login works and `uname -a` reports QNX 8.0 | done 2026-11-30 under QEMU/KVM in WSL: `QNX replug-qnx 8.0.0 ... x86pc x86_64` over ssh |
 | 43 | Day 0, no VM | Latency run: `make latency-live` with `ANTHROPIC_API_KEY` set (30 live planner calls per model). [MAC] if the owner allows a key on the Mac | `evidence/latency-live.json` written with p50 and p95 for `claude-opus-5-5` and `claude-haiku-5-5`; the chosen model and deadline recorded in the README "Chosen:" line | done 2026-11-29 [MAC]: Opus p50 2529 / p95 6801 ms, Haiku p50 3374 / p95 5107 ms, 0 errors; rule 3, Opus at 8000 ms |
 | 38 | Day 0, no VM | Live kill check: `make killcheck-live` with the model and deadline the latency run chose (`REPLUG_MODEL`, `REPLUG_DEADLINE_MS`). [MAC] if the owner allows a key on the Mac | `evidence/killcheck-live.json` written; kill check line recorded, pass or fail | done 2026-11-29 [MAC]: PASS at 8000 ms; AI fixed 8 of the 8 faults the best table gets wrong (10 of 10 with the table), 0 regressions, 0 safety failures |
 
@@ -160,19 +170,20 @@ room to spare.
 
 | # | Tag | Task | Acceptance check | Status |
 | --- | --- | --- | --- | --- |
-| 33 | [WIN] | `make qnx`: the first real compile of `evccd`, `planner`, `cp_hal`; also run `secpolcompile` on `target/qnx/replug.secpol` | `build/qnx/` holds `rp_tool`, `replug_probe`, `evccd`, `planner`, `cp_hal`; secpolcompile reports no errors | open |
-| 34 | [WIN] | Run the day-1 probe in the VM, then `rp_tool` on QNX against the same corpus contexts (task 35 folded in) | All 8 steps print PASS, or each FAIL is handled per `docs/day1-probes.md`; `rp_tool rows` on QNX matches the host byte for byte | open (host rows captured 2026-11-30: `evidence/host-rows.txt`) |
-| 36 | [WIN] | Start `cp_hal`, `evccd`, and `planner` in the VM | `ls /dev/evcc /dev/cp0` works; `slog2info` shows startup lines | open |
-| 37 | [WIN] | Run the charger simulator and the planner bridge on Windows against the VM over TCP (V2GTP 0xA002 text) | F01 runs end to end; `slog2info` shows the same decision and `RESULT` lines as `node host/demo/replay.ts --case F01` | open (host side rehearsed with the Linux twin 2026-11-30: `evidence/crosshost-twin.txt`) |
-| 39 | [WIN] | Deadline demo: `planner --delay-ms 10000` (longer than any allowed deadline) | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | open |
-| 40 | [WIN] | Capture evidence: probe output, slog2 logs, kill check JSON, screenshots, video takes | Every file in `evidence/README.md` exists | open |
-| 41 | [WIN] | Record the video takes per `docs/video-script.md` | Every `[LIVE]` shot captured from the VM | open |
-| 44 | [MAC] | Edit the video | Final cut under 3:00 | open |
-| 42 | [MAC] | Fill the submission form from `evidence/` and submit | Devpost shows the entry as submitted before 2026-12-15 2:00 pm ET | open |
+| 33 | [WIN] | `make qnx`: the first real compile of `evccd`, `planner`, `cp_hal`; also run `secpolcompile` on `target/qnx/replug.secpol` | `build/qnx/` holds `rp_tool`, `replug_probe`, `evccd`, `planner`, `cp_hal`; secpolcompile reports no errors | done 2026-11-30 (also builds `test_core` and `test_evcc`) |
+| 34 | [WIN] | Run the day-1 probe in the VM, then `rp_tool` on QNX against the same corpus contexts (task 35 folded in) | All 8 steps print PASS, or each FAIL is handled per `docs/day1-probes.md`; `rp_tool rows` on QNX matches the host byte for byte | done 2026-11-30: 8 PASS; rows and 144 commands the same; unit tests 183/183 and 289/289 on QNX (`evidence/probe-output.txt`, `qnx-core.txt`, `qnx-unit-tests.txt`) |
+| 36 | [WIN] | Start `cp_hal`, `evccd`, and `planner` in the VM | `ls /dev/evcc /dev/cp0` works; `slog2info` shows startup lines | done 2026-11-30 (`evidence/demo-slog2.txt`, `video/clips/01-three-programs.txt`) |
+| 37 | [WIN] | Run the charger simulator and the planner bridge on Windows against the VM over TCP (V2GTP 0xA002 text) | F01 runs end to end; `slog2info` shows the same decision and `RESULT` lines as `node host/demo/replay.ts --case F01` | done 2026-11-30 with the simulator and bridge in WSL and the bridge in replay mode (no model call): F01 and all 18 cases match the host twin (`evidence/demo-slog2.txt`, `qnx-cases.txt`) |
+| 39 | [WIN] | Deadline demo: `planner --delay-ms 10000` (longer than any allowed deadline) | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | done 2026-11-30: error 0 to 2 ms over 10 runs, development numbers (`evidence/deadline-slog2.txt`) |
+| 40 | [WIN] | Capture evidence: probe output, slog2 logs, kill check JSON, screenshots, video takes | Every file in `evidence/README.md` exists | done 2026-11-30: every file exists; recordings in `video/clips/` instead of screenshots (the guest has no display) |
+| 41 | [WIN] | Record the video takes per `docs/video-script.md` | Every `[LIVE]` shot captured from the VM | changed: terminal recordings captured 2026-11-30 (`video/clips/`); the video itself is Arvind's |
+| 44 | [MAC] | Edit the video | Final cut under 3:00 | open (Arvind) |
+| 42 | [MAC] | Fill the submission form from `evidence/` and submit | Devpost shows the entry as submitted before 2026-12-15 2:00 pm ET | form filled 2026-11-30 (`docs/submission-form.md`); submitting is open (Arvind) |
 
 Task 35 is folded into task 34 (one command). Tasks 42 and 44 need only a
 browser and a video editor, so they run on the Mac once the evidence is in.
 
-Totals: 43 tasks (35 folded into 34): 29 [MAC] done; 5 Day 0 (3 [WIN]
-open, 2 no VM done on the Mac); 9 Windows phase (7 [WIN], 2 [MAC]).
-Open: 12.
+Totals: 43 tasks (35 folded into 34): 29 [MAC] done; 5 Day 0 done; 9
+Windows phase, of which 6 are done, 1 changed (41) and 2 are Arvind's (44
+and the submit half of 42). Wherever a task above says "VM" or "VMware",
+read "the QEMU/KVM guest in WSL2".
