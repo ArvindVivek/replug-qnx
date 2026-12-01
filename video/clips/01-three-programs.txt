@@ -4,26 +4,26 @@ qnx# uname -a
 QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 
 # Start the charge-port layer, the retry daemon and the AI planner relay
-qnx# ./cp_hal --sim-host 10.0.2.2 &
-qnx# ./evccd -c /var/evcc/evcc.conf &
-qnx# ./planner --host 10.0.2.2  &
+qnx# on -T cphal_t ./cp_hal --sim-host 10.0.2.2 &
+qnx# on -T evccd_t ./evccd -c /var/evcc/evcc.conf &
+qnx# on -T planner_t ./planner --host 10.0.2.2  &
 
 # Two resource managers; the planner is only a client
 qnx# ls -l /dev/cp0 /dev/evcc
-crw-rw-rw-  1 root root 0,   1 2026-12-01 03:14 /dev/cp0
-crw-rw-rw-  1 root root 0,   1 2026-12-01 03:14 /dev/evcc
+crw-rw-rw-  1 root root 0,   1 2026-12-01 06:02 /dev/cp0
+crw-rw-rw-  1 root root 0,   1 2026-12-01 06:02 /dev/evcc
 qnx# pidin -F '%a %b %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'
      pid tid name               prio STATE          Blocked                     
-37290005   1 cp_hal              10r RECEIVE        1                           
-37330966   1 evccd               10r RECEIVE        1                           
-37330966   2 evccd               40r CONDVAR        (0x16e1e77348)              
-37371927   1 planner             10r REPLY          37330966                    
-37449752   1 pidin               10r REPLY          1                           
+34414613   1 cp_hal              10r RECEIVE        1                           
+34459670   1 evccd               10r RECEIVE        1                           
+34459670   2 evccd               40r CONDVAR        (0x2504954348)              
+34504727   1 planner             10r REPLY          34459670                    
+34586648   1 pidin               10r REPLY          1                           
 
 # evccd's session thread waits at priority 40. The planner is at 10, REPLY-blocked on evccd until there is a job
 
 # A thread that serves messages takes the sender's priority (QNX priority inheritance): 10 here, 40 for the session and the deadline pulse
 qnx# slog2info -b cp_hal -b evccd -b planner | tail -3
-Dec 01 03:14:32.124                cp_hal.37290005               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 03:14:32.822                 evccd.37330966                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 03:14:33.520               planner.37371927              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 06:02:50.652                cp_hal.34414613               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 06:02:51.384                 evccd.34459670                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 06:02:52.116               planner.34504727              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms

@@ -1,0 +1,26 @@
+
+# The guest enforces a security policy. Each program runs under its own type
+qnx# on -T cphal_t ./cp_hal --sim-host 10.0.2.2 &
+qnx# on -T evccd_t ./evccd -c /var/evcc/evcc.conf &
+qnx# on -T planner_t ./planner --host 10.0.2.2  &
+qnx# secpol -f connect -t planner_t
+-------------------------------------------------
+SECPOL_BLOB_PMR
+planner_t  crc:58514b0
+    CHANNEL_CONNECT allow root subrange 12-12 (evccd_t)
+    CHANNEL_CONNECT allow root subrange 15-15 (io_sock_t)
+    CHANNEL_CONNECT allow root inherit lock subrange 27-27 (slogger_t)
+
+# The planner's type may open evccd's device
+qnx# on -T planner_t cat /dev/evcc; echo exit code: $?
+exit code: 0
+
+# It may not open the charge-port device. No rule connects planner_t to cphal_t
+qnx# on -T planner_t cat /dev/cp0; echo exit code: $?
+cat: /dev/cp0: Operation not permitted
+exit code: 1
+
+# Only cphal_t may attach /dev/cp0, so a planner cannot pose as the charge-port layer either
+qnx# slay -f -Q planner evccd cp_hal; on -T planner_t ./cp_hal --sim-host 10.0.2.2
+cp_hal: dispatch_create: Operation not permitted
+exit code: 1
