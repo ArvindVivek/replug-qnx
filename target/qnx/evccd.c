@@ -71,6 +71,8 @@ static int g_attempt_due;       /* an attempt is scheduled at g_due_ns */
 static uint64_t g_due_ns;
 static uint64_t g_fail_ns;      /* when the latest failing result arrived */
 static int g_history_loaded;    /* this episode's charger history is loaded */
+static rp_source g_last_source; /* source of the episode's latest decision */
+static int g_last_ok;           /* the episode's latest session charged */
 static char g_hist_path[HIST_PATH_MAX];
 
 static slog2_buffer_t g_log;
@@ -159,7 +161,7 @@ static void timer_disarm(void)
 
 static void history_set_path(const char *evse_id)
 {
-    char name[HIST_PATH_MAX];
+    char name[HIST_PATH_MAX - sizeof EVCC_HISTORY_DIR]; /* the directory, '/' and the name fit g_hist_path */
     g_hist_path[0] = '\0';
     if (evcc_history_file_name(evse_id, name, sizeof name) < 0) {
         log_line("history: bad charger id");
@@ -278,7 +280,13 @@ static void apply_out(const evcc_out *o)
         g_attempt_due = 1;
         pthread_cond_signal(&g_cond);
     }
-    if (o->done) g_attempt_due = 0;
+    if (o->decided) g_last_source = g_st.decision.source;
+    if (o->done) {
+        g_attempt_due = 0;
+        /* The same summary line the host twin (evcc_demo) prints. */
+        log_line("RESULT source=%s ok=%d attempts=%u", rp_source_name(g_last_source), g_last_ok ? 1 : 0,
+                 (unsigned)g_st.attempts);
+    }
 }
 
 /* No evcc event ends an episode from outside, so restart the state machine.
@@ -357,6 +365,7 @@ static void *session_thread(void *arg)
             g_history_loaded = 1;
         }
         g_fail_ns = arrived;
+        g_last_ok = res.ok;
         out = evcc_on_result(&g_st, &res);
         apply_out(&out);
     }
@@ -445,6 +454,8 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
     if (out.start_attempt) { /* a new episode: its first result names the charger */
         g_history_loaded = 0;
         g_hist_path[0] = '\0';
+        g_last_source = RP_SRC_NONE;
+        g_last_ok = 0;
     }
     apply_out(&out);
     pthread_mutex_unlock(&g_lock);
