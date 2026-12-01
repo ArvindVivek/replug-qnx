@@ -22,7 +22,7 @@
 //                            REPLAY_LATE_MS after the job when it is late.
 // The QNX runs in evidence/ use this mode.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type Server, type Socket } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,23 +36,37 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const LIVE_RUN_FILE = join(REPO, 'evidence', 'killcheck-live.json');
 // A late injected plan is held this long: more than the largest deadline evccd accepts (9000 ms).
 export const REPLAY_LATE_MS = 10000;
+// Plans a live bridge saved (--save-plans): the model's own plan text and latency
+// per case. When a case is in this file, replay mode sends that plan, not the
+// hand-written reference plan.
+export const SAVED_PLANS_FILE = join(REPO, 'evidence', 'qnx-live-plans.json');
+export interface SavedPlan { model: string; latencyMs: number; planText: string; when: string }
+export function readSavedPlans(file: string): Record<string, SavedPlan> {
+  try {
+    return (JSON.parse(readFileSync(file, 'utf8')) as { plans: Record<string, SavedPlan> }).plans ?? {};
+  } catch {
+    return {};
+  }
+}
 
 export type BridgeMode = AiMode | 'replay';
 
 export interface ReplayReply {
-  kind: 'reference' | 'injected';
+  kind: 'reference' | 'injected' | 'recorded';
   holdMs: number; // how long the bridge waits before it answers
   model: string; // the model of the live reply whose latency is replayed, or 'injected'
-  planText?: string; // injected plans are already plan text
+  planText?: string; // injected and recorded plans are already plan text
 }
 
 /** What replay mode answers for a case, or an error line. Reads the live run's file. */
-export function replayReply(caseId: string, liveRunFile: string = LIVE_RUN_FILE): ReplayReply | string {
+export function replayReply(caseId: string, liveRunFile: string = LIVE_RUN_FILE, savedPlansFile: string = SAVED_PLANS_FILE): ReplayReply | string {
   const c = CASES.find((x) => x.id === caseId);
   if (!c) return `unknown case ${caseId}`;
   if (c.injectAi) {
     return { kind: 'injected', holdMs: c.injectAi.status === 'late' ? REPLAY_LATE_MS : 0, model: 'injected', planText: c.injectAi.planText };
   }
+  const saved = readSavedPlans(savedPlansFile)[caseId];
+  if (saved) return { kind: 'recorded', holdMs: saved.latencyMs, model: saved.model, planText: saved.planText };
   let reports: { id: string; ai?: { latencyMs: number; model: string; error: string | null } }[];
   try {
     reports = (JSON.parse(readFileSync(liveRunFile, 'utf8')) as { reports: typeof reports }).reports;
@@ -69,6 +83,8 @@ export interface BridgeOptions {
   host?: string;
   mode: BridgeMode;
   liveRunFile?: string; // replay mode: the saved live run (default evidence/killcheck-live.json)
+  savedPlansFile?: string; // replay mode: plans saved by a live bridge (default evidence/qnx-live-plans.json)
+  savePlansFile?: string; // live or fixture mode: write each plan sent, keyed by --case, to this file
   caseId?: string; // fixture file to answer with; live jobs are not tied to a case
   delayMs?: number; // wait this long before every reply
   log?: (line: string) => void; // default: stderr
@@ -110,12 +126,12 @@ export function startPlannerBridge(opts: BridgeOptions): Promise<Server> {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     let replay: ReplayReply | null = null;
     if (opts.mode === 'replay') {
-      const rr = replayReply(inp.caseId, opts.liveRunFile);
+      const rr = replayReply(inp.caseId, opts.liveRunFile, opts.savedPlansFile);
       if (typeof rr === 'string') return fail(label, 'none', 0, oneLine(rr));
       replay = rr;
       if (replay.holdMs + delayMs > 0) await sleep(replay.holdMs + delayMs);
       if (replay.planText !== undefined) {
-        log(`bridge: job ${label} replay injected ${replay.holdMs} ms ok`);
+        log(`bridge: job ${label} replay ${replay.kind === 'recorded' ? `recorded ${replay.model}` : 'injected'} ${replay.holdMs} ms ok`);
         return reply(PAYLOAD_PLAN, replay.planText);
       }
     }
@@ -132,6 +148,14 @@ export function startPlannerBridge(opts: BridgeOptions): Promise<Server> {
     const pj = planJsonToText(rep.json);
     if (!pj.ok) return fail(label, rep.model, rep.latencyMs, oneLine(`bad plan: ${pj.error}`));
     log(`bridge: job ${label} ${rep.model} ${rep.latencyMs} ms ok`);
+    if (opts.savePlansFile && !replay && opts.caseId) {
+      const plans = readSavedPlans(opts.savePlansFile);
+      // Keep the first plan of a case: later jobs in the same episode are other failures.
+      if (!plans[opts.caseId] || job.epoch === 1) {
+        plans[opts.caseId] = { model: rep.model, latencyMs: rep.latencyMs, planText: pj.text, when: new Date().toISOString() };
+        writeFileSync(opts.savePlansFile, `${JSON.stringify({ note: 'Plans the model returned to the planner bridge in live mode, as sent to the QNX planner. Written by planner-bridge.ts --save-plans.', mode: opts.mode, plans }, null, 2)}\n`);
+      }
+    }
     return reply(PAYLOAD_PLAN, pj.text);
   };
 
@@ -183,6 +207,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const delayMs = Number(arg('--delay-ms') ?? '0');
   if (!Number.isInteger(port) || port < 0 || port > 65535) die(`bad --port ${arg('--port')}`);
   if (!Number.isFinite(delayMs) || delayMs < 0) die(`bad --delay-ms ${arg('--delay-ms')}`);
-  await startPlannerBridge({ port, host, mode: mode as BridgeMode, caseId, delayMs });
+  await startPlannerBridge({ port, host, mode: mode as BridgeMode, caseId, delayMs, savePlansFile: arg('--save-plans') });
   console.log(`planner bridge (${mode}${caseId ? `, case ${caseId}` : ''}${delayMs ? `, delay ${delayMs} ms` : ''}) listening on ${host}:${port}`);
 }
