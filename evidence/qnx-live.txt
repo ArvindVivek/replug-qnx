@@ -1,0 +1,40 @@
+replug-qnx commit 2bf40f1
+date: 2026-12-01T06:08:27Z
+guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+guest cpu: 2 vCPUs, FreeMem:860MB/1023MB
+virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 4.95 5.94 5.34
+other QEMU guests running on this machine: 8
+security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
+planner bridge: LIVE mode, every plan is a model call made during this run
+
+case  kind     source ok  attempts same-twin  ai-ms     dwell-ms  title
+F01   fault    AI     1   2        yes        3915      5001      AC charger rejects the whole offer when ISO 15118-20 is in it
+F02   fault    AI     1   2        yes        2249      5001      Charger firmware hangs on both ISO protocols; only DIN works
+F03   fault    AI     1   2        yes        2350      5000      Charger rejects a current request above its 125 A limit instead of capping it
+F04   fault    AI     1   2        yes        2334      5001      Charger TLS certificate does not chain to a root the car trusts
+F05   fault    AI     1   2        yes        2607      5001      Charger never answers an SDP request that asks for TLS
+F06   fault    AI     1   2        yes        2208      5000      Plug and Charge backend is down; card or app payment still works
+F07   fault    AI     1   2        yes        2753      5000      Slow isolation self-test: CableCheck needs 95 s
+F08   fault    AI     1   2        yes        2645      5000      Weak site supply: voltage sags above 115 A
+F09   fault    AI     1   2        yes        2754      5001      ISO 15118-20 state machine bug in charger firmware
+F10   fault    AI     1   2        yes        2620      5000      Slow payment backend: authorization takes 130 s
+
+cases run end to end on the guest: 10
+cases whose evccd, history and RESULT lines match the host twin: 10 of 10
+fault cases (F01 to F10) that end charging (ok=1) on the guest: 10 of 10
+--- planner bridge log lines of this run (model, latency measured by the bridge)
+F01 job 1 claude-opus-5-5 3545 ms ok
+F02 job 1 claude-opus-5-5 2162 ms ok
+F03 job 1 claude-opus-5-5 2274 ms ok
+F04 job 1 claude-opus-5-5 2252 ms ok
+F05 job 1 claude-opus-5-5 2517 ms ok
+F06 job 1 claude-opus-5-5 2129 ms ok
+F07 job 1 claude-opus-5-5 2658 ms ok
+F08 job 1 claude-opus-5-5 2568 ms ok
+F09 job 1 claude-opus-5-5 2658 ms ok
+F10 job 1 claude-opus-5-5 2520 ms ok
+ai-ms: 'job ready' to 'decision' on the guest (slog2 timestamps). It is the latency the bridge
+sends (live: the model's own answer time; replay: the recorded one) plus the relay; for S03 the injected plan is sent at
+once, and for S04 it is the deadline, because the injected plan is late.
+dwell-ms: 'attempt 1 failed' to the start of attempt 2.

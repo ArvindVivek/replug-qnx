@@ -67,7 +67,7 @@ header() {
   if [ "$BRIDGE_MODE" = live ]; then
     echo "planner bridge: LIVE mode, every plan is a model call made during this run"
   elif [ -s evidence/qnx-live-plans.json ]; then
-    echo "planner bridge: replay mode, no model call; plans and latencies recorded from the model in evidence/qnx-live-plans.json"
+    echo "planner bridge: replay mode, no model call; for the cases in evidence/qnx-live-plans.json (the live pass on this guest) it sends the model's own saved plan after the saved latency, for the other cases the reference plan with the latency of evidence/killcheck-live.json"
   else
     echo "planner bridge: replay mode, no model call; reference plans with the latencies of evidence/killcheck-live.json"
   fi
