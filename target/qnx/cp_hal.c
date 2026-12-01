@@ -146,13 +146,23 @@ static void slog_register(void)
 /* After resmgr_attach, cp_hal only receives, replies, and opens one TCP
  * socket per session. A socket connects to io-sock's channel, so
  * channel_connect is kept (the secpol decides which types it may reach).
- * Everything else, including pathspace and public_channel, is denied and
- * locked for root and non-root. */
+ * io-sock also asks for its own ability "network/jailroot" before it lets a
+ * process make any socket: measured on QNX 8.0, socket() fails with EPERM
+ * when that ability is denied, so it is kept too. Everything else, including
+ * pathspace and public_channel, is denied and locked for root and non-root. */
 static void drop_abilities(void)
 {
+    /* A custom ability has no fixed number; io-sock created it at startup. */
+    int net = procmgr_ability_lookup("network/jailroot");
+    if (net < 0) {
+        log_line("procmgr_ability_lookup network/jailroot: %s (abilities not dropped)", strerror(-net));
+        return;
+    }
     int rc = procmgr_ability(0,
                              PROCMGR_ADN_ROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_CHANNEL_CONNECT,
                              PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_CHANNEL_CONNECT,
+                             PROCMGR_ADN_ROOT | PROCMGR_AOP_ALLOW | (unsigned)net,
+                             PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | (unsigned)net,
                              PROCMGR_ADN_ROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_EOL,
                              PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_EOL);
     if (rc != EOK) log_line("procmgr_ability: %s (abilities not dropped)", strerror(rc));
