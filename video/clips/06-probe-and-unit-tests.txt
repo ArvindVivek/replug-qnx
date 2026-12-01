@@ -3,15 +3,15 @@
 qnx# /data/replug/replug_probe
 replug_probe: QNX day-1 checks (deadline 3000 ms, tolerance 50 ms)
 PASS step 1: slog2 registered; check with: slog2info -b replug_probe
-PASS step 2: 1000 round trips, p50 1.2 us, p99 26.0 us
-PASS step 3: MsgSend timed out at 3001.0 ms (ETIMEDOUT); late MsgReply got No such process
-PASS step 4: client stayed blocked 2000.5 ms past a 3000 ms timeout; unblock pulse at 3000.6 ms was ignored; only the server's reply freed it
+PASS step 2: 1000 round trips, p50 1.1 us, p99 72.8 us
+PASS step 3: MsgSend timed out at 3002.9 ms (ETIMEDOUT); late MsgReply got No such process
+PASS step 4: client stayed blocked 2000.6 ms past a 3000 ms timeout; unblock pulse at 3000.7 ms was ignored; only the server's reply freed it
 evccd: AI late, using table (epoch 1)
-PASS step 5: deadline pulse at 3000.3 ms (error +0.3 ms); late plan got ETIME; fast plan accepted, no stray pulse
+PASS step 5: deadline pulse at 3000.7 ms (error +0.7 ms); late plan got ETIME; fast plan accepted, no stray pulse
 PASS step 6: read back 40 and 10; step 5 threads set: evccd 1, planner 1
 PASS step 7: name_open found replug_probe and the message round-tripped
 INFO step 8: hang without handler: yes (unblock pulse seen; child reaped after the late reply)
-PASS step 8: killed child reaped 11.1 ms after MsgError(EINTR) on the unblock pulse
+PASS step 8: killed child reaped 10.4 ms after MsgError(EINTR) on the unblock pulse
 replug_probe: 8 PASS, 0 FAIL, 0 WARN
 
 # The portable C core and the evcc state machine: the same unit tests as on the host, built with qcc

@@ -5,35 +5,35 @@ qnx# on -T evccd_t ./evccd -c /var/evcc/evcc.conf &
 qnx# on -T planner_t ./planner --host 10.0.2.2 --delay-ms 10000 &
 qnx# echo plug > /dev/evcc
 qnx# slog2info -w -b cp_hal -b evccd -b planner
-Dec 01 06:03:24.221                cp_hal.35491861               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 06:03:24.965                 evccd.35536918                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 06:03:25.671               planner.35581975              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 10000 ms
-Dec 01 06:03:27.369                 evccd.35536918                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:03:27.370                cp_hal.35491861               cp_hal      0  session: row 23
-Dec 01 06:03:27.371                 evccd.35536918                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-Dec 01 06:03:27.371                 evccd.35536918                evccd      0  job 1 ready: deadline 8000 ms
-Dec 01 06:03:27.371                 evccd.35536918                evccd      0  job 1 sent to planner
-Dec 01 06:03:27.371               planner.35581975              planner      0  job 1: asking 10.0.2.2
-Dec 01 06:03:29.795               planner.35581975              planner      0  job 1: holding the plan 10000 ms
-Dec 01 06:03:35.371                 evccd.35536918                evccd      0  AI late, using table
-Dec 01 06:03:35.371                 evccd.35536918                evccd      0  decision 1: source=TABLE verdict=OK ai_verdict=NOT_JUDGED
-Dec 01 06:03:35.371                 evccd.35536918                evccd      0  retry in 5000 ms
-Dec 01 06:03:35.371                 evccd.35536918                evccd      0  attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:03:35.373                cp_hal.35491861               cp_hal      0  session: row 23
-Dec 01 06:03:35.373                 evccd.35536918                evccd      0  attempt 2 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-Dec 01 06:03:35.373                 evccd.35536918                evccd      0  no retry: NO_RETRY_SAME_REASON
-Dec 01 06:03:35.373                 evccd.35536918                evccd      0  RESULT source=TABLE ok=0 attempts=2
+Dec 01 06:17:21.913                cp_hal.39088149               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 06:17:22.618                 evccd.39133206                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 06:17:23.321               planner.39178263              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 10000 ms
+Dec 01 06:17:25.017                 evccd.39133206                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 06:17:25.020                cp_hal.39088149               cp_hal      0  session: row 23
+Dec 01 06:17:25.020                 evccd.39133206                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+Dec 01 06:17:25.020                 evccd.39133206                evccd      0  job 1 ready: deadline 8000 ms
+Dec 01 06:17:25.020                 evccd.39133206                evccd      0  job 1 sent to planner
+Dec 01 06:17:25.020               planner.39178263              planner      0  job 1: asking 10.0.2.2
+Dec 01 06:17:28.569               planner.39178263              planner      0  job 1: holding the plan 10000 ms
+Dec 01 06:17:33.021                 evccd.39133206                evccd      0  AI late, using table
+Dec 01 06:17:33.021                 evccd.39133206                evccd      0  decision 1: source=TABLE verdict=OK ai_verdict=NOT_JUDGED
+Dec 01 06:17:33.021                 evccd.39133206                evccd      0  retry in 5000 ms
+Dec 01 06:17:33.021                 evccd.39133206                evccd      0  attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 06:17:33.024                cp_hal.39088149               cp_hal      0  session: row 23
+Dec 01 06:17:33.024                 evccd.39133206                evccd      0  attempt 2 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+Dec 01 06:17:33.024                 evccd.39133206                evccd      0  no retry: NO_RETRY_SAME_REASON
+Dec 01 06:17:33.025                 evccd.39133206                evccd      0  RESULT source=TABLE ok=0 attempts=2
 
 # The QNX timer pulse fired at the deadline, at priority 40, and the table plan ran. The planner (10) is still holding its plan
 qnx# pidin -F '%a %b %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'
      pid tid name               prio STATE          Blocked                     
-35491861   1 cp_hal              40r RECEIVE        1                           
-35536918   1 evccd               40r RECEIVE        1                           
-35536918   2 evccd               40r CONDVAR        (0x2c9e23e348)              
-35581975   1 planner             10r NANOSLEEP                                  
-35782680   1 pidin               10r REPLY          1                           
+39088149   1 cp_hal              40r RECEIVE        1                           
+39133206   1 evccd               40r RECEIVE        1                           
+39133206   2 evccd               40r CONDVAR        (0x2c3f973348)              
+39178263   1 planner             10r NANOSLEEP                                  
+39378968   1 pidin               10r REPLY          1                           
 qnx# slog2info -w -b cp_hal -b evccd -b planner
-Dec 01 06:03:39.795                 evccd.35536918                evccd      0  plan 1 refused: late
-Dec 01 06:03:39.795               planner.35581975              planner      0  plan 1 late: evccd used the table
+Dec 01 06:17:38.570                 evccd.39133206                evccd      0  plan 1 refused: late
+Dec 01 06:17:38.570               planner.39178263              planner      0  plan 1 late: evccd used the table
 
 # The late plan was refused with ETIME

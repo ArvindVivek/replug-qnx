@@ -5,23 +5,23 @@ qnx# on -T evccd_t ./evccd -c /var/evcc/evcc.conf &
 qnx# on -T planner_t ./planner --host 10.0.2.2  &
 qnx# echo plug > /dev/evcc
 qnx# slog2info -w -b cp_hal -b evccd -b planner
-Dec 01 06:03:48.955                cp_hal.36159509               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 06:03:49.657                 evccd.36204566                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 06:03:50.360               planner.36249623              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
-Dec 01 06:03:52.069                 evccd.36204566                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:03:52.071                cp_hal.36159509               cp_hal      0  session: row 13
-Dec 01 06:03:52.071                 evccd.36204566                evccd      0  attempt 1 failed: row 13 SDP discovery timeout
-Dec 01 06:03:52.071                 evccd.36204566                evccd      0  job 1 ready: deadline 8000 ms
-Dec 01 06:03:52.071                 evccd.36204566                evccd      0  job 1 sent to planner
-Dec 01 06:03:52.071               planner.36249623              planner      0  job 1: asking 10.0.2.2
-Dec 01 06:03:52.073                 evccd.36204566                evccd      0  decision 1: source=TABLE verdict=OK ai_verdict=REJECT_RANGE
-Dec 01 06:03:52.073                 evccd.36204566                evccd      0  retry in 5000 ms
-Dec 01 06:03:52.073               planner.36249623              planner      0  plan 1 posted
-Dec 01 06:03:57.071                 evccd.36204566                evccd      0  attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=200 cap_pct=100
-Dec 01 06:03:57.074                cp_hal.36159509               cp_hal      0  session: row 13
-Dec 01 06:03:57.074                 evccd.36204566                evccd      0  attempt 2 failed: row 13 SDP discovery timeout
-Dec 01 06:03:57.074                 evccd.36204566                evccd      0  no retry: NO_RETRY_SAME_REASON
-Dec 01 06:03:57.074                 evccd.36204566                evccd      0  RESULT source=TABLE ok=0 attempts=2
+Dec 01 06:17:47.214                cp_hal.39755797               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 06:17:47.916                 evccd.39800854                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 06:17:48.618               planner.39845911              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 06:17:50.318                 evccd.39800854                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 06:17:50.321                cp_hal.39755797               cp_hal      0  session: row 13
+Dec 01 06:17:50.321                 evccd.39800854                evccd      0  attempt 1 failed: row 13 SDP discovery timeout
+Dec 01 06:17:50.321                 evccd.39800854                evccd      0  job 1 ready: deadline 8000 ms
+Dec 01 06:17:50.321                 evccd.39800854                evccd      0  job 1 sent to planner
+Dec 01 06:17:50.321               planner.39845911              planner      0  job 1: asking 10.0.2.2
+Dec 01 06:17:50.324                 evccd.39800854                evccd      0  decision 1: source=TABLE verdict=OK ai_verdict=REJECT_RANGE
+Dec 01 06:17:50.324                 evccd.39800854                evccd      0  retry in 5000 ms
+Dec 01 06:17:50.324               planner.39845911              planner      0  plan 1 posted
+Dec 01 06:17:55.321                 evccd.39800854                evccd      0  attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=200 cap_pct=100
+Dec 01 06:17:55.322                cp_hal.39755797               cp_hal      0  session: row 13
+Dec 01 06:17:55.322                 evccd.39800854                evccd      0  attempt 2 failed: row 13 SDP discovery timeout
+Dec 01 06:17:55.322                 evccd.39800854                evccd      0  no retry: NO_RETRY_SAME_REASON
+Dec 01 06:17:55.323                 evccd.39800854                evccd      0  RESULT source=TABLE ok=0 attempts=2
 
 # evccd's fixed C checks threw the plan away and used the table plan instead
 
@@ -31,11 +31,11 @@ qnx# on -T evccd_t ./evccd -c /var/evcc/evcc.conf &
 qnx# on -T planner_t ./planner --host 10.0.2.2  &
 qnx# echo plug > /dev/evcc
 qnx# slog2info -w -b cp_hal -b evccd -b planner
-Dec 01 06:04:02.919                cp_hal.36655125               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 06:04:03.632                 evccd.36700182                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 06:04:04.331               planner.36745239              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
-Dec 01 06:04:06.027                 evccd.36700182                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:04:06.030                cp_hal.36655125               cp_hal      0  session: row 72
-Dec 01 06:04:06.031                 evccd.36700182                evccd      0  attempt 1 failed: row 72 Charger contactor welded, hard exit
-Dec 01 06:04:06.031                 evccd.36700182                evccd      0  no retry: NO_RETRY_HARD_EXIT
-Dec 01 06:04:06.031                 evccd.36700182                evccd      0  RESULT source=NONE ok=0 attempts=1
+Dec 01 06:18:01.151                cp_hal.40251413               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 06:18:01.851                 evccd.40296470                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 06:18:02.552               planner.40341527              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 06:18:04.247                 evccd.40296470                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 06:18:04.250                cp_hal.40251413               cp_hal      0  session: row 72
+Dec 01 06:18:04.250                 evccd.40296470                evccd      0  attempt 1 failed: row 72 Charger contactor welded, hard exit
+Dec 01 06:18:04.250                 evccd.40296470                evccd      0  no retry: NO_RETRY_HARD_EXIT
+Dec 01 06:18:04.251                 evccd.40296470                evccd      0  RESULT source=NONE ok=0 attempts=1
