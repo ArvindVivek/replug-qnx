@@ -1,24 +1,24 @@
-replug-qnx commit c593e98
-date: 2026-12-01T05:57:01Z
+replug-qnx commit 12a8cd1
+date: 2026-12-01T06:10:30Z
 guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-guest cpu: 2 vCPUs, FreeMem:855MB/1023MB
+guest cpu: 2 vCPUs, FreeMem:849MB/1023MB
 virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
-host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 9.91 8.90 5.06
-other QEMU guests running on this machine: 9
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 6.03 5.97 5.42
+other QEMU guests running on this machine: 8
 security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
-planner bridge: replay mode, no model call; reference plans with the latencies of evidence/killcheck-live.json
+planner bridge: replay mode, no model call; for the cases in evidence/qnx-live-plans.json (the live pass on this guest) it sends the model's own saved plan after the saved latency, for the other cases the reference plan with the latency of evidence/killcheck-live.json
 
 $ /data/replug/replug_probe
 replug_probe: QNX day-1 checks (deadline 3000 ms, tolerance 50 ms)
 PASS step 1: slog2 registered; check with: slog2info -b replug_probe
-PASS step 2: 1000 round trips, p50 1.1 us, p99 23.8 us
-PASS step 3: MsgSend timed out at 3000.4 ms (ETIMEDOUT); late MsgReply got No such process
-PASS step 4: client stayed blocked 2000.8 ms past a 3000 ms timeout; unblock pulse at 3000.8 ms was ignored; only the server's reply freed it
+PASS step 2: 1000 round trips, p50 1.1 us, p99 45.6 us
+PASS step 3: MsgSend timed out at 3000.7 ms (ETIMEDOUT); late MsgReply got No such process
+PASS step 4: client stayed blocked 2000.9 ms past a 3000 ms timeout; unblock pulse at 3000.6 ms was ignored; only the server's reply freed it
 evccd: AI late, using table (epoch 1)
 PASS step 5: deadline pulse at 3000.8 ms (error +0.8 ms); late plan got ETIME; fast plan accepted, no stray pulse
 PASS step 6: read back 40 and 10; step 5 threads set: evccd 1, planner 1
 PASS step 7: name_open found replug_probe and the message round-tripped
 INFO step 8: hang without handler: yes (unblock pulse seen; child reaped after the late reply)
-PASS step 8: killed child reaped 10.6 ms after MsgError(EINTR) on the unblock pulse
+PASS step 8: killed child reaped 11.1 ms after MsgError(EINTR) on the unblock pulse
 replug_probe: 8 PASS, 0 FAIL, 0 WARN
 exit code: 0

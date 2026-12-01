@@ -1,47 +1,47 @@
-replug-qnx commit c593e98
-date: 2026-12-01T06:00:11Z
+replug-qnx commit 12a8cd1
+date: 2026-12-01T06:13:46Z
 guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-guest cpu: 2 vCPUs, FreeMem:854MB/1023MB
+guest cpu: 2 vCPUs, FreeMem:848MB/1023MB
 virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
-host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 5.08 7.02 5.04
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 7.47 6.82 5.87
 other QEMU guests running on this machine: 8
 security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
-planner bridge: replay mode, no model call; reference plans with the latencies of evidence/killcheck-live.json
+planner bridge: replay mode, no model call; for the cases in evidence/qnx-live-plans.json (the live pass on this guest) it sends the model's own saved plan after the saved latency, for the other cases the reference plan with the latency of evidence/killcheck-live.json
 
 deadline demo: case F01, planner --delay-ms 10000 (longer than the largest deadline evccd accepts, 9000 ms), deadline 8000 ms, 10 runs
 
 run 1: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
-run 2: 'job ready' to 'AI late, using table' 8000 ms, error 0 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
+run 2: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
 run 3: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
-run 4: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
-run 5: 'job ready' to 'AI late, using table' 8000 ms, error 0 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
-run 6: 'job ready' to 'AI late, using table' 8000 ms, error 0 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
-run 7: 'job ready' to 'AI late, using table' 8000 ms, error 0 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
-run 8: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
-run 9: 'job ready' to 'AI late, using table' 8002 ms, error 2 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
+run 4: 'job ready' to 'AI late, using table' 8000 ms, error 0 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
+run 5: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
+run 6: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
+run 7: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
+run 8: 'job ready' to 'AI late, using table' 8000 ms, error 0 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
+run 9: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
 run 10: 'job ready' to 'AI late, using table' 8001 ms, error 1 ms; late post refused: yes; same lines as the host twin: yes; RESULT source=TABLE ok=0 attempts=2
 
-deadline error over 10 runs (ms, from slog2 timestamps with 1 ms resolution): 1 0 1 1 0 0 0 1 2 1
-min 0 ms, max 2 ms
+deadline error over 10 runs (ms, from slog2 timestamps with 1 ms resolution): 1 1 1 0 1 1 1 0 1 1
+min 0 ms, max 1 ms
 
 --- slog2info of run 1 (buffers cp_hal, evccd, planner; time order)
-Dec 01 06:00:12.106                cp_hal.23687189               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 06:00:12.201                 evccd.23732246                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 06:00:12.299               planner.23777303              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 10000 ms
-Dec 01 06:00:13.390                 evccd.23732246                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:00:13.392                cp_hal.23687189               cp_hal      0  session: row 23
-Dec 01 06:00:13.392                 evccd.23732246                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-Dec 01 06:00:13.392                 evccd.23732246                evccd      0  job 1 ready: deadline 8000 ms
-Dec 01 06:00:13.392                 evccd.23732246                evccd      0  job 1 sent to planner
-Dec 01 06:00:13.392               planner.23777303              planner      0  job 1: asking 10.0.2.2
-Dec 01 06:00:15.816               planner.23777303              planner      0  job 1: holding the plan 10000 ms
-Dec 01 06:00:21.393                 evccd.23732246                evccd      0  AI late, using table
-Dec 01 06:00:21.393                 evccd.23732246                evccd      0  decision 1: source=TABLE verdict=OK ai_verdict=NOT_JUDGED
-Dec 01 06:00:21.393                 evccd.23732246                evccd      0  retry in 5000 ms
-Dec 01 06:00:21.393                 evccd.23732246                evccd      0  attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:00:21.395                cp_hal.23687189               cp_hal      0  session: row 23
-Dec 01 06:00:21.395                 evccd.23732246                evccd      0  attempt 2 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-Dec 01 06:00:21.395                 evccd.23732246                evccd      0  no retry: NO_RETRY_SAME_REASON
-Dec 01 06:00:21.395                 evccd.23732246                evccd      0  RESULT source=TABLE ok=0 attempts=2
-Dec 01 06:00:25.817                 evccd.23732246                evccd      0  plan 1 refused: late
-Dec 01 06:00:25.817               planner.23777303              planner      0  plan 1 late: evccd used the table
+Dec 01 06:13:47.347                cp_hal.27193365               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 06:13:47.448                 evccd.27238422                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 06:13:47.551               planner.27283479              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 10000 ms
+Dec 01 06:13:48.649                 evccd.27238422                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 06:13:48.652                cp_hal.27193365               cp_hal      0  session: row 23
+Dec 01 06:13:48.652                 evccd.27238422                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+Dec 01 06:13:48.652                 evccd.27238422                evccd      0  job 1 ready: deadline 8000 ms
+Dec 01 06:13:48.652                 evccd.27238422                evccd      0  job 1 sent to planner
+Dec 01 06:13:48.652               planner.27283479              planner      0  job 1: asking 10.0.2.2
+Dec 01 06:13:52.204               planner.27283479              planner      0  job 1: holding the plan 10000 ms
+Dec 01 06:13:56.653                 evccd.27238422                evccd      0  AI late, using table
+Dec 01 06:13:56.653                 evccd.27238422                evccd      0  decision 1: source=TABLE verdict=OK ai_verdict=NOT_JUDGED
+Dec 01 06:13:56.653                 evccd.27238422                evccd      0  retry in 5000 ms
+Dec 01 06:13:56.653                 evccd.27238422                evccd      0  attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 06:13:56.655                cp_hal.27193365               cp_hal      0  session: row 23
+Dec 01 06:13:56.655                 evccd.27238422                evccd      0  attempt 2 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+Dec 01 06:13:56.655                 evccd.27238422                evccd      0  no retry: NO_RETRY_SAME_REASON
+Dec 01 06:13:56.656                 evccd.27238422                evccd      0  RESULT source=TABLE ok=0 attempts=2
+Dec 01 06:14:02.205                 evccd.27238422                evccd      0  plan 1 refused: late
+Dec 01 06:14:02.205               planner.27283479              planner      0  plan 1 late: evccd used the table

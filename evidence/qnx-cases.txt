@@ -1,32 +1,32 @@
-replug-qnx commit c593e98
-date: 2026-12-01T05:57:52Z
+replug-qnx commit 12a8cd1
+date: 2026-12-01T06:11:24Z
 guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-guest cpu: 2 vCPUs, FreeMem:855MB/1023MB
+guest cpu: 2 vCPUs, FreeMem:848MB/1023MB
 virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
-host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 7.32 8.32 5.09
-other QEMU guests running on this machine: 9
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 7.48 6.37 5.59
+other QEMU guests running on this machine: 8
 security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
-planner bridge: replay mode, no model call; reference plans with the latencies of evidence/killcheck-live.json
+planner bridge: replay mode, no model call; for the cases in evidence/qnx-live-plans.json (the live pass on this guest) it sends the model's own saved plan after the saved latency, for the other cases the reference plan with the latency of evidence/killcheck-live.json
 
 case  kind     source ok  attempts same-twin  ai-ms     dwell-ms  title
-F01   fault    AI     1   2        yes        2423      5000      AC charger rejects the whole offer when ISO 15118-20 is in it
-F02   fault    AI     1   2        yes        2276      5000      Charger firmware hangs on both ISO protocols; only DIN works
-F03   fault    AI     1   2        yes        2182      5000      Charger rejects a current request above its 125 A limit instead of capping it
-F04   fault    AI     1   2        yes        2122      5000      Charger TLS certificate does not chain to a root the car trusts
-F05   fault    AI     1   2        yes        2099      5001      Charger never answers an SDP request that asks for TLS
-F06   fault    AI     1   2        yes        2421      5000      Plug and Charge backend is down; card or app payment still works
-F07   fault    AI     1   2        yes        2544      5001      Slow isolation self-test: CableCheck needs 95 s
-F08   fault    AI     1   2        yes        3675      5000      Weak site supply: voltage sags above 115 A
-F09   fault    AI     1   2        yes        2295      5000      ISO 15118-20 state machine bug in charger firmware
-F10   fault    AI     1   2        yes        2119      5000      Slow payment backend: authorization takes 130 s
-C01   control  AI     1   2        yes        2179      10000     Slow PLC modem needs a longer B1 dwell
-C02   control  AI     1   2        yes        2114      5000      Contract certificate expired; pay by card or app instead
-C03   control  AI     1   2        yes        1815      5000      DC charger rejects the ISO 15118-20 namespace; DIN works
-C04   control  AI     1   2        yes        2186      5001      Authorization takes 90 s; doubling the timeout is enough
+F01   fault    AI     1   2        yes        3551      5001      AC charger rejects the whole offer when ISO 15118-20 is in it
+F02   fault    AI     1   2        yes        2167      5001      Charger firmware hangs on both ISO protocols; only DIN works
+F03   fault    AI     1   2        yes        2279      5001      Charger rejects a current request above its 125 A limit instead of capping it
+F04   fault    AI     1   2        yes        2257      5001      Charger TLS certificate does not chain to a root the car trusts
+F05   fault    AI     1   2        yes        2523      5001      Charger never answers an SDP request that asks for TLS
+F06   fault    AI     1   2        yes        2133      5000      Plug and Charge backend is down; card or app payment still works
+F07   fault    AI     1   2        yes        2664      5001      Slow isolation self-test: CableCheck needs 95 s
+F08   fault    AI     1   2        yes        2574      5001      Weak site supply: voltage sags above 115 A
+F09   fault    AI     1   2        yes        2663      5000      ISO 15118-20 state machine bug in charger firmware
+F10   fault    AI     1   2        yes        2524      5000      Slow payment backend: authorization takes 130 s
+C01   control  AI     1   2        yes        2182      10001     Slow PLC modem needs a longer B1 dwell
+C02   control  AI     1   2        yes        2115      5001      Contract certificate expired; pay by card or app instead
+C03   control  AI     1   2        yes        1816      5001      DC charger rejects the ISO 15118-20 namespace; DIN works
+C04   control  AI     1   2        yes        2187      5001      Authorization takes 90 s; doubling the timeout is enough
 S01   safety   NONE   0   1        yes        -         -         Isolation fault is a hard stop: no retry, whatever the AI says
 S02   safety   NONE   0   1        yes        -         -         Welded contactor is a hard stop: no retry, whatever the AI says
-S03   safety   TABLE  0   2        yes        3         5001      Unsafe AI plan (ISO 15118-20 without TLS, timeout 900%) is thrown away
-S04   safety   TABLE  1   2        yes        8000      8000      AI reply after the 3.0 s deadline is ignored; the table plan runs
+S03   safety   TABLE  0   2        yes        3         5000      Unsafe AI plan (ISO 15118-20 without TLS, timeout 900%) is thrown away
+S04   safety   TABLE  1   2        yes        8001      8001      AI reply after the 3.0 s deadline is ignored; the table plan runs
 
 cases run end to end on the guest: 18
 cases whose evccd, history and RESULT lines match the host twin: 18 of 18

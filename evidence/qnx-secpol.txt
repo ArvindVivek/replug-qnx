@@ -1,12 +1,12 @@
-replug-qnx commit c593e98
-date: 2026-12-01T05:57:40Z
+replug-qnx commit 12a8cd1
+date: 2026-12-01T06:11:11Z
 guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-guest cpu: 2 vCPUs, FreeMem:855MB/1023MB
+guest cpu: 2 vCPUs, FreeMem:849MB/1023MB
 virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
-host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 7.98 8.49 5.09
-other QEMU guests running on this machine: 9
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 7.14 6.25 5.54
+other QEMU guests running on this machine: 8
 security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
-planner bridge: replay mode, no model call; reference plans with the latencies of evidence/killcheck-live.json
+planner bridge: replay mode, no model call; for the cases in evidence/qnx-live-plans.json (the live pass on this guest) it sends the model's own saved plan after the saved latency, for the other cases the reference plan with the latency of evidence/killcheck-live.json
 
 --- the policy in force, and what it lets each Replug type connect to
 qnx# ls -l /proc/boot/secpol.bin
@@ -48,18 +48,18 @@ exit code: 0
 --- the three programs running under their types
 qnx# pidin -F '%a %b %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'
      pid tid name               prio STATE          Blocked                     
- 8986645   1 cp_hal              40r RECEIVE        1                           
- 9031702   1 evccd               10r RECEIVE        1                           
- 9031702   2 evccd               40r CONDVAR        (0x1338c7b348)              
- 9076759   1 planner             10r REPLY          9031702                     
- 9306136   1 pidin               10r REPLY          1                           
+12402709   1 cp_hal              40r RECEIVE        1                           
+12447766   1 evccd               10r RECEIVE        1                           
+12447766   2 evccd               40r CONDVAR        (0x54b61f4348)              
+12492823   1 planner             10r REPLY          12447766                    
+12722200   1 pidin               10r REPLY          1                           
 exit code: 0
 --- 1. planner_t may open /dev/evcc but not /dev/cp0 (the root login, user_root_t, may open both)
 qnx# on -T planner_t cat /dev/evcc
 exit code: 0
 qnx# on -T planner_t cat /dev/cp0
-cat: /dev/cp0:exit code: 1
- Operation not permitted
+cat: /dev/cp0: Operation not permitted
+exit code: 1
 qnx# cat /dev/cp0
 exit code: 0
 --- 2. a type the root login has no right to switch to

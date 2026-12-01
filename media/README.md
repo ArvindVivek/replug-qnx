@@ -24,8 +24,8 @@ What the numbers are:
   the Mac on 2026-11-29. They are a single run, not an average.
 - **The QNX files are from a QNX 8.0 guest** (QEMU with KVM, inside WSL2 on
   Windows 11, so nested under Hyper-V), not car hardware.
-  `qnx-run-setup.txt` shows how busy the PC was. In the QNX runs the planner
-  bridge replayed recorded replies (`docs/windows-runbook.md`, "Replay
-  mode"): no model was called.
+  `qnx-run-setup.txt` shows how busy the PC was. The QNX runs behind these files are
+  replays with no model call; for the 10 faults the bridge sent the plans
+  the model gave in the live pass on the guest (`evidence/qnx-live.txt`).
 - In the timelines, `ms_since_plug_in` is read from slog2 timestamps, which
   have 1 ms resolution. Negative values are the startup lines.
