@@ -1,0 +1,19 @@
+twin cross-host rehearsal, replug-qnx commit 3add3d1
+date: 2026-12-01T02:26:42Z
+twin: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64; simulator and bridge on 172.23.16.1, ports 15118 and 15119; case F01
+
+evccd: attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+evccd: attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+evccd: job 1 ready: deadline 8000 ms
+evccd: job 1 sent to planner
+planner: job 1 sent to host
+planner: plan 1 received
+evccd: decision 1: source=AI verdict=OK ai_verdict=OK
+evccd: retry in 5000 ms
+evccd: attempt 2: protocol=iso2 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+evccd: attempt 2 ok: charging at 200 A
+history: 2026-12-01 row=23 settings=iso20,1,pnc,5000,100,100 next_retry=ok
+RESULT source=AI ok=1 attempts=2
+
+twin exit code: 0
+SAME as the all-loopback replay.ts run (its bridge: lines left out)

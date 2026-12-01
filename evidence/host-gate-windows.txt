@@ -1,0 +1,36 @@
+host gate capture, replug-qnx commit 1a6b17c
+date:    2026-12-01T02:27:22Z
+machine: MINGW64_NT-10.0-26300 3.4.10-87d57229.x86_64 x86_64
+node:    v22.11.0
+make:    not found
+cc:      not found
+runs:    3
+
+mode: no make or no C compiler, so the C stages (c-test) are NOT run here,
+      and nothing can build build/rp_tool or build/evcc_demo.
+      node is older than 23.6: NODE_OPTIONS=--experimental-strip-types
+typecheck (tsc --noEmit): exit 0
+run 1: exit 1; TS tests 52 pass 34 fail 15 skipped 3; failures that say 'rp_tool not built': 15
+run 2: exit 1; TS tests 52 pass 34 fail 15 skipped 3; failures that say 'rp_tool not built': 15
+run 3: exit 1; TS tests 52 pass 34 fail 15 skipped 3; failures that say 'rp_tool not built': 15
+
+failed tests (last run):
+  not ok 7 - an on-time fixture reply for F05 is judged, used, and starts charging
+  not ok 8 - the kill check judges against the chosen deadline (REPLUG_DEADLINE_MS)
+  not ok 9 - the late-reply safety case runs the table plan and logs the fallback
+  not ok 11 - job text round trips and keeps the sections in order
+  not ok 13 - task 25: a job built from F01 gets a PLAN frame the C checks accept
+  not ok 14 - ERROR frame for a wrong payload type, a malformed job and a case with no fixture
+  not ok 15 - delayMs holds the reply
+  not ok 17 - rp_tool exposes 74 rows, 49 retryable
+  not ok 18 - table plan for row 13 raises the timeout
+  not ok 19 - a hard exit gets no retry even with an on-time AI plan
+  not ok 20 - an on-time safe AI plan is used
+  not ok 21 - an unsafe AI plan is rejected and the table plan runs
+  not ok 22 - a late AI plan is not judged; the table plan runs
+  not ok 23 - a malformed AI plan is a parse error, never a crash
+  not ok 24 - out-of-range settings are rejected by the C checks
+skipped tests (last run):
+  ok 27 - F01: the AI plan arrives in time and charging starts # SKIP build/evcc_demo is not built
+  ok 28 - F01 with a 1.5 s bridge delay and a 500 ms deadline: the table plan runs # SKIP build/evcc_demo is not built
+  ok 29 - S01: a hard exit gets no retry # SKIP build/evcc_demo is not built
