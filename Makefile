@@ -90,7 +90,8 @@ qnx:
 	@echo "built rp_tool, replug_probe, evccd, planner and cp_hal in $(QNX_BUILD)"
 	$(QCC) $(QNX_TARGET_FLAGS) -std=c11 -Wall -Wextra -Werror -O2 -o $(QNX_BUILD)/test_core tests/c/test_core.c $(CORE_SRC)
 	$(QCC) $(QNX_TARGET_FLAGS) -std=c11 -Wall -Wextra -Werror -O2 -o $(QNX_BUILD)/test_evcc tests/c/test_evcc.c $(EVCC_SRC) $(CORE_SRC) -lsocket
-	secpolcompile -o $(QNX_BUILD)/replug.secpol.bin target/qnx/system-types.secpol target/qnx/replug.secpol
+	cat target/qnx/system.secpol target/qnx/replug.secpol > $(QNX_BUILD)/replug-full.secpol
+	secpolcompile -o $(QNX_BUILD)/replug.secpol.bin $(QNX_BUILD)/replug-full.secpol
 	@echo "built the two C test programs for QNX and compiled the security policy"
 
 clean:

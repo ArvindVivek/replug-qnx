@@ -1,75 +1,65 @@
-# replug.secpol: QNX 8.0 security policy for the three Replug processes.
+# Replug security policy: the rules for the three Replug processes.
 #
-# Who may talk to whom:
-#   planner_t -> evccd_t    the planner fetches jobs and posts plans (/dev/evcc)
-#   evccd_t   -> cphal_t    only evccd starts charging sessions (/dev/cp0)
-# There is deliberately NO planner_t -> cphal_t rule: the model-driven planner
-# can never open /dev/cp0, so a bad or hostile plan cannot touch the charge
-# port except through evccd's checks. (Change from docs/design.md, where
-# cp-hal shared evccd's type: cp-hal now has its own type, cphal_t, so this
-# boundary is enforced by the kernel rather than by convention.)
+# What it enforces:
+#   - planner_t may connect to evccd, the system logger and the network
+#     stack. It may NOT connect to cp_hal: no rule lets the AI relay reach
+#     the charge-port device, whatever plan or bug it carries.
+#   - Only evccd_t may attach /dev/evcc and only cphal_t may attach /dev/cp0.
+#   - evccd_t has no rule that lets it reach the network stack (io_sock_t).
+#   - None of the three may spawn, fork, change user or raise priority
+#     beyond what its type starts with.
 #
-# Start each process in its type (using_security_policies.html):
-#   on -T cphal_t   cp_hal --sim-host H
-#   on -T evccd_t   evccd -c /var/evcc/evcc.conf
-#   on -T planner_t planner --host H
+# Where the rules come from: the three programs were run under these types
+# on a QNX 8.0 guest in policy development mode (mkqnximage
+# --secpol=develop), and secpolgenerate reported what each type used. The
+# rules below are that list, checked by hand against the design. The rules
+# for the rest of the system (slogger2, io-sock, sshd, the root login) are
+# in system.secpol, generated the same way from the same image.
 #
-# Sources (QNX 8.0 docs, fetched):
-#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
-#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/abilities_reference.html
-#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/using_security_policies.html
-#   https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/security_policies.html
+# Enforced: the guest for the evidence runs is built with
+#   mkqnximage --secpol=secure --policy=build/qnx/replug-full.secpol
+# (make qnx writes that file: system.secpol followed by this one), and the
+# programs are started with `on -T <type>`. evidence/qnx-secpol.txt shows
+# the 18 cases passing under the policy and what the policy denies.
 #
-# Compile on its own (a syntax and type check, done by `make qnx`):
-#   secpolcompile -o replug.secpol.bin system-types.secpol replug.secpol
-# system-types.secpol declares the two system service types used below. Their
-# names are the ones a QNX 8.0 mkqnximage image starts the services with
-# (startup.sh: slogger2 as slogger_t, io-sock as io_sock_t); the 8.0 docs'
-# examples call them slogger2_t and socket_t, which that image does not have.
-#
-# Status (see docs/build-plan.md): compiled with secpolcompile from SDP 8.0.
-# The evidence runs were made on an image built without security policies
-# (mkqnximage --secpol=no, its default), so these rules were not enforced in
-# those runs unless evidence/README.md says otherwise.
-#
-# Copyright 2026 Arvind Vivekanandan. Licensed under the Apache License 2.0.
+# Start the programs under their types:
+#   on -T cphal_t   cp_hal --sim-host HOST &
+#   on -T evccd_t   evccd -c /var/evcc/evcc.conf &
+#   on -T planner_t planner --host HOST &
 
-type evccd_t;
-type planner_t;
-type cphal_t;
+# The three types (evccd_t, planner_t, cphal_t) are declared in system.secpol,
+# because rules there name them.
 
-# ---- channels -------------------------------------------------------------
+# evccd: the retry daemon. Resource manager at /dev/evcc; client of cp_hal.
+allow_attach evccd_t {
+    /dev/evcc
+};
+allow evccd_t self:ability {
+    pathspace
+    prot_exec
+    map_fixed
+    public_channel
+    channel_connect:slogger_t,cphal_t
+};
 
-allow planner_t evccd_t:channel connect;
-allow evccd_t cphal_t:channel connect;
+# cp_hal: the charge-port layer. Resource manager at /dev/cp0; talks to the
+# charger (in the demo, the simulator over TCP), so it needs the network.
+allow_attach cphal_t {
+    /dev/cp0
+};
+allow cphal_t self:ability {
+    pathspace
+    prot_exec
+    map_fixed
+    public_channel
+    channel_connect:slogger_t,io_sock_t
+    network/jailroot
+};
 
-# Logging: each process registers a slog2 buffer set.
-allow evccd_t slogger_t:channel connect;
-allow planner_t slogger_t:channel connect;
-allow cphal_t slogger_t:channel connect;
-
-# Network: only the two processes that reach the host. The planner talks to
-# the model bridge; cp-hal talks to the charger simulator. A real car's cp-hal
-# would have no network at all: it would drive the PLC modem on the charge
-# port, and this rule would be removed. evccd never gets the network.
-allow planner_t io_sock_t:channel connect;
-allow cphal_t io_sock_t:channel connect;
-
-# ---- path names -----------------------------------------------------------
-
-allow_attach evccd_t /dev/evcc;
-allow_attach cphal_t /dev/cp0;
-
-# ---- abilities ------------------------------------------------------------
-# pathspace       resmgr_attach of the type's own device (allow_attach above
-#                 limits which path)
-# public_channel  dispatch_create makes a channel other processes connect to
-# channel_connect connect to a typed channel (limited to the rules above)
-# No type needs "priority": 40 and 10 are below the unprivileged limit (63).
-# No type needs a timer ability: evccd's deadline pulse goes to its own process.
-# evccd and cp_hal also drop everything but channel_connect with
-# procmgr_ability once they are attached (see drop_abilities in each).
-
-allow evccd_t self:ability { nonroot pathspace public_channel channel_connect };
-allow cphal_t self:ability { nonroot pathspace public_channel channel_connect };
-allow planner_t self:ability { nonroot channel_connect };
+# planner: the AI relay. A client of evccd and of the network. Nothing else.
+allow planner_t self:ability {
+    prot_exec
+    map_fixed
+    channel_connect:slogger_t,io_sock_t,evccd_t
+    network/jailroot
+};
