@@ -11,6 +11,7 @@
 #   scripts/qnx-demo.sh safety     S03 (an unsafe plan is thrown away) and S02 (hard stop, AI never asked)
 #   scripts/qnx-demo.sh kill       kill -9 a waiting planner; evccd releases it and serves a new one
 #   scripts/qnx-demo.sh probe      the day-1 probe, then the C unit tests, on the guest
+#   scripts/qnx-demo.sh secpol     the security policy: what planner_t may and may not open
 #
 # Lines starting with "qnx#" are commands run on the guest over ssh, shown
 # without their output redirection (">file 2>&1"). The log is followed live
@@ -28,6 +29,9 @@ PACE="${REPLUG_DEMO_PACE:-1}"
 SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=10 -o BatchMode=yes -i "$KEY")
 g() { ssh "${SSH_OPTS[@]}" -p "$PORT" root@127.0.0.1 "$@"; }
 R=scripts/qnx-run.sh
+# REPLUG_SECPOL=1: start each program under its security policy type.
+ON_CPHAL=; ON_EVCCD=; ON_PLANNER=
+if [ "${REPLUG_SECPOL:-1}" = 1 ]; then ON_CPHAL="on -T cphal_t "; ON_EVCCD="on -T evccd_t "; ON_PLANNER="on -T planner_t "; fi
 
 pause() { [ "$PACE" = 0 ] || sleep "$1"; }
 note() { printf '\n\033[1;36m# %s\033[0m\n' "$*"; pause 1.5; }
@@ -71,9 +75,9 @@ start_three() { # case [planner options]
   shift
   $R host-start "$c" || exit 2
   $R guest-config "$c" >/dev/null || exit 2
-  show "./cp_hal --sim-host $HOSTIP &" "cd $GDIR && { ./cp_hal --sim-host $HOSTIP >cp_hal.out 2>&1 & } ; waitfor /dev/cp0 5"
-  show "./evccd -c /var/evcc/evcc.conf &" "cd $GDIR && { ./evccd -c /var/evcc/evcc.conf >evccd.out 2>&1 & } ; waitfor /dev/evcc 5"
-  show "./planner --host $HOSTIP $* &" "cd $GDIR && { ./planner --host $HOSTIP $* >planner.out 2>&1 & } ; sleep 1; true"
+  show "${ON_CPHAL}./cp_hal --sim-host $HOSTIP &" "cd $GDIR && { ${ON_CPHAL}./cp_hal --sim-host $HOSTIP >cp_hal.out 2>&1 & } ; waitfor /dev/cp0 5"
+  show "${ON_EVCCD}./evccd -c /var/evcc/evcc.conf &" "cd $GDIR && { ${ON_EVCCD}./evccd -c /var/evcc/evcc.conf >evccd.out 2>&1 & } ; waitfor /dev/evcc 5"
+  show "${ON_PLANNER}./planner --host $HOSTIP $* &" "cd $GDIR && { ${ON_PLANNER}./planner --host $HOSTIP $* >planner.out 2>&1 & } ; sleep 1; true"
 }
 
 finish() { $R stop; }
@@ -139,9 +143,22 @@ kill)
   show "slay -f -s SIGKILL planner; sleep 1; pidin -F '%a %N %p %J %B' -P planner"
   show "slog2info -b evccd | tail -1"
   note "evccd's unblock handler answered EINTR, so the dead planner is gone. A new planner takes the next job"
-  show "./planner --host $HOSTIP &" "cd $GDIR && { ./planner --host $HOSTIP >planner.out 2>&1 & } ; sleep 1; true"
+  show "${ON_PLANNER}./planner --host $HOSTIP &" "cd $GDIR && { ${ON_PLANNER}./planner --host $HOSTIP >planner.out 2>&1 & } ; sleep 1; true"
   show "echo plug > /dev/evcc"
   follow 'RESULT source'
+  pause 2
+  finish
+  ;;
+secpol)
+  note "The guest enforces a security policy. Each program runs under its own type"
+  start_three F01
+  show "secpol -f connect -t planner_t"
+  note "The planner's type may open evccd's device"
+  show "on -T planner_t cat /dev/evcc; echo exit code: \$?"
+  note "It may not open the charge-port device. No rule connects planner_t to cphal_t"
+  show "on -T planner_t cat /dev/cp0; echo exit code: \$?"
+  note "Only cphal_t may attach /dev/cp0, so a planner cannot pose as the charge-port layer either"
+  show "slay -f -Q planner evccd cp_hal; on -T planner_t ./cp_hal --sim-host $HOSTIP" "slay -f -Q planner evccd cp_hal; sleep 1; cd $GDIR && on -T planner_t ./cp_hal --sim-host $HOSTIP; echo exit code: \$?"
   pause 2
   finish
   ;;
@@ -153,7 +170,7 @@ probe)
   pause 2
   ;;
 *)
-  echo "usage: $0 start|f01|deadline|safety|kill|probe" >&2
+  echo "usage: $0 start|f01|deadline|safety|kill|probe|secpol" >&2
   exit 2
   ;;
 esac

@@ -4,13 +4,13 @@
 # flow of scripts/qnx-demo.sh. Needs asciinema 2.x, the guest up and
 # `scripts/qnx-run.sh push` done. About 4 minutes. Makes no model call.
 #
-#   scripts/qnx-clips.sh            all six clips
+#   scripts/qnx-clips.sh            all seven clips
 #   scripts/qnx-clips.sh f01        only that flow
 
 set -u
 cd "$(dirname "$0")/.." || exit 2
 mkdir -p video/clips
-CLIPS="start:01-three-programs f01:02-f01-retry deadline:03-deadline safety:04-unsafe-plan-and-hard-stop kill:05-killed-planner probe:06-probe-and-unit-tests"
+CLIPS="start:01-three-programs f01:02-f01-retry deadline:03-deadline safety:04-unsafe-plan-and-hard-stop kill:05-killed-planner probe:06-probe-and-unit-tests secpol:07-security-policy"
 rc=0
 for c in $CLIPS; do
   flow=${c%%:*}

@@ -33,6 +33,7 @@ step qnx-unit-tests.txt $R unit
 grep -q '^183/183 checks passed' "$E/qnx-unit-tests.txt" && grep -q '^289/289 checks passed' "$E/qnx-unit-tests.txt" || { echo "FAIL  qnx-unit-tests.txt: counts are not 183/183 and 289/289"; rc=1; }
 step demo-slog2.txt $R case F01
 step qnx-killed-planner.txt $R kill
+step qnx-secpol.txt $R secpol
 step qnx-cases.txt $R all
 step deadline-slog2.txt $R deadline "$N"
 exit $rc

@@ -34,10 +34,16 @@ GDIR=/data/replug
 RAW=evidence/raw
 NODE="node --disable-warning=ExperimentalWarning"
 DEADLINE_MS=8000
+BRIDGE_MODE="${REPLUG_BRIDGE_MODE:-replay}" # replay, or live for the `live` command
 SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=10 -o BatchMode=yes -i "$KEY")
 ALL_CASES="F01 F02 F03 F04 F05 F06 F07 F08 F09 F10 C01 C02 C03 C04 S01 S02 S03 S04"
 
 g() { ssh "${SSH_OPTS[@]}" -p "$PORT" root@127.0.0.1 "$@"; }
+# The guest enforces the security policy (docs/windows-runbook.md, step 4), so
+# each program is started under its own type (target/qnx/replug.secpol).
+# REPLUG_SECPOL=0 is for a guest image built without a policy.
+ON_CPHAL=; ON_EVCCD=; ON_PLANNER=
+if [ "${REPLUG_SECPOL:-1}" = 1 ]; then ON_CPHAL="on -T cphal_t "; ON_EVCCD="on -T evccd_t "; ON_PLANNER="on -T planner_t "; fi
 die() { echo "qnx-run: $*" >&2; exit 2; }
 mkdir -p "$RAW"
 
@@ -53,7 +59,18 @@ header() {
     echo "host: $(uname -srm); $(nproc) host threads; load average $(cut -d' ' -f1-3 /proc/loadavg)"
   fi
   echo "other QEMU guests running on this machine: $(( $(pgrep -c qemu-system 2>/dev/null || echo 1) - 1 ))"
-  echo "planner bridge: replay mode, no model call"
+  if [ "${REPLUG_SECPOL:-1}" = 1 ]; then
+    echo "security policy: enforced on the guest (policy id $(g 'secpol -Q 2>&1' | tr '\n' ' ' | sed 's/ *$//')); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t"
+  else
+    echo "security policy: none (REPLUG_SECPOL=0)"
+  fi
+  if [ "$BRIDGE_MODE" = live ]; then
+    echo "planner bridge: LIVE mode, every plan is a model call made during this run"
+  elif [ -s evidence/qnx-live-plans.json ]; then
+    echo "planner bridge: replay mode, no model call; plans and latencies recorded from the model in evidence/qnx-live-plans.json"
+  else
+    echo "planner bridge: replay mode, no model call; reference plans with the latencies of evidence/killcheck-live.json"
+  fi
   echo
 }
 
@@ -105,7 +122,7 @@ host_start() { # case
   $NODE host/sim/secc-server.ts --fault "$1" --port "$SIM_PORT" >"$RAW/sim.log" 2>&1 &
   echo $! >"$RAW/host.pids"
   # shellcheck disable=SC2086
-  $NODE host/bridge/planner-bridge.ts --mode replay --case "$1" --port "$BRIDGE_PORT" >"$RAW/bridge.log" 2>&1 &
+  $NODE host/bridge/planner-bridge.ts --mode "$BRIDGE_MODE" --case "$1" --port "$BRIDGE_PORT" $([ "$BRIDGE_MODE" = live ] && echo "--save-plans evidence/qnx-live-plans.json") >"$RAW/bridge.log" 2>&1 &
   echo $! >>"$RAW/host.pids"
   wait_port "$SIM_PORT" || die "simulator did not start: $(cat "$RAW/sim.log")"
   wait_port "$BRIDGE_PORT" || die "bridge did not start: $(cat "$RAW/bridge.log")"
@@ -129,10 +146,10 @@ guest_config() { # case
   echo "$hf"
 }
 
-start_cp_hal() { g "cd $GDIR && { ./cp_hal --sim-host $HOSTIP --sim-port $SIM_PORT >cp_hal.out 2>&1 & } ; waitfor /dev/cp0 5"; }
-start_evccd() { g "cd $GDIR && { ./evccd -c /var/evcc/evcc.conf >evccd.out 2>&1 & } ; waitfor /dev/evcc 5"; }
+start_cp_hal() { g "cd $GDIR && { ${ON_CPHAL}./cp_hal --sim-host $HOSTIP --sim-port $SIM_PORT >cp_hal.out 2>&1 & } ; waitfor /dev/cp0 5"; }
+start_evccd() { g "cd $GDIR && { ${ON_EVCCD}./evccd -c /var/evcc/evcc.conf >evccd.out 2>&1 & } ; waitfor /dev/evcc 5"; }
 start_planner() { # extra planner options
-  g "cd $GDIR && { ./planner --host $HOSTIP --port $BRIDGE_PORT $* >planner.out 2>&1 & } ; sleep 1; true"
+  g "cd $GDIR && { ${ON_PLANNER}./planner --host $HOSTIP --port $BRIDGE_PORT $* >planner.out 2>&1 & } ; sleep 1; true"
 }
 
 guest_start() { # extra planner options
@@ -310,6 +327,15 @@ case)
   guest_stop; host_stop
   [ "$CASE_SAME" = yes ]
   ;;
+live)
+  # One live pass of the 10 faults: the bridge calls the model (it needs
+  # ANTHROPIC_API_KEY in its environment and costs money) and saves each plan
+  # in evidence/qnx-live-plans.json, which replay mode uses from then on.
+  [ -n "${ANTHROPIC_API_KEY:-}" ] || die "live needs ANTHROPIC_API_KEY in the environment"
+  BRIDGE_MODE=live
+  ALL_CASES="${*:-F01 F02 F03 F04 F05 F06 F07 F08 F09 F10}"
+  for c in $ALL_CASES; do rm -f "$RAW/twin-$c-"*.out; done
+  ;&
 all)
   header
   printf '%-5s %-8s %-6s %-3s %-8s %-10s %-9s %-9s %s\n' case kind source ok attempts same-twin ai-ms dwell-ms title
@@ -330,8 +356,12 @@ all)
   echo "cases run end to end on the guest: $ncases"
   echo "cases whose evccd, history and RESULT lines match the host twin: $nsame of $ncases"
   echo "fault cases (F01 to F10) that end charging (ok=1) on the guest: $nfault_ok of 10"
+  if [ "$BRIDGE_MODE" = live ]; then
+    echo "--- planner bridge log lines of this run (model, latency measured by the bridge)"
+    for c in $ALL_CASES; do sed -n "s/^bridge: /$c /p" "$RAW/all-$c.bridge.log"; done
+  fi
   echo "ai-ms: 'job ready' to 'decision' on the guest (slog2 timestamps). It is the latency the bridge"
-  echo "replays from evidence/killcheck-live.json plus the relay; for S03 the injected plan is sent at"
+  echo "sends (live: the model's own answer time; replay: the recorded one) plus the relay; for S03 the injected plan is sent at"
   echo "once, and for S04 it is the deadline, because the injected plan is late."
   echo "dwell-ms: 'attempt 1 failed' to the start of attempt 2."
   [ "$nsame" = "$ncases" ]
@@ -360,6 +390,40 @@ deadline)
   echo
   echo "--- slog2info of run 1 (buffers cp_hal, evccd, planner; time order)"
   cat "$RAW/deadline-first.slog2.txt"
+  ;;
+secpol)
+  header
+  host_start F01
+  guest_stop
+  guest_config F01 >/dev/null
+  guest_start
+  q() { echo "qnx# $1"; g "$1; echo \"exit code: \$?\"" 2>&1; }
+  echo "--- the policy in force, and what it lets each Replug type connect to"
+  q "ls -l /proc/boot/secpol.bin"
+  q "secpol -Q"
+  for t in planner_t evccd_t cphal_t; do q "secpol -f connect -t $t"; done
+  echo "--- the three programs running under their types"
+  q "pidin -F '%a %b %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'"
+  echo "--- 1. planner_t may open /dev/evcc but not /dev/cp0 (the root login, user_root_t, may open both)"
+  q "on -T planner_t cat /dev/evcc"
+  q "on -T planner_t cat /dev/cp0"
+  q "cat /dev/cp0"
+  echo "--- 2. a type the root login has no right to switch to"
+  q "on -T slogger_t true"
+  guest_stop
+  echo "--- 3. only cphal_t may attach /dev/cp0: cp_hal started as evccd_t, then as planner_t"
+  q "cd $GDIR && on -T evccd_t ./cp_hal --sim-host $HOSTIP --sim-port $SIM_PORT"
+  q "cd $GDIR && on -T planner_t ./cp_hal --sim-host $HOSTIP --sim-port $SIM_PORT"
+  q "ls /dev/cp0"
+  echo "--- 4. evccd_t may connect to cp_hal and the logger only: a planner started as evccd_t cannot open /dev/evcc"
+  start_cp_hal; start_evccd
+  q "cd $GDIR && on -T evccd_t ./planner --host $HOSTIP --port $BRIDGE_PORT"
+  echo "--- 5. the same programs under their own types still work: F01 end to end"
+  guest_stop; host_stop
+  run_case F01 secpol-F01 0
+  echo "$CASE_RESULT; same lines as the host twin: $CASE_SAME"
+  guest_stop; host_stop
+  [ "$CASE_SAME" = yes ]
   ;;
 kill)
   header
