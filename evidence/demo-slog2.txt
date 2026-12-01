@@ -1,31 +1,31 @@
-replug-qnx commit 12a8cd1
-date: 2026-12-01T06:10:51Z
+replug-qnx commit 9af64f0
+date: 2026-12-01T11:40:57Z
 guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-guest cpu: 2 vCPUs, FreeMem:849MB/1023MB
+guest cpu: 2 vCPUs, FreeMem:859MB/1023MB
 virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
-host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 6.35 6.04 5.46
-other QEMU guests running on this machine: 8
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 1.36 1.46 1.56
+other QEMU guests running on this machine: 0
 security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
 planner bridge: replay mode, no model call; for the cases in evidence/qnx-live-plans.json (the live pass on this guest) it sends the model's own saved plan after the saved latency, for the other cases the reference plan with the latency of evidence/killcheck-live.json
 
 case F01: AC charger rejects the whole offer when ISO 15118-20 is in it
 --- slog2info on the guest (buffers cp_hal, evccd, planner; time order)
-Dec 01 06:10:52.865                cp_hal.10518549               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 06:10:52.983                 evccd.10563606                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 06:10:53.105               planner.10608663              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
-Dec 01 06:10:54.233                 evccd.10563606                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:10:54.237                cp_hal.10518549               cp_hal      0  session: row 23
-Dec 01 06:10:54.237                 evccd.10563606                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-Dec 01 06:10:54.237                 evccd.10563606                evccd      0  job 1 ready: deadline 8000 ms
-Dec 01 06:10:54.237                 evccd.10563606                evccd      0  job 1 sent to planner
-Dec 01 06:10:54.237               planner.10608663              planner      0  job 1: asking 10.0.2.2
-Dec 01 06:10:57.790                 evccd.10563606                evccd      0  decision 1: source=AI verdict=OK ai_verdict=OK
-Dec 01 06:10:57.790                 evccd.10563606                evccd      0  retry in 5000 ms
-Dec 01 06:10:57.790               planner.10608663              planner      0  plan 1 posted
-Dec 01 06:10:59.238                 evccd.10563606                evccd      0  attempt 2: protocol=iso2 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:10:59.241                cp_hal.10518549               cp_hal      0  session: ok
-Dec 01 06:10:59.241                 evccd.10563606                evccd      0  attempt 2 ok: charging at 200 A
-Dec 01 06:10:59.241                 evccd.10563606                evccd      0  RESULT source=AI ok=1 attempts=2
+Dec 01 11:40:58.397                 cp_hal.3252245               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 11:40:58.490                  evccd.3297302                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 11:40:58.580                planner.3342359              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 11:40:59.669                  evccd.3297302                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 11:40:59.671                 cp_hal.3252245               cp_hal      0  session: row 23
+Dec 01 11:40:59.671                  evccd.3297302                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+Dec 01 11:40:59.671                  evccd.3297302                evccd      0  job 1 ready: deadline 8000 ms
+Dec 01 11:40:59.671                  evccd.3297302                evccd      0  job 1 sent to planner
+Dec 01 11:40:59.671                planner.3342359              planner      0  job 1: asking 10.0.2.2
+Dec 01 11:41:03.222                  evccd.3297302                evccd      0  decision 1: source=AI verdict=OK ai_verdict=OK
+Dec 01 11:41:03.222                  evccd.3297302                evccd      0  retry in 5000 ms
+Dec 01 11:41:03.222                planner.3342359              planner      0  plan 1 posted
+Dec 01 11:41:04.672                  evccd.3297302                evccd      0  attempt 2: protocol=iso2 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 11:41:04.673                 cp_hal.3252245               cp_hal      0  session: ok
+Dec 01 11:41:04.673                  evccd.3297302                evccd      0  attempt 2 ok: charging at 200 A
+Dec 01 11:41:04.673                  evccd.3297302                evccd      0  RESULT source=AI ok=1 attempts=2
 --- charger history file on the guest
 2026-12-01 row=23 settings=iso20,1,pnc,5000,100,100 next_retry=ok
 --- planner bridge log on the host
@@ -34,6 +34,6 @@ bridge: job 1 replay recorded claude-opus-5-5 3545 ms ok
 --- compared with the host twin (evccd lines, history lines without the date, RESULT)
 SAME: 10 lines match the host twin (node host/demo/replay.ts, bridge in replay mode)
 --- times read from the slog2 timestamps (1 ms resolution)
-job ready to decision: 3553 ms
+job ready to decision: 3551 ms
 attempt 1 failed to attempt 2 start: 5001 ms
 RESULT source=AI ok=1 attempts=2

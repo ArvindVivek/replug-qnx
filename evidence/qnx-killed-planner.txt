@@ -1,41 +1,41 @@
-replug-qnx commit 12a8cd1
-date: 2026-12-01T06:11:00Z
+replug-qnx commit 9af64f0
+date: 2026-12-01T11:41:05Z
 guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
-guest cpu: 2 vCPUs, FreeMem:849MB/1023MB
+guest cpu: 2 vCPUs, FreeMem:851MB/1023MB
 virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
-host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 6.98 6.19 5.51
-other QEMU guests running on this machine: 8
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 1.38 1.46 1.56
+other QEMU guests running on this machine: 0
 security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
 planner bridge: replay mode, no model call; for the cases in evidence/qnx-live-plans.json (the live pass on this guest) it sends the model's own saved plan after the saved latency, for the other cases the reference plan with the latency of evidence/killcheck-live.json
 
 kill check: a planner blocked in DCMD_EVCC_GET_JOB is killed with SIGKILL; evccd must release it and serve a new one
 --- before: pidin of the planner (it is REPLY-blocked on evccd)
      pid name               prio STATE          Blocked                     
-11456535 planner             10r REPLY          11411478                    
+ 4190231 planner             10r REPLY          4145174                     
 --- after kill -9: pidin of the planner (no row means it is gone)
      pid name               prio STATE          Blocked                     
 --- log so far
-Dec 01 06:11:01.728                cp_hal.11366421               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 06:11:01.843                 evccd.11411478                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 06:11:01.961               planner.11456535              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
-Dec 01 06:11:03.205                 evccd.11411478                evccd      0  planner unblocked: EINTR
+Dec 01 11:41:06.521                 cp_hal.4100117               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 11:41:06.613                  evccd.4145174                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 11:41:06.704                planner.4190231              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 11:41:07.888                  evccd.4145174                evccd      0  planner unblocked: EINTR
 --- a new planner, then plug in
 --- log of the whole run
-Dec 01 06:11:01.728                cp_hal.11366421               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
-Dec 01 06:11:01.843                 evccd.11411478                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
-Dec 01 06:11:01.961               planner.11456535              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
-Dec 01 06:11:03.205                 evccd.11411478                evccd      0  planner unblocked: EINTR
-Dec 01 06:11:04.601               planner.11677719              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
-Dec 01 06:11:05.716                 evccd.11411478                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:11:05.719                cp_hal.11366421               cp_hal      0  session: row 23
-Dec 01 06:11:05.719                 evccd.11411478                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-Dec 01 06:11:05.719                 evccd.11411478                evccd      0  job 1 ready: deadline 8000 ms
-Dec 01 06:11:05.719                 evccd.11411478                evccd      0  job 1 sent to planner
-Dec 01 06:11:05.720               planner.11677719              planner      0  job 1: asking 10.0.2.2
-Dec 01 06:11:09.268                 evccd.11411478                evccd      0  decision 1: source=AI verdict=OK ai_verdict=OK
-Dec 01 06:11:09.268                 evccd.11411478                evccd      0  retry in 5000 ms
-Dec 01 06:11:09.268               planner.11677719              planner      0  plan 1 posted
-Dec 01 06:11:10.720                 evccd.11411478                evccd      0  attempt 2: protocol=iso2 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-Dec 01 06:11:10.725                cp_hal.11366421               cp_hal      0  session: ok
-Dec 01 06:11:10.725                 evccd.11411478                evccd      0  attempt 2 ok: charging at 200 A
-Dec 01 06:11:10.726                 evccd.11411478                evccd      0  RESULT source=AI ok=1 attempts=2
+Dec 01 11:41:06.521                 cp_hal.4100117               cp_hal*     0  ready at /dev/cp0, simulator 10.0.2.2:15118
+Dec 01 11:41:06.613                  evccd.4145174                evccd*     0  ready at /dev/evcc, deadline 8000 ms, max 3 attempts
+Dec 01 11:41:06.704                planner.4190231              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 11:41:07.888                  evccd.4145174                evccd      0  planner unblocked: EINTR
+Dec 01 11:41:09.180                planner.4411415              planner*     0  ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms
+Dec 01 11:41:10.276                  evccd.4145174                evccd      0  attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 11:41:10.278                 cp_hal.4100117               cp_hal      0  session: row 23
+Dec 01 11:41:10.278                  evccd.4145174                evccd      0  attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+Dec 01 11:41:10.278                  evccd.4145174                evccd      0  job 1 ready: deadline 8000 ms
+Dec 01 11:41:10.278                  evccd.4145174                evccd      0  job 1 sent to planner
+Dec 01 11:41:10.278                planner.4411415              planner      0  job 1: asking 10.0.2.2
+Dec 01 11:41:13.828                  evccd.4145174                evccd      0  decision 1: source=AI verdict=OK ai_verdict=OK
+Dec 01 11:41:13.828                  evccd.4145174                evccd      0  retry in 5000 ms
+Dec 01 11:41:13.828                planner.4411415              planner      0  plan 1 posted
+Dec 01 11:41:15.279                  evccd.4145174                evccd      0  attempt 2: protocol=iso2 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+Dec 01 11:41:15.280                 cp_hal.4100117               cp_hal      0  session: ok
+Dec 01 11:41:15.280                  evccd.4145174                evccd      0  attempt 2 ok: charging at 200 A
+Dec 01 11:41:15.280                  evccd.4145174                evccd      0  RESULT source=AI ok=1 attempts=2

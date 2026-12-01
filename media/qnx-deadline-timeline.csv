@@ -1,21 +1,21 @@
 ms_since_plug_in,process,log_line
--1302,cp_hal,"ready at /dev/cp0, simulator 10.0.2.2:15118"
--1201,evccd,"ready at /dev/evcc, deadline 8000 ms, max 3 attempts"
--1098,planner,"ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 10000 ms"
+-1272,cp_hal,"ready at /dev/cp0, simulator 10.0.2.2:15118"
+-1180,evccd,"ready at /dev/evcc, deadline 8000 ms, max 3 attempts"
+-1088,planner,"ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 10000 ms"
 0,evccd,attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-3,cp_hal,session: row 23
-3,evccd,attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-3,evccd,job 1 ready: deadline 8000 ms
-3,evccd,job 1 sent to planner
+2,cp_hal,session: row 23
+2,evccd,attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+2,evccd,job 1 ready: deadline 8000 ms
+2,evccd,job 1 sent to planner
 3,planner,job 1: asking 10.0.2.2
-3555,planner,job 1: holding the plan 10000 ms
-8004,evccd,"AI late, using table"
-8004,evccd,decision 1: source=TABLE verdict=OK ai_verdict=NOT_JUDGED
-8004,evccd,retry in 5000 ms
-8004,evccd,attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-8006,cp_hal,session: row 23
-8006,evccd,attempt 2 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
-8006,evccd,no retry: NO_RETRY_SAME_REASON
-8007,evccd,RESULT source=TABLE ok=0 attempts=2
-13556,evccd,plan 1 refused: late
-13556,planner,plan 1 late: evccd used the table
+3553,planner,job 1: holding the plan 10000 ms
+8003,evccd,"AI late, using table"
+8003,evccd,decision 1: source=TABLE verdict=OK ai_verdict=NOT_JUDGED
+8003,evccd,retry in 5000 ms
+8003,evccd,attempt 2: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
+8004,cp_hal,session: row 23
+8004,evccd,attempt 2 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
+8004,evccd,no retry: NO_RETRY_SAME_REASON
+8005,evccd,RESULT source=TABLE ok=0 attempts=2
+13554,evccd,plan 1 refused: late
+13554,planner,plan 1 late: evccd used the table
