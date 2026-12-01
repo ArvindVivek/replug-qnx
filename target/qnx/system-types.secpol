@@ -1,0 +1,14 @@
+# system-types.secpol: the two system service types replug.secpol refers to.
+#
+# A full image policy already declares them (mkqnximage starts slogger2 as
+# slogger_t and io-sock as io_sock_t, see its startup.sh). This file exists so
+# replug.secpol can be compiled on its own as a syntax and type check:
+#
+#   secpolcompile -o build/qnx/replug.secpol.bin target/qnx/system-types.secpol target/qnx/replug.secpol
+#
+# When replug.secpol is added to an image's own policy, leave this file out.
+#
+# Copyright 2026 Arvind Vivekanandan. Licensed under the Apache License 2.0.
+
+type slogger_t;
+type io_sock_t;

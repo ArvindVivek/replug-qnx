@@ -4,7 +4,8 @@
 #   make killcheck      fixture-mode kill check (tests the harness, not the AI)
 #   make killcheck-live live AI kill check (needs ANTHROPIC_API_KEY)
 #   make latency-live   Day 0 planner-call latency, 30 live calls per model (needs ANTHROPIC_API_KEY)
-#   make qnx            cross-build core tool, probe and the three QNX programs (needs the QNX SDP 8.0 environment)
+#   make qnx            cross-build core tool, probe, the three QNX programs and the two C test programs, and compile
+#                       the security policy (needs the QNX SDP 8.0 environment)
 
 CC      ?= cc
 CFLAGS  := -std=c11 -Wall -Wextra -Werror -O2
@@ -72,7 +73,7 @@ latency-live: $(BUILD)/rp_tool
 
 test: c-test ts-typecheck ts-test killcheck
 
-# ---- QNX (Windows host with the QNX SDP 8.0 environment sourced) ----------
+# ---- QNX (WSL or Linux with the QNX SDP 8.0 environment sourced) ----------
 QCC        ?= qcc
 QNX_TARGET_FLAGS := -Vgcc_ntox86_64
 QNX_BUILD  := $(BUILD)/qnx
@@ -87,6 +88,10 @@ qnx:
 	$(QCC) $(QNX_CFLAGS) -o $(QNX_BUILD)/planner target/qnx/planner.c target/evcc/evcc_net.c target/evcc/evcc_text.c $(CORE_SRC) -lsocket -lslog2
 	$(QCC) $(QNX_CFLAGS) -o $(QNX_BUILD)/cp_hal target/qnx/cp_hal.c target/evcc/evcc_net.c target/evcc/evcc_text.c $(CORE_SRC) -lsocket -lslog2
 	@echo "built rp_tool, replug_probe, evccd, planner and cp_hal in $(QNX_BUILD)"
+	$(QCC) $(QNX_TARGET_FLAGS) -std=c11 -Wall -Wextra -Werror -O2 -o $(QNX_BUILD)/test_core tests/c/test_core.c $(CORE_SRC)
+	$(QCC) $(QNX_TARGET_FLAGS) -std=c11 -Wall -Wextra -Werror -O2 -o $(QNX_BUILD)/test_evcc tests/c/test_evcc.c $(EVCC_SRC) $(CORE_SRC) -lsocket
+	secpolcompile -o $(QNX_BUILD)/replug.secpol.bin target/qnx/system-types.secpol target/qnx/replug.secpol
+	@echo "built the two C test programs for QNX and compiled the security policy"
 
 clean:
 	rm -rf build
