@@ -1,16 +1,25 @@
 # Replug build. GNU make 3.81 compatible.
 #
-#   make test           Mac gate: C unit tests, TS typecheck, TS tests, fixture kill check
+#   make test           host gate (Mac, Linux, WSL): C unit tests, TS typecheck, TS tests, fixture kill check
 #   make killcheck      fixture-mode kill check (tests the harness, not the AI)
-#   make killcheck-live live AI kill check (needs ANTHROPIC_API_KEY; run on Windows)
+#   make killcheck-live live AI kill check (needs ANTHROPIC_API_KEY)
 #   make latency-live   Day 0 planner-call latency, 30 live calls per model (needs ANTHROPIC_API_KEY)
-#   make qnx            cross-build core tool, probe and the three QNX programs (Windows only)
+#   make qnx            cross-build core tool, probe and the three QNX programs (needs the QNX SDP 8.0 environment)
 
 CC      ?= cc
 CFLAGS  := -std=c11 -Wall -Wextra -Werror -O2
 BUILD   := build
 NODE    := node --disable-warning=ExperimentalWarning
 TSC     := node_modules/.bin/tsc
+
+# Node 23.6 and newer run .ts files as they are. Node 22.6 to 23.5 need a flag,
+# and the tests start child node processes, so it goes in NODE_OPTIONS.
+# Ubuntu's own nodejs package is built without TypeScript support and cannot
+# run the host code at all: use a nodejs.org build there.
+NODE_TS_FLAG := $(shell node -e "var v=process.versions.node.split('.');if(+v[0]<23||(+v[0]==23&&+v[1]<6))console.log('--experimental-strip-types')" 2>/dev/null)
+ifneq ($(NODE_TS_FLAG),)
+export NODE_OPTIONS := $(NODE_TS_FLAG) $(NODE_OPTIONS)
+endif
 
 CORE_SRC := target/core/rp_table.c target/core/rp_check.c target/core/rp_decide.c target/core/rp_text.c
 CORE_HDR := target/core/rp_core.h
@@ -70,7 +79,7 @@ QNX_BUILD  := $(BUILD)/qnx
 QNX_CFLAGS := $(QNX_TARGET_FLAGS) -std=gnu11 -Wall -Wextra -O2 -Itarget/qnx -Itarget
 
 qnx:
-	@command -v $(QCC) >/dev/null 2>&1 || { echo "qcc not found: run qnxsdp-env first (QNX SDP 8.0, Windows host)"; exit 1; }
+	@command -v $(QCC) >/dev/null 2>&1 || { echo "qcc not found: load the QNX SDP 8.0 environment first (qnxsdp-env.sh or qnxsdp-env.bat)"; exit 1; }
 	mkdir -p $(QNX_BUILD)
 	$(QCC) $(QNX_TARGET_FLAGS) -std=c11 -Wall -Wextra -Werror -O2 -o $(QNX_BUILD)/rp_tool target/tools/rp_tool.c $(CORE_SRC)
 	$(QCC) $(QNX_TARGET_FLAGS) -std=gnu11 -Wall -Wextra -O2 -o $(QNX_BUILD)/replug_probe probes/replug_probe.c -lslog2
