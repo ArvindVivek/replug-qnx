@@ -1,5 +1,5 @@
-host gate capture, replug-qnx commit 3add3d1
-date:    2026-12-01T02:25:48Z
+host gate capture, replug-qnx commit 3a5c132
+date:    2026-12-01T03:28:24Z
 machine: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64
 node:    v24.23.0
 make:    GNU Make 4.4.1
@@ -7,10 +7,10 @@ cc:      cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
 runs:    5
 
 mode: full gate (make test: c-test, ts-typecheck, ts-test, killcheck)
-run 1: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 52 pass 52 fail 0 skipped 0; fixture kill check PASS
-run 2: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 52 pass 52 fail 0 skipped 0; fixture kill check PASS
-run 3: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 52 pass 52 fail 0 skipped 0; fixture kill check PASS
-run 4: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 52 pass 52 fail 0 skipped 0; fixture kill check PASS
-run 5: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 52 pass 52 fail 0 skipped 0; fixture kill check PASS
+run 1: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 53 pass 53 fail 0 skipped 0; fixture kill check PASS
+run 2: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 53 pass 53 fail 0 skipped 0; fixture kill check PASS
+run 3: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 53 pass 53 fail 0 skipped 0; fixture kill check PASS
+run 4: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 53 pass 53 fail 0 skipped 0; fixture kill check PASS
+run 5: exit 0; C core 183/183 checks passed; C evcc 289/289 checks passed; TS tests 53 pass 53 fail 0 skipped 0; fixture kill check PASS
 
 rp_tool rows: 74 lines, sha256 420019f0afc30a49a6d98cf90cd9238bd2b043184519fba40fd5be3505edc950
