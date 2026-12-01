@@ -1,11 +1,11 @@
 run,deadline_ms,job_ready_to_ai_late_ms,error_ms,late_post_refused,same_as_host_twin
-1,8000,8000,0,yes,yes
-2,8000,8001,1,yes,yes
-3,8000,8000,0,yes,yes
+1,8000,8001,1,yes,yes
+2,8000,8000,0,yes,yes
+3,8000,8001,1,yes,yes
 4,8000,8001,1,yes,yes
-5,8000,8001,1,yes,yes
+5,8000,8000,0,yes,yes
 6,8000,8000,0,yes,yes
-7,8000,8001,1,yes,yes
+7,8000,8000,0,yes,yes
 8,8000,8001,1,yes,yes
 9,8000,8002,2,yes,yes
 10,8000,8001,1,yes,yes

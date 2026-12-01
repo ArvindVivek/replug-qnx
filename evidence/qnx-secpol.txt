@@ -1,0 +1,84 @@
+replug-qnx commit c593e98
+date: 2026-12-01T05:57:40Z
+guest: QNX replug-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+guest cpu: 2 vCPUs, FreeMem:855MB/1023MB
+virtual machine: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3), KVM, inside Linux 6.6.87.2-microsoft-standard-WSL2
+host: WSL2 on Windows (the guest is KVM nested under Hyper-V); 24 host threads; load average 7.98 8.49 5.09
+other QEMU guests running on this machine: 9
+security policy: enforced on the guest (policy id policy id:95a7fcdb (immutable)); cp_hal, evccd and planner run as cphal_t, evccd_t and planner_t
+planner bridge: replay mode, no model call; reference plans with the latencies of evidence/killcheck-live.json
+
+--- the policy in force, and what it lets each Replug type connect to
+qnx# ls -l /proc/boot/secpol.bin
+-r-xr-xr-x  1 root root 7008 2026-12-01 05:53 /proc/boot/secpol.bin
+exit code: 0
+qnx# secpol -Q
+policy id:95a7fcdb (immutable)
+exit code: 0
+qnx# secpol -f connect -t planner_t
+-------------------------------------------------
+SECPOL_BLOB_PMR
+planner_t  crc:58514b0
+    CHANNEL_CONNECT allow root subrange 12-12 (evccd_t)
+    CHANNEL_CONNECT allow root subrange 15-15 (io_sock_t)
+    CHANNEL_CONNECT allow root inherit lock subrange 27-27 (slogger_t)
+exit code: 0
+qnx# secpol -f connect -t evccd_t
+-------------------------------------------------
+SECPOL_BLOB_PMR
+evccd_t  crc:225eb3d
+    CHANNEL_CONNECT allow root subrange 2-2 (cphal_t)
+    CHANNEL_CONNECT allow root inherit lock subrange 27-27 (slogger_t)
+planner_t  crc:58514b0
+    CHANNEL_CONNECT allow root subrange 12-12 (evccd_t)
+user_root_t  crc:93ae8d18
+    CHANNEL_CONNECT allow root subrange 12-12 (evccd_t)
+exit code: 0
+qnx# secpol -f connect -t cphal_t
+-------------------------------------------------
+SECPOL_BLOB_PMR
+cphal_t  crc:a7f2c28f
+    CHANNEL_CONNECT allow root subrange 15-15 (io_sock_t)
+    CHANNEL_CONNECT allow root inherit lock subrange 27-27 (slogger_t)
+evccd_t  crc:225eb3d
+    CHANNEL_CONNECT allow root subrange 2-2 (cphal_t)
+user_root_t  crc:93ae8d18
+    CHANNEL_CONNECT allow root subrange 2-3 (cphal_t,devb_t)
+exit code: 0
+--- the three programs running under their types
+qnx# pidin -F '%a %b %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'
+     pid tid name               prio STATE          Blocked                     
+ 8986645   1 cp_hal              40r RECEIVE        1                           
+ 9031702   1 evccd               10r RECEIVE        1                           
+ 9031702   2 evccd               40r CONDVAR        (0x1338c7b348)              
+ 9076759   1 planner             10r REPLY          9031702                     
+ 9306136   1 pidin               10r REPLY          1                           
+exit code: 0
+--- 1. planner_t may open /dev/evcc but not /dev/cp0 (the root login, user_root_t, may open both)
+qnx# on -T planner_t cat /dev/evcc
+exit code: 0
+qnx# on -T planner_t cat /dev/cp0
+cat: /dev/cp0:exit code: 1
+ Operation not permitted
+qnx# cat /dev/cp0
+exit code: 0
+--- 2. a type the root login has no right to switch to
+qnx# on -T slogger_t true
+on: Operation not permitted (true)
+exit code: 1
+--- 3. only cphal_t may attach /dev/cp0: cp_hal started as evccd_t, then as planner_t
+qnx# cd /data/replug && on -T evccd_t ./cp_hal --sim-host 10.0.2.2 --sim-port 15118
+cp_hal: resmgr_attach /dev/cp0: Permission denied
+exit code: 1
+qnx# cd /data/replug && on -T planner_t ./cp_hal --sim-host 10.0.2.2 --sim-port 15118
+cp_hal: dispatch_create: Operation not permitted
+exit code: 1
+qnx# ls /dev/cp0
+ls: /dev/cp0: No such file or directory
+exit code: 1
+--- 4. evccd_t may connect to cp_hal and the logger only: a planner started as evccd_t cannot open /dev/evcc
+qnx# cd /data/replug && on -T evccd_t ./planner --host 10.0.2.2 --port 15119
+planner: /dev/evcc: Operation not permitted (start evccd first)
+exit code: 1
+--- 5. the same programs under their own types still work: F01 end to end
+RESULT source=AI ok=1 attempts=2; same lines as the host twin: yes

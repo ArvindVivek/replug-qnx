@@ -1,9 +1,9 @@
 ms_since_plug_in,process,log_line
--1278,cp_hal,"ready at /dev/cp0, simulator 10.0.2.2:15118"
--1185,evccd,"ready at /dev/evcc, deadline 8000 ms, max 3 attempts"
+-1284,cp_hal,"ready at /dev/cp0, simulator 10.0.2.2:15118"
+-1190,evccd,"ready at /dev/evcc, deadline 8000 ms, max 3 attempts"
 -1093,planner,"ready: bridge 10.0.2.2:15119, timeout 20000 ms, delay 0 ms"
 0,evccd,attempt 1: protocol=iso20 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
-1,cp_hal,session: row 23
+2,cp_hal,session: row 23
 2,evccd,attempt 1 failed: row 23 SupportedAppProtocol failure (NoNegotiation)
 2,evccd,job 1 ready: deadline 8000 ms
 2,evccd,job 1 sent to planner
@@ -14,4 +14,4 @@ ms_since_plug_in,process,log_line
 5002,evccd,attempt 2: protocol=iso2 tls=1 auth=pnc dwell_ms=5000 timeout_pct=100 cap_pct=100
 5004,cp_hal,session: ok
 5004,evccd,attempt 2 ok: charging at 200 A
-5004,evccd,RESULT source=AI ok=1 attempts=2
+5005,evccd,RESULT source=AI ok=1 attempts=2
