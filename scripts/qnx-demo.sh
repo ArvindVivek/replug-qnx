@@ -53,6 +53,7 @@ follow() { # stop-regex
   while IFS= read -r -t 40 line <&"${FOLLOW[0]}"; do
     id=$(echo "$line" | awk '{print $4}')
     case "$want" in *" $id "*) ;; *) continue ;; esac
+    case "$line" in *-----ONLINE-----*) continue ;; esac
     case "$seen" in *"|$line|"*) continue ;; esac
     echo "$line"
     SEEN="$SEEN|$line|"
@@ -86,8 +87,9 @@ start)
   start_three F01
   note "Two resource managers; the planner is only a client"
   show "ls -l /dev/cp0 /dev/evcc"
-  show "pidin -F '%a %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'"
-  note "cp_hal and evccd run at priority 40; the planner at 10, REPLY-blocked on evccd until there is a job"
+  show "pidin -F '%a %b %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'"
+  note "evccd's session thread waits at priority 40. The planner is at 10, REPLY-blocked on evccd until there is a job"
+  note "A thread that serves messages takes the sender's priority (QNX priority inheritance): 10 here, 40 for the session and the deadline pulse"
   show "slog2info -b cp_hal -b evccd -b planner | tail -3" "slog2info -b cp_hal | tail -1; slog2info -b evccd | tail -1; slog2info -b planner | tail -1"
   pause 2
   finish
@@ -108,8 +110,11 @@ deadline)
   note "Deadline demo: the same fault, but the planner holds every plan for 10 s (deadline: 8000 ms)"
   start_three F01 --delay-ms 10000
   show "echo plug > /dev/evcc"
+  follow 'RESULT source'
+  note "The QNX timer pulse fired at the deadline, at priority 40, and the table plan ran. The planner (10) is still holding its plan"
+  show "pidin -F '%a %b %N %p %J %B' | grep -E 'pid|cp_hal|evccd|planner'"
   follow 'late: evccd used the table'
-  note "The QNX timer pulse fired at the deadline; the table plan ran; the late plan was refused with ETIME"
+  note "The late plan was refused with ETIME"
   pause 2
   finish
   ;;
