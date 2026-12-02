@@ -7,7 +7,7 @@ import tablesJson from '../generated/tables.json';
 import { numbers, scene } from '../data';
 import { ArchDiagram } from '../kit/ArchDiagram';
 import { StatCard } from '../kit/Charts';
-import { band, color, fade, font, linear, space, tw, type } from '../kit/theme';
+import { band, color, contentW, fade, font, lerp, linear, space, tw, type } from '../kit/theme';
 import { cue, sceneFrames } from '../kit/timing';
 import { QnxLogo, Rise, SceneTitle } from '../kit/UI';
 
@@ -16,9 +16,9 @@ const dur = sceneFrames(s);
 const rows = (tablesJson as unknown as { tableRows: { source: string; rows: { row: string; action: string; failure: string }[] } }).tableRows;
 
 const cLookup = cue(s, 'Charging software today');
+const c74 = cue(s, '74');
 const cCase = cue(s, 'and its authors');
 const cFuture = cue(s, 'case by case');
-const cFuture2 = cue(s, 'future work');
 const cReplug = cue(s, 'Replug attempts');
 const cRuns = cue(s, 'It runs in the vehicle');
 const cAsks = cue(s, 'and asks an AI model');
@@ -26,6 +26,7 @@ const cSuggest = cue(s, 'but treats the answer');
 const cChecks = cue(s, 'must pass fixed checks');
 const cCarried = cue(s, 'before anything is carried out');
 
+const SCROLL = 240; // frames
 const ROW_H = 56;
 const LEDGER = { x: space.margin, y: 186, w: 640, h: 650 };
 const RIGHT = { x: 760, w: 1080 };
@@ -33,9 +34,11 @@ const RIGHT = { x: 760, w: 1080 };
 const Ledger: React.FC = () => {
   const frame = useCurrentFrame();
   const travel = (rows.rows.length - Math.floor(LEDGER.h / ROW_H)) * ROW_H;
-  const y = -travel * tw(frame, 0, dur, linear);
+  // The scroll lasts 8 s: enough rows to make "74" land. Then the ledger dims to 30 %, and leaves when the diagram needs the width.
+  const y = -travel * tw(frame, 0, SCROLL, linear);
+  const dim = lerp(1, 0.3, tw(frame, SCROLL, 20)) * (1 - tw(frame, cReplug - 4, 14));
   return (
-    <>
+    <div style={{ opacity: dim }}>
       <div style={{ position: 'absolute', left: LEDGER.x, top: band.contentTop + 8, fontFamily: font.mono, fontSize: type.small, fontWeight: 700, color: color.accent2, lineHeight: '44px', whiteSpace: 'nowrap' }}>
         ChargeX Seamless Retry table
       </div>
@@ -49,7 +52,7 @@ const Ledger: React.FC = () => {
           ))}
         </div>
       </div>
-    </>
+    </div>
   );
 };
 
@@ -58,9 +61,8 @@ const Quote: React.FC = () => {
   const hi = (at: number) => tw(frame, at, 12);
   const mix = (a: number) => (a > 0.5 ? color.accent2 : color.ink);
   return (
-    <div style={{ fontSize: type.body, lineHeight: '50px', fontWeight: 500, color: color.ink, width: RIGHT.w - 40 }}>
-      <span style={{ color: mix(hi(cFuture2 - 6)), fontWeight: 600 }}>Future work</span> could improve the proposed seamless retry mechanism by providing{' '}
-      <span style={{ color: mix(hi(cFuture)), fontWeight: 600 }}>case-by-case guidance</span> for detecting and handling specific failure types.
+    <div style={{ fontSize: type.lead, lineHeight: '58px', fontStyle: 'italic', fontWeight: 500, color: color.ink, width: RIGHT.w - 40 }}>
+      &ldquo;providing <span style={{ color: mix(hi(cFuture)), fontWeight: 700 }}>case-by-case guidance</span> for &hellip; specific failure types.&rdquo;
     </div>
   );
 };
@@ -73,7 +75,7 @@ const Table: React.FC = () => {
     <div style={{ position: 'absolute', left: RIGHT.x, top: band.contentTop + 8, width: RIGHT.w, opacity: a }}>
       <SceneTitle kicker="Today" title="A lookup table" start={2} size={56} />
       <div style={{ marginTop: 22 }}>
-        <StatCard value={numbers.table.rows} label="failure types, one fixed retry for each" start={cLookup + 10} width={RIGHT.w} height={236} tone={color.accent2} />
+        <StatCard value={numbers.table.rows} label="failure types, one fixed retry for each" start={12} land={c74} countFrames={SCROLL} width={RIGHT.w} height={236} tone={color.accent2} />
       </div>
       <Rise start={cCase} style={{ marginTop: 26 }}>
         <Quote />
@@ -88,18 +90,18 @@ const Architecture: React.FC = () => {
   const a = tw(frame, cReplug, 14);
   if (a <= 0) return null;
   return (
-    <div style={{ position: 'absolute', left: RIGHT.x, top: band.contentTop + 8, width: RIGHT.w, opacity: a }}>
+    <div style={{ position: 'absolute', left: space.margin, top: band.contentTop + 8, width: contentW, opacity: a }}>
       <SceneTitle kicker="Replug" title="The model suggests. Checks decide." start={cReplug + 4} size={52} />
       <ArchDiagram
         style={{ marginTop: 40 }}
-        width={RIGHT.w}
+        width={contentW}
         height={530}
         nodes={[
-          { id: 'car', x: 0, y: 20, w: 700, h: 500, title: 'in the vehicle, on QNX 8.0', container: true, at: cRuns, adorn: <QnxLogo height={24} /> },
-          { id: 'evccd', x: 30, y: 130, w: 260, h: 130, title: 'evccd', sub: 'retry daemon', mono: true, tone: 'accent2', at: cRuns + 8 },
-          { id: 'planner', x: 410, y: 130, w: 260, h: 130, title: 'planner', sub: 'AI relay', mono: true, tone: 'accent', at: cRuns + 18 },
-          { id: 'model', x: 820, y: 130, w: 260, h: 130, title: 'model', sub: 'AI, on a host', mono: true, tone: 'accent', at: cAsks },
-          { id: 'gate', x: 150, y: 360, w: 400, h: 130, title: 'checks in C', sub: 'only safe plans pass', mono: true, tone: 'pass', barred: true, at: cChecks - 20 },
+          { id: 'car', x: 0, y: 20, w: 1180, h: 500, title: 'in the vehicle, on QNX 8.0', container: true, at: cRuns, adorn: <QnxLogo height={24} /> },
+          { id: 'evccd', x: 50, y: 130, w: 300, h: 130, title: 'evccd', sub: 'retry daemon', mono: true, tone: 'accent2', at: cRuns + 8 },
+          { id: 'planner', x: 440, y: 130, w: 300, h: 130, title: 'planner', sub: 'AI relay', mono: true, tone: 'accent', at: cRuns + 18 },
+          { id: 'model', x: 1460, y: 130, w: 300, h: 130, title: 'model', sub: 'AI, on a host', mono: true, tone: 'accent', at: cAsks },
+          { id: 'gate', x: 200, y: 360, w: 500, h: 130, title: 'checks in C', sub: 'only safe plans pass', mono: true, tone: 'pass', barred: true, at: cChecks - 20 },
         ]}
         edges={[
           { from: 'evccd', to: 'planner', at: cRuns + 30, label: 'job', tone: 'accent2', packets: { from: cRuns + 40, to: cAsks + 20, period: 40 } },

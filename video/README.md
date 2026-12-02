@@ -6,7 +6,7 @@ real inputs in this repo, and one command renders the MP4. Nothing is edited by 
 
 - `clips/*.cast`: terminal recordings made on the QNX 8.0 guest. They are replayed as text, so every
   character on screen is the recording's.
-- `../evidence/host-rows.txt`: the 74-row retry table that scrolls past in scene 2.
+- `../evidence/host-rows.txt`: the 74-row retry table that scrolls past for the first 8 s of scene 2, then dims.
 - `src/data.ts`: the timeline, the narration and every number on screen, each with the evidence file it
   comes from.
 - `../docs/voiceover-script.md`: the narration; the scene times in `src/data.ts` are copied from it, and
@@ -165,9 +165,9 @@ Scenes (times from the script):
 | # | Time | On screen |
 |---|---|---|
 | 1 The problem | 0:00 | A charging session on the axis: plug-in, "charger status: no fault", a flat "no energy delivered" stretch; then the published figures (1,754 ports, 6.0 %), attributed in plain words to the California Energy Commission |
-| 2 What Replug is | 0:20 | The 74-row table scrolling; the ChargeX "case-by-case ... future work" sentence; then the architecture: evccd, the planner, the model, and the barred "checks in C" gate |
+| 2 What Replug is | 0:20 | The 74-row table scrolling for 8 s, then dimmed; the "74" card counting with the scroll; the ChargeX phrase "providing case-by-case guidance for ... specific failure types"; then the full-width architecture: evccd, the planner, the model, and the barred "checks in C" gate |
 | 3 Live on QNX: fault F01 | 0:50 | Recordings 01 and 02; the axis cursor starts when evccd sends the job; "message-level charger simulation" and the replay caption |
-| 4 Live on QNX: the deadline | 1:32 | Recording 03 with the axis to 14 s; then ten runs as rows (+1 ms, refused) |
+| 4 Live on QNX: the deadline | 1:32 | Recording 03 with the axis to 14 s; then two full-width cards (1 ms largest timer error, 10 of 10 late plans refused) over a ten-tick strip, one tick per run |
 | 5 Live on QNX: safety | 1:52 | The gate diagram with an unsafe plan turned back; recordings 04 and 07 (`REJECT_RANGE`, `NO_RETRY_HARD_EXIT`, "Operation not permitted") |
 | 6 The real result | 2:08 | Faults repaired out of 10 for five retry modes; "5 of 10 held out", "no control case broken"; the median and the slowest answer time together |
 | 7 Measured on QNX | 2:31 | End of recording 06, three counts (18 of 18, 8 of 8, 472), "virtual machine, no vehicle"; the end card from 2:45 |

@@ -3,7 +3,7 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { captions, clips, numbers, scene } from '../data';
-import { BarChart, StatCard } from '../kit/Charts';
+import { StatCard } from '../kit/Charts';
 import { Terminal } from '../kit/Terminal';
 import { AxisEvent, TimeAxis } from '../kit/TimeAxis';
 import { color, contentW, FPS, space, tw } from '../kit/theme';
@@ -15,6 +15,7 @@ import { SlotChip, TargetChip } from './parts';
 const s = scene('deadline');
 const dur = sceneFrames(s);
 const cRuns = cue(s, 'Across ten runs');
+const cTenRuns = cue(s, 'ten runs');
 const d = numbers.deadline;
 const FIRED = d.firedMs / 1000; // 8.001 s after "job 1 ready"
 const LATE = d.lateRefusedMs / 1000; // 13.552 s
@@ -41,8 +42,8 @@ const events: AxisEvent[] = [
 export const S4Deadline: React.FC = () => {
   const frame = useCurrentFrame();
   const live = 1 - tw(frame, END - 8, 12);
-  const gap = 24;
-  const rows = Array.from({ length: d.runs }, (_, i) => ({ label: `run ${i + 1}`, value: d.errorMs, text: `+${d.errorMs} ms`, tag: 'refused', tone: color.accent2 }));
+  const gap = 40;
+  const cw = (contentW - gap) / 2;
   return (
     <AbsoluteFill>
       <div style={{ opacity: live }}>
@@ -90,17 +91,30 @@ export const S4Deadline: React.FC = () => {
         </SlotChip>
       </div>
 
-      <div style={{ position: 'absolute', left: space.margin, top: TERM_Y, width: 1100 }}>
-        <SceneTitle kicker="10 runs · planner held 10 s" title="Timer error: 1 ms in every run" start={cRuns} size={52} />
-        <div style={{ marginTop: 22 }}>
-          <BarChart rows={rows} max={10} width={1100} labelW={200} valueW={420} rowH={46} compact start={cRuns + 8} stagger={5} />
-        </div>
+      <div style={{ position: 'absolute', left: space.margin, top: TERM_Y, width: contentW }}>
+        <SceneTitle kicker="10 runs · planner held 10 s" title="Timer error: 1 ms in every run" start={END - 6} size={56} />
       </div>
-      <div style={{ position: 'absolute', left: space.margin + 1100 + 60, top: TERM_Y, display: 'flex', flexDirection: 'column', gap }}>
-        <StatCard value={d.errorMs} suffix=" ms" label="largest timer error" detail={`fired at ${d.firedMs.toLocaleString('en-US').replace(',', ' ')} ms in ${d.runs} of ${d.runs} runs`} start={cRuns + 14} width={600} height={250} tone={color.accent2} />
-        <StatCard value={d.refused} suffix={` of ${d.runs}`} label="late plans refused" detail="the table plan had already run" start={cRuns + 26} width={600} height={250} tone={color.pass} />
+      <div style={{ position: 'absolute', left: space.margin, top: 330, display: 'flex', gap }}>
+        <StatCard value={d.errorMs} suffix=" ms" label="largest timer error" detail={`fired at ${d.firedMs.toLocaleString('en-US').replace(',', ' ')} ms in ${d.runs} of ${d.runs} runs`} start={END - 6} count={false} width={cw} height={300} tone={color.accent2} />
+        <StatCard value={d.refused} suffix={` of ${d.runs}`} label="late plans refused" detail="the table plan had already run" start={END - 2} land={cTenRuns} width={cw} height={300} tone={color.pass} />
       </div>
+      <RunStrip from={END + 10} n={d.runs} />
       <TargetChip scene="deadline" from={0} to={dur} />
     </AbsoluteFill>
+  );
+};
+
+/** One tick per run, filled in turn: ten of ten, no per-run text. */
+const RunStrip: React.FC<{ from: number; n: number }> = ({ from, n }) => {
+  const frame = useCurrentFrame();
+  const g = 16;
+  const w = (contentW - g * (n - 1)) / n;
+  return (
+    <div style={{ position: 'absolute', left: space.margin, top: 700, display: 'flex', gap: g }}>
+      {Array.from({ length: n }, (_, i) => {
+        const a = tw(frame, from + i * 5, 12);
+        return <div key={i} style={{ width: w, height: 64, borderRadius: 12, background: color.accent2, opacity: 0.25 + 0.75 * a, transform: `scaleY(${0.4 + 0.6 * a})` }} />;
+      })}
+    </div>
   );
 };
