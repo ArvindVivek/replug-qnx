@@ -46,7 +46,7 @@ const baseScenes: SceneSpec[] = [
     start: 20,
     end: 50,
     narration:
-      "Charging software today answers such failures with a lookup table. The industry's version lists 74 failure types with one fixed retry each, and its authors call choosing a retry case by case future work. Replug attempts that missing step. It runs in the vehicle on QNX and asks an AI model what to try next, but treats the answer as a suggestion that must pass fixed checks before anything is carried out.",
+      "Charging software today answers such failures with a lookup table. The industry's version lists 74 failure types with one fixed retry each, and its authors leave choosing a retry case by case as future work. Replug attempts that missing step. It runs in the vehicle on QNX and asks an AI model what to try next, but treats the answer as a suggestion that must pass fixed checks before anything is carried out.",
   },
   {
     id: 'f01',
@@ -54,7 +54,7 @@ const baseScenes: SceneSpec[] = [
     start: 50,
     end: 92,
     narration:
-      "The demonstration runs on QNX 8 in a virtual machine. The retry daemon, evccd, controls the charging attempt, and the planner, which consults the model, waits on it at a lower priority. The simulated charger rejects the newest protocol, and the table would retry with the same settings and fail again. Instead, evccd starts an eight-second timer and passes the failure to the planner. After about 3.6 seconds a plan returns, passes the safety checks written in C, and the retry succeeds. In this recording the planner replays the model's answer from a live run on this system, so no model is called.",
+      "The demonstration runs on QNX 8.0 in a virtual machine. The retry daemon, evccd, controls the charging attempt, and the planner, which consults the model, waits on it at a lower priority. The simulated charger rejects the newest protocol, and the table would retry with the same settings and fail again. Instead, evccd starts an eight-second timer and passes the failure to the planner. After about 3.6 seconds a plan returns, passes the safety checks written in C, and the retry succeeds. In this recording the planner replays the model's answer from a live run on this system, so no model is called.",
   },
   {
     id: 'deadline',

@@ -28,14 +28,14 @@ voice, and checks the length: see `video/README.md`, "Record and rebuild on the 
 ### Scene 2. What Replug is (0:20 to 0:50)
 
 > Charging software today answers such failures with a lookup table. The industry's version
-> lists 74 failure types with one fixed retry each, and its authors call choosing a retry
-> case by case future work. Replug attempts that missing step. It runs in the vehicle on QNX
-> and asks an AI model what to try next, but treats the answer as a suggestion that must
+> lists 74 failure types with one fixed retry each, and its authors leave choosing a retry
+> case by case as future work. Replug attempts that missing step. It runs in the vehicle on
+> QNX and asks an AI model what to try next, but treats the answer as a suggestion that must
 > pass fixed checks before anything is carried out.
 
 ### Scene 3. Live on QNX: fault F01 (0:50 to 1:32)
 
-> The demonstration runs on QNX 8 in a virtual machine. The retry daemon, evccd, controls
+> The demonstration runs on QNX 8.0 in a virtual machine. The retry daemon, evccd, controls
 > the charging attempt, and the planner, which consults the model, waits on it at a lower
 > priority. The simulated charger rejects the newest protocol, and the table would retry
 > with the same settings and fail again. Instead, evccd starts an eight-second timer and
@@ -70,7 +70,7 @@ voice, and checks the length: see `video/README.md`, "Record and rebuild on the 
 > machine, and no vehicle was involved. Replug is open source for anyone who wishes to
 > examine it.
 
-Total: 419 words, about 145 words a minute over 2:52. If a take runs long, drop the last
+Total: 420 words, about 145 words a minute over 2:52. If a take runs long, drop the last
 sentence of scene 5 first, then the first sentence of scene 4.
 
 ## What must be on screen while a line is spoken
