@@ -12,7 +12,8 @@ import { EndCard, SlotChip, TargetChip } from './parts';
 const s = scene('measured');
 const dur = sceneFrames(s);
 const cGuest = cue(s, 'On the QNX guest');
-const c472 = cue(s, 'and 472');
+const c18 = cue(s, 'all 18');
+const c472 = cue(s, '472');
 const cVm = cue(s, 'The platform');
 const END = dur - Math.round(7 * FPS); // the end card holds for the last 7 s of the scene, inside the script's close (the scene length follows the voice)
 const q = numbers.qnx;
@@ -53,9 +54,9 @@ const Evidence: React.FC<{ w: number }> = ({ w }) => {
         />
       </div>
       <div style={{ position: 'absolute', left: space.margin, top: 490, display: 'flex', gap: 24 }}>
-        <StatCard value={q.cases} suffix={` of ${q.cases}`} label="cases run end to end" detail="same decisions as on the host" start={cGuest + 12} width={w} height={250} tone={color.accent} />
-        <StatCard value={q.probePass} suffix={` of ${q.probePass}`} label="day-1 probe checks pass" detail="QNX behavior the design needs" start={cGuest + 70} width={w} height={250} tone={color.pass} />
-        <StatCard value={q.unitCore + q.unitEvcc} label="unit checks pass on the target" detail={`${q.unitCore} + ${q.unitEvcc}, as on the host`} start={c472} width={w} height={250} tone={color.accent} />
+        <StatCard value={q.cases} suffix={` of ${q.cases}`} label="cases run end to end" detail="same decisions as on the host" start={cGuest + 4} land={c18} width={w} height={250} tone={color.accent} />
+        <StatCard value={q.probePass} suffix={` of ${q.probePass}`} label="day-1 probe checks pass" detail="QNX behavior the design needs" start={cGuest + 40} count={false} width={w} height={250} tone={color.pass} />
+        <StatCard value={q.unitCore + q.unitEvcc} label="unit checks pass on the target" detail={`${q.unitCore} + ${q.unitEvcc}, as on the host`} start={c472 - 40} land={c472} width={w} height={250} tone={color.accent} />
       </div>
       <TargetChip scene="measured" from={0} to={END} />
       <SlotChip scene="measured" slot="targetR" label={captions.vm} from={cVm} to={END} tone={color.accent2} />

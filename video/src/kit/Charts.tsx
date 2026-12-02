@@ -2,13 +2,13 @@
 // Every component animates from a `start` frame and takes its values from the entry's data file.
 import React from 'react';
 import { useCurrentFrame } from 'remotion';
-import { color, font, lerp, space, tw, type } from './theme';
+import { color, font, lerp, linear, space, tw, type } from './theme';
 
 export const fmt = (v: number, decimals = 0) => v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
-export const Counter: React.FC<{ value: number; decimals?: number; start: number; dur?: number; prefix?: string; suffix?: string; style?: React.CSSProperties }> = ({ value, decimals = 0, start, dur = 28, prefix = '', suffix = '', style }) => {
+export const Counter: React.FC<{ value: number; decimals?: number; start: number; dur?: number; prefix?: string; suffix?: string; steady?: boolean; style?: React.CSSProperties }> = ({ value, decimals = 0, start, dur = 28, prefix = '', suffix = '', steady, style }) => {
   const frame = useCurrentFrame();
-  const p = tw(frame, start, dur);
+  const p = tw(frame, start, dur, steady ? linear : undefined);
   return (
     <span style={{ fontVariantNumeric: 'tabular-nums', ...style }}>
       {prefix}
@@ -33,13 +33,21 @@ export const StatCard: React.FC<{
   width: number;
   height?: number;
   tone?: string;
-}> = ({ value, decimals = 0, suffix = '', label, detail, start, width, height, tone = color.accent }) => {
+  /** Frame at which the number has reached its true value (the spoken word); it counts up from 0 before that. */
+  land?: number;
+  /** false: the number is not spoken, so it is shown at its true value from the first frame of the card. */
+  count?: boolean;
+  /** Longest count-up in frames (default 28); a longer one counts at a steady pace. */
+  countFrames?: number;
+}> = ({ value, decimals = 0, suffix = '', label, detail, start, width, height, tone = color.accent, land, count = true, countFrames = 28 }) => {
   const frame = useCurrentFrame();
   const a = tw(frame, start, 16);
+  const cDur = land === undefined ? 28 : Math.max(8, Math.min(countFrames, land - (start + 4)));
+  const cStart = land === undefined ? start + 4 : land - cDur;
   return (
     <div style={{ width, height, boxSizing: 'border-box', padding: '26px 30px', background: color.panel, border: `2px solid ${color.line}`, borderRadius: space.radius, opacity: a, transform: `translateY(${(1 - a) * 18}px)`, fontFamily: font.sans }}>
       <div style={{ fontFamily: font.title, fontSize: 92, fontWeight: 700, color: tone, lineHeight: '96px', letterSpacing: 0 }}>
-        <Counter value={value} decimals={decimals} suffix={suffix} start={start + 4} />
+        <Counter value={value} decimals={decimals} suffix={suffix} start={count ? cStart : -1000} dur={count ? cDur : 1} steady={countFrames > 28} />
       </div>
       <div style={{ fontSize: type.body, fontWeight: 600, color: color.ink, marginTop: 12, lineHeight: '42px' }}>{label}</div>
       {detail ? <div style={{ fontSize: type.small, color: color.muted, marginTop: 6, lineHeight: '38px' }}>{detail}</div> : null}
@@ -49,7 +57,7 @@ export const StatCard: React.FC<{
 
 export type BarRow = { label: string; sub?: string; value: number; decimals?: number; suffix?: string; tone?: string; tag?: string; /** Shown instead of the counting value, e.g. "2 of 10". */ text?: string };
 
-export const BarChart: React.FC<{ rows: BarRow[]; max: number; width: number; labelW: number; start: number; stagger?: number; rowH?: number; starts?: number[]; valueW?: number; compact?: boolean }> = ({ rows, max, width, labelW, start, stagger = 14, rowH = 112, starts, valueW = 340, compact }) => {
+export const BarChart: React.FC<{ rows: BarRow[]; max: number; width: number; labelW: number; start: number; stagger?: number; rowH?: number; starts?: number[]; valueW?: number; compact?: boolean; /** Per row: the frame at which the value is spoken; the bar and the counter reach it exactly then. */ lands?: number[] }> = ({ rows, max, width, labelW, start, stagger = 14, rowH = 112, starts, valueW = 340, compact, lands }) => {
   const frame = useCurrentFrame();
   const barMax = width - labelW - valueW;
   return (
@@ -57,7 +65,8 @@ export const BarChart: React.FC<{ rows: BarRow[]; max: number; width: number; la
       {rows.map((r, i) => {
         const s = starts ? starts[i] : start + i * stagger;
         const a = tw(frame, s, 14);
-        const g = tw(frame, s + 4, 30);
+        const L = lands ? lands[i] : undefined;
+        const g = L === undefined ? tw(frame, s + 4, 30) : tw(frame, L - 30, 30);
         const tone = r.tone ?? color.accent;
         return (
           <div key={i} style={{ display: 'flex', alignItems: 'center', height: rowH, opacity: a }}>
@@ -69,8 +78,8 @@ export const BarChart: React.FC<{ rows: BarRow[]; max: number; width: number; la
               <div style={{ width: (r.value / max) * barMax * g, height: '100%', background: tone, borderRadius: 8 }} />
             </div>
             <div style={{ width: valueW, boxSizing: 'border-box', paddingLeft: 26, display: 'flex', alignItems: 'baseline', gap: 16 }}>
-              <span style={{ fontFamily: font.title, fontSize: compact ? type.small : 54, fontWeight: 700, color: tone, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                {r.text ? r.text : <Counter value={r.value} decimals={r.decimals ?? 0} suffix={r.suffix ?? ''} start={s + 4} dur={30} />}
+              <span style={{ fontFamily: font.title, fontSize: compact ? type.small : 54, fontWeight: 700, color: tone, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', opacity: L === undefined ? 1 : tw(frame, L - 26, 6) }}>
+                {r.text ? r.text : <Counter value={r.value} decimals={r.decimals ?? 0} suffix={r.suffix ?? ''} start={L === undefined ? s + 4 : L - 24} dur={L === undefined ? 30 : 24} />}
               </span>
               {r.tag ? <span style={{ fontFamily: font.mono, fontSize: type.small, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{r.tag}</span> : null}
             </div>
