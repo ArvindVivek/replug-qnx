@@ -108,7 +108,7 @@ mkqnximage --noprompt --type=qemu --arch=x86_64 --cpu=2 --ram=1G \
   --secure-procfs=no --graphics=no --hostname=replug-qnx --ssh-ident=$HOME/.ssh/id_ed25519.pub \
   --secpol=secure --policy=<repo>/build/qnx/replug-full.secpol
 qemu-system-x86_64 -smp 2 -enable-kvm -cpu host -m 1G \
-  -drive file=output/disk-qemu.vmdk,if=ide,id=drv0 \
+  -drive file=output/disk-qemu,format=raw,if=ide,id=drv0 \
   -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2305-:22 -device virtio-net-pci,netdev=net0 \
   -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
   -kernel output/ifs.bin -display none -serial file:output/console.log -daemonize
@@ -364,3 +364,8 @@ convert it with `agg` (asciinema's GIF tool; not installed here).
 `docs/voiceover-script.md` is the narration. Record and edit the video,
 upload it, make the repo public, put both links in the form, and submit on
 Devpost before 2026-12-15, 2:00 pm ET.
+
+Boot the raw disk file, not `disk-qemu.vmdk`. QEMU's vmdk driver appends a `parentCID=` line to the 512-byte
+descriptor at every start; after about 19 starts the extent line is cut off and the guest boots with no disk
+("cannot mount /boot, /system, /data"). The disk data is untouched. Found and verified on 2026-12-01 (budgetd,
+`evidence/defects/io_sock_core_on_shutdown.txt`).
