@@ -1,0 +1,8 @@
+node_modules/
+# Only the draft render is kept in out/ (the review frames are not).
+out/*
+!out/replug-demo-draft.mp4
+public/
+src/generated/
+# The narration is recorded on the Mac and dropped in; commit it only on purpose.
+voiceover.mp3
