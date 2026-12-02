@@ -199,6 +199,17 @@ What these runs are not:
 Terminal recordings of all of this on the guest are in
 [video/clips/](video/clips/); chart data is in [media/](media/README.md).
 
+### Screenshots
+
+Stills from the demo video (`video/`, see [video/README.md](video/README.md) for how it is built). The
+terminal text is the real recording from the QNX 8.0 guest; the numbers are from `evidence/`.
+
+| | |
+|---|---|
+| ![Architecture: evccd, the planner, the model and the checks in C](media/screenshots/01-architecture.png) | ![Fault F01 on QNX: the log and the 8 s axis](media/screenshots/02-fault-f01-axis.png) |
+| ![The deadline: the timer fires at 8 s and the late plan is refused](media/screenshots/03-deadline-late-plan.png) | ![The security policy refuses the planner the charge-port device](media/screenshots/04-security-policy.png) |
+| ![Faults repaired out of 10](media/screenshots/05-result.png) | ![Thumbnail](media/thumbnail.png) |
+
 ## Run it on QNX
 
 QNX SDP 8.0 is installed in WSL on the Windows PC, and the guest runs there
@@ -242,8 +253,8 @@ Windows PC, in WSL). Without it, it stops with
 | `scripts/` | Host gate, and the QNX guest tools: `qnx-run.sh`, `qnx-evidence.sh`, `qnx-demo.sh`, `qnx-clips.sh`, `media-data.mjs` |
 | `docs/` | Research, design, build plan, runbook, video shots, voiceover script, submission form |
 | `evidence/` | Output captured from the live model runs, the host gates and the QNX guest |
-| `video/clips/` | Terminal recordings (asciinema) and transcripts of Replug on the QNX guest |
-| `media/` | Chart data derived from `evidence/`, and the architecture diagram source |
+| `video/` | The demo video as a Remotion project (`npm run render`), its draft render in `video/out/`, and `video/clips/`: terminal recordings (asciinema) and transcripts of Replug on the QNX guest |
+| `media/` | Chart data derived from `evidence/`, the architecture diagram source, `thumbnail.png`, and `screenshots/` for the Devpost gallery |
 
 ## Status
 

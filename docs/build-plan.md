@@ -186,7 +186,7 @@ room to spare.
 | 39 | [WIN] | Deadline demo: `planner --delay-ms 10000` (longer than any allowed deadline) | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | done 2026-11-30; rerun on the quiet machine 2026-12-01: error 1 ms in all 10 runs, one guest, idle PC (`evidence/deadline-slog2.txt`) |
 | 40 | [WIN] | Capture evidence: probe output, slog2 logs, kill check JSON, screenshots, video takes | Every file in `evidence/README.md` exists | done 2026-11-30: every file exists; recordings in `video/clips/` instead of screenshots (the guest has no display) |
 | 41 | [WIN] | Record the video takes per `docs/video-script.md` | Every `[LIVE]` shot captured from the VM | changed: terminal recordings captured 2026-11-30 (`video/clips/`); the video itself is Arvind's |
-| 44 | [MAC] | Edit the video | Final cut under 3:00 | open (Arvind) |
+| 44 | [MAC] | Edit the video | Final cut under 3:00 | video project built 2026-12-01: `video/` (Remotion), silent draft with captions `video/out/replug-demo-draft.mp4` (2:52), thumbnail and screenshots in `media/`. Open (Arvind): record the voice to `docs/voiceover-script.md`, save it as `video/voiceover.mp3`, run `npm run render` |
 | 42 | [MAC] | Fill the submission form from `evidence/` and submit | Devpost shows the entry as submitted before 2026-12-15 2:00 pm ET | form filled 2026-11-30 (`docs/submission-form.md`); submitting is open (Arvind) |
 
 Task 35 is folded into task 34 (one command). Tasks 42 and 44 need only a
