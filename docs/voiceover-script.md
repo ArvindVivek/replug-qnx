@@ -9,17 +9,66 @@ table says where. The QNX timing numbers are from the quiet-machine run of 2026-
 idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2, nested under
 Hyper-V); the two marked `(recheck)` were checked against it.
 
-## Narration
+## Recording note
 
-| Scene | Time | Narration | Words |
-| --- | --- | --- | --- |
-| 1. The problem | 0:00-0:20 | "A driver connects the cable at a working fast charger on a late weekday evening, and the session ends without any energy delivered, although the charger reports no fault. The California Energy Commission tested 1,754 fast-charging ports, and six percent of the attempts at working chargers ended in this way." | 50 |
-| 2. What Replug is | 0:20-0:50 | "Charging software today answers such failures with a lookup table. The industry's version lists 74 failure types with one fixed retry each, and its authors call choosing a retry case by case future work. Replug attempts that missing step. It runs in the vehicle on QNX and asks an AI model what to try next, but treats the answer as a suggestion that must pass fixed checks before anything is carried out." | 72 |
-| 3. Live on QNX: fault F01 | 0:50-1:32 | "The demonstration runs on QNX 8 in a virtual machine. The retry daemon, evccd, controls the charging attempt, and the planner, which consults the model, waits on it at a lower priority. The simulated charger rejects the newest protocol, and the table would retry with the same settings and fail again. Instead, evccd starts an eight-second timer and passes the failure to the planner. After about 3.6 seconds a plan returns, passes the safety checks written in C, and the retry succeeds. In this recording the planner replays the model's answer from a live run on this system, so no model is called." | 103 |
-| 4. Live on QNX: the deadline | 1:32-1:52 | "The deadline is tested next. With the planner delayed by ten seconds, a QNX timer fires at eight seconds and evccd falls back to the table. When the late plan arrives, it is refused. Across ten runs, the timer was never more than about a millisecond from its target." | 49 |
-| 5. Live on QNX: safety | 1:52-2:08 | "The C checks also discard any unsafe plan, and a fault such as a welded contactor is never sent to the AI at all. In addition, a QNX security policy prevents the planner from opening the charge-port device." | 38 |
-| 6. The real result | 2:08-2:31 | "Whether the model adds value was evaluated on ten faults, half of which the prompt had never been tuned on. The best fixed table repaired two of them. The table combined with Claude repaired all ten, and no control case was broken. This was a single run and should not be read as an average." | 55 |
-| 7. Measured on QNX | 2:31-2:52 | "On the QNX guest, all 18 test cases run end to end and reach the same decisions as on the development machine, and 472 unit checks pass on the target. The platform is a virtual machine, and no vehicle was involved. Replug is open source for anyone who wishes to examine it." | 52 |
+Record the whole script as one file, `video/voiceover.mp3`, and pause about 2 seconds between paragraphs. Each
+paragraph under "The script" is one scene of the video, so one paragraph is read straight through without a
+long pause inside it. The build finds the gaps, cuts the paragraphs, times the scenes and the subtitles to the
+voice, and checks the length: see `video/README.md`, "Record and rebuild on the Mac".
+
+## The script
+
+### Scene 1. The problem (0:00 to 0:20)
+
+> A driver connects the cable at a working fast charger on a late weekday evening, and the
+> session ends without any energy delivered, although the charger reports no fault. The
+> California Energy Commission tested 1,754 fast-charging ports, and six percent of the
+> attempts at working chargers ended in this way.
+
+### Scene 2. What Replug is (0:20 to 0:50)
+
+> Charging software today answers such failures with a lookup table. The industry's version
+> lists 74 failure types with one fixed retry each, and its authors call choosing a retry
+> case by case future work. Replug attempts that missing step. It runs in the vehicle on QNX
+> and asks an AI model what to try next, but treats the answer as a suggestion that must
+> pass fixed checks before anything is carried out.
+
+### Scene 3. Live on QNX: fault F01 (0:50 to 1:32)
+
+> The demonstration runs on QNX 8 in a virtual machine. The retry daemon, evccd, controls
+> the charging attempt, and the planner, which consults the model, waits on it at a lower
+> priority. The simulated charger rejects the newest protocol, and the table would retry
+> with the same settings and fail again. Instead, evccd starts an eight-second timer and
+> passes the failure to the planner. After about 3.6 seconds a plan returns, passes the
+> safety checks written in C, and the retry succeeds. In this recording the planner replays
+> the model's answer from a live run on this system, so no model is called.
+
+### Scene 4. Live on QNX: the deadline (1:32 to 1:52)
+
+> The deadline is tested next. With the planner delayed by ten seconds, a QNX timer fires at
+> eight seconds and evccd falls back to the table. When the late plan arrives, it is
+> refused. Across ten runs, the timer was never more than about a millisecond from its
+> target.
+
+### Scene 5. Live on QNX: safety (1:52 to 2:08)
+
+> The C checks also discard any unsafe plan, and a fault such as a welded contactor is never
+> sent to the AI at all. In addition, a QNX security policy prevents the planner from
+> opening the charge-port device.
+
+### Scene 6. The real result (2:08 to 2:31)
+
+> Whether the model adds value was evaluated on ten faults, half of which the prompt had
+> never been tuned on. The best fixed table repaired two of them. The table combined with
+> Claude repaired all ten, and no control case was broken. This was a single run and should
+> not be read as an average.
+
+### Scene 7. Measured on QNX (2:31 to 2:52)
+
+> On the QNX guest, all 18 test cases run end to end and reach the same decisions as on the
+> development machine, and 472 unit checks pass on the target. The platform is a virtual
+> machine, and no vehicle was involved. Replug is open source for anyone who wishes to
+> examine it.
 
 Total: 419 words, about 145 words a minute over 2:52. If a take runs long, drop the last
 sentence of scene 5 first, then the first sentence of scene 4.
