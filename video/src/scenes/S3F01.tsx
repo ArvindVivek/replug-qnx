@@ -46,7 +46,7 @@ export const S3F01: React.FC = () => {
             prompt="qnx# "
             camera={[{ at: 0, top: 'follow', fontSize: TERM_FONT }]}
             timeMap={[
-              [0, 0],
+              [0, 2.3], // the recording's first 2.3 s (a comment, a prompt) are skipped, so the panel is filled from the first frame
               [cPids, 9.6],
               [cMsg - 4, 13.96],
               [t1End, 13.96],
