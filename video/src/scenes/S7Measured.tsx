@@ -14,7 +14,7 @@ const dur = sceneFrames(s);
 const cGuest = cue(s, 'On the QNX guest');
 const c472 = cue(s, 'and 472');
 const cVm = cue(s, 'The platform');
-const END = Math.round(14 * FPS); // 165 s into the video: the end card, inside the script's close
+const END = dur - Math.round(7 * FPS); // the end card holds for the last 7 s of the scene, inside the script's close (the scene length follows the voice)
 const q = numbers.qnx;
 
 export const S7Measured: React.FC = () => {

@@ -69,7 +69,7 @@ export const Video: React.FC<VideoProps> = ({ captions, audit }) => {
         {showCaptions ? <Captions scenes={scenes} /> : null}
         {audit ? <LayoutAudit rootId="replug-root" /> : null}
       </div>
-      {hasVoiceover ? <Audio src={staticFile('voiceover.mp3')} /> : null}
+      {hasVoiceover ? <Audio src={staticFile('voiceover.wav')} /> : null}
     </Backdrop>
   );
 };
