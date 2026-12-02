@@ -43,11 +43,10 @@ export const S1Problem: React.FC = () => {
         <StatCard
           value={numbers.cec.ports}
           label="fast-charging ports tested"
-          detail="California, January 2024 to February 2026"
-          source={numbers.cec.source}
+          detail="California Energy Commission, 2024 to 2026"
           start={cCec}
           width={w}
-          height={292}
+          height={250}
         />
         <StatCard
           value={numbers.cec.failedPct}
@@ -55,10 +54,9 @@ export const S1Problem: React.FC = () => {
           suffix=" %"
           label="of attempts at working chargers failed"
           detail={`${numbers.cec.okPct.toFixed(1)} % succeeded · DC fast ports`}
-          source={numbers.cec.file}
           start={cSix}
           width={w}
-          height={292}
+          height={250}
           tone={color.fail}
         />
       </div>

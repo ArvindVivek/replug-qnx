@@ -21,9 +21,9 @@ export const product = {
 
 /** Required on-screen text, word for word from docs/voiceover-script.md "What must be on screen". */
 export const captions = {
-  target: 'QNX 8.0 x86_64 guest · QEMU 10.2.1/KVM under WSL2 · not device hardware',
+  target: 'QNX 8.0 in a QEMU/KVM virtual machine, not device hardware',
   simulation: 'message-level charger simulation',
-  replay: "the model's plan replayed from our live run on this guest, 2026-11-30 (no model call in this recording)",
+  replay: "plan replayed from a live run, 2026-11-30 · no model call here",
   result: 'live model run, 2026-11-29, one run',
   vm: 'virtual machine, no vehicle',
 };
@@ -109,7 +109,7 @@ export const numbers = {
     rows: 74,
     source: 'evidence/host-rows.txt',
     quote: 'Future work could improve the proposed seamless retry mechanism by providing case-by-case guidance for detecting and handling specific failure types.',
-    quoteSource: 'ChargeX Seamless Retry, as quoted in docs/research.md',
+    quoteSource: 'ChargeX Seamless Retry, industry report',
   },
   deadlineMs: { value: 8000, source: 'evidence/demo-slog2.txt, evidence/latency-live.json' },
   // Seconds after "job 1 ready" (t = 0), from the slog2 timestamps (1 ms resolution).

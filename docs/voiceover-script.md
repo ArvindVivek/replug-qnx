@@ -27,12 +27,11 @@ sentence of scene 5 first, then the first sentence of scene 4.
 ## What must be on screen while a line is spoken
 
 - Scene 3: the caption "message-level charger simulation" and the caption
-  "the model's plan replayed from our live run on this guest, 2026-11-30
-  (no model call in this recording)".
-- Scenes 3 to 5 and 7: the caption "QNX 8.0 guest, QEMU/KVM under WSL2 on
-  Windows 11. Not car hardware."
-- Scene 6: "live model run, 2026-11-29, one run" and the file name
-  `evidence/killcheck-live.json`.
+  "plan replayed from a live run, 2026-11-30 · no model call here".
+- Scenes 3 to 5 and 7: the caption "QNX 8.0 in a QEMU/KVM virtual machine,
+  not device hardware".
+- Scene 6: "live model run, 2026-11-29, one run". No file names or paths
+  appear on screen anywhere in the video (owner rule, 2026-12-01).
 
 ## Where each spoken number or claim comes from
 

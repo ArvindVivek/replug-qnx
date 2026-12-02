@@ -97,8 +97,8 @@ export const S4Deadline: React.FC = () => {
         </div>
       </div>
       <div style={{ position: 'absolute', left: space.margin + 1100 + 60, top: TERM_Y, display: 'flex', flexDirection: 'column', gap }}>
-        <StatCard value={d.errorMs} suffix=" ms" label="largest timer error" detail={`fired at ${d.firedMs.toLocaleString('en-US').replace(',', ' ')} ms in ${d.runs} of ${d.runs} runs`} source="evidence/deadline-slog2.txt" start={cRuns + 14} width={600} height={292} tone={color.accent2} />
-        <StatCard value={d.refused} suffix={` of ${d.runs}`} label="late plans refused" detail="the table plan had already run" source="media/qnx-deadline-runs.csv" start={cRuns + 26} width={600} height={292} tone={color.pass} />
+        <StatCard value={d.errorMs} suffix=" ms" label="largest timer error" detail={`fired at ${d.firedMs.toLocaleString('en-US').replace(',', ' ')} ms in ${d.runs} of ${d.runs} runs`} start={cRuns + 14} width={600} height={250} tone={color.accent2} />
+        <StatCard value={d.refused} suffix={` of ${d.runs}`} label="late plans refused" detail="the table plan had already run" start={cRuns + 26} width={600} height={250} tone={color.pass} />
       </div>
       <TargetChip scene="deadline" from={0} to={dur} />
     </AbsoluteFill>

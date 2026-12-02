@@ -53,9 +53,9 @@ const Evidence: React.FC<{ w: number }> = ({ w }) => {
         />
       </div>
       <div style={{ position: 'absolute', left: space.margin, top: 490, display: 'flex', gap: 24 }}>
-        <StatCard value={q.cases} suffix={` of ${q.cases}`} label="cases run end to end" detail="same decisions as on the host" source={q.casesSource} start={cGuest + 12} width={w} height={292} tone={color.accent} />
-        <StatCard value={q.probePass} suffix={` of ${q.probePass}`} label="day-1 probe checks pass" detail="QNX behavior the design needs" source={q.probeSource} start={cGuest + 70} width={w} height={292} tone={color.pass} />
-        <StatCard value={q.unitCore + q.unitEvcc} label="unit checks pass on the target" detail={`${q.unitCore} + ${q.unitEvcc}, as on the host`} source={q.unitSource} start={c472} width={w} height={292} tone={color.accent} />
+        <StatCard value={q.cases} suffix={` of ${q.cases}`} label="cases run end to end" detail="same decisions as on the host" start={cGuest + 12} width={w} height={250} tone={color.accent} />
+        <StatCard value={q.probePass} suffix={` of ${q.probePass}`} label="day-1 probe checks pass" detail="QNX behavior the design needs" start={cGuest + 70} width={w} height={250} tone={color.pass} />
+        <StatCard value={q.unitCore + q.unitEvcc} label="unit checks pass on the target" detail={`${q.unitCore} + ${q.unitEvcc}, as on the host`} start={c472} width={w} height={250} tone={color.accent} />
       </div>
       <TargetChip scene="measured" from={0} to={END} />
       <SlotChip scene="measured" slot="targetR" label={captions.vm} from={cVm} to={END} tone={color.accent2} />

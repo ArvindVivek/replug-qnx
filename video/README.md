@@ -62,7 +62,7 @@ Scenes (times from the script):
 
 | # | Time | On screen |
 |---|---|---|
-| 1 The problem | 0:00 | A charging session on the axis: plug-in, "charger status: no fault", a flat "no energy delivered" stretch; then the CEC figures (1,754 ports, 6.0 %) with their source |
+| 1 The problem | 0:00 | A charging session on the axis: plug-in, "charger status: no fault", a flat "no energy delivered" stretch; then the published figures (1,754 ports, 6.0 %), attributed in plain words to the California Energy Commission |
 | 2 What Replug is | 0:20 | The 74-row table scrolling; the ChargeX "case-by-case ... future work" sentence; then the architecture: evccd, the planner, the model, and the barred "checks in C" gate |
 | 3 Live on QNX: fault F01 | 0:50 | Recordings 01 and 02; the axis cursor starts when evccd sends the job; "message-level charger simulation" and the replay caption |
 | 4 Live on QNX: the deadline | 1:32 | Recording 03 with the axis to 14 s; then ten runs as rows (+1 ms, refused) |

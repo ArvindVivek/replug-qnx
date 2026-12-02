@@ -39,12 +39,11 @@ export const S6Result: React.FC = () => {
         </div>
         <Rise start={cTen} style={{ marginTop: 22, fontFamily: font.mono, fontSize: type.small, lineHeight: '38px', color: color.muted }}>
           <div>live model run, 2026-11-29, one run</div>
-          <div>evidence/killcheck-live.json</div>
         </Rise>
       </div>
       <div style={{ position: 'absolute', left: space.margin + 1080 + 80, top, display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <StatCard value={lat.p50Ms} suffix=" ms" label="median answer time" detail={`${lat.samples} live calls · ${lat.model}`} source="evidence/latency-live.json" start={cControl} width={600} height={292} tone={color.accent} />
-        <StatCard value={lat.maxMs} suffix=" ms" label="slowest answer" detail={`${lat.over} of ${lat.samples} over the 8,000 ms deadline`} source="evidence/latency-live.json" start={cControl + 14} width={600} height={292} tone={color.accent2} />
+        <StatCard value={lat.p50Ms} suffix=" ms" label="median answer time" detail={`${lat.samples} live calls · ${lat.model}`} start={cControl} width={600} height={250} tone={color.accent} />
+        <StatCard value={lat.maxMs} suffix=" ms" label="slowest answer" detail={`${lat.over} of ${lat.samples} over the 8,000 ms deadline`} start={cControl + 14} width={600} height={250} tone={color.accent2} />
       </div>
     </AbsoluteFill>
   );

@@ -24,7 +24,7 @@ export const SlotChip: React.FC<{ scene: string; slot: SlotName; label: string; 
 /** "QNX 8.0 x86_64 guest · QEMU 10.2.1/KVM under WSL2 · not device hardware", lower left, for every scene with a clip. */
 export const TargetChip: React.FC<{ scene: string; from: number; to: number }> = ({ scene, from, to }) => <SlotChip scene={scene} slot="target" label={captions.target} from={from} to={to} mono />;
 
-/** The end card, the same layout in all five videos: name, repo, licence, category, QNX logo, "every number is in evidence/". */
+/** The end card, the same layout in all five videos: name, repo, licence, category, QNX logo, "every number comes from a real run". */
 export const EndCard: React.FC<{ start: number }> = ({ start }) => {
   const frame = useCurrentFrame();
   const a = tw(frame, start, 14);
@@ -54,13 +54,8 @@ export const EndCard: React.FC<{ start: number }> = ({ start }) => {
           <span style={{ color: color.ink }}>8.0</span>
         </Rise>
         <Rise start={start + 42} style={{ marginTop: 14, fontFamily: font.mono, fontSize: type.lead - 8, fontWeight: 700, color: color.accent2, lineHeight: '56px' }}>
-          every number is in evidence/
+          every number comes from a real run
         </Rise>
-      </div>
-      <div style={{ position: 'absolute', left: space.margin, top: 844, opacity: tw(frame, start + 46, 14) }}>
-        <Chip start={start + 46} tone={color.muted} mono style={{ color: color.muted }}>
-          {captions.target}
-        </Chip>
       </div>
     </AbsoluteFill>
   );

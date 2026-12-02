@@ -73,7 +73,7 @@ const Table: React.FC = () => {
     <div style={{ position: 'absolute', left: RIGHT.x, top: band.contentTop + 8, width: RIGHT.w, opacity: a }}>
       <SceneTitle kicker="Today" title="A lookup table" start={2} size={56} />
       <div style={{ marginTop: 22 }}>
-        <StatCard value={numbers.table.rows} label="failure types, one fixed retry for each" source={numbers.table.source} start={cLookup + 10} width={RIGHT.w} height={236} tone={color.accent2} />
+        <StatCard value={numbers.table.rows} label="failure types, one fixed retry for each" start={cLookup + 10} width={RIGHT.w} height={236} tone={color.accent2} />
       </div>
       <Rise start={cCase} style={{ marginTop: 26 }}>
         <Quote />
