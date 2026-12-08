@@ -13,7 +13,7 @@ plan it gets.
 
 Entry for the QNX Global Hackathon 2026, Automotive & Mobility category.
 
-## The problem, and what we claim
+## The problem, and what I claim
 
 - J.D. Power's 2025 EVX study found that **14% of public charging visits
   failed**, and that 60% of those failures were chargers that were out of service.
@@ -28,7 +28,7 @@ Entry for the QNX Global Hackathon 2026, Automotive & Mobility category.
   The ChargeX consortium wrote down which failures are retryable (its
   Appendix C table). ChargeX wrapped up in September 2025 and handed the work
   to IEC 61851-23 and SAE J1772.
-- We do **not** claim to fix broken chargers, payment problems, or anything
+- I do **not** claim to fix broken chargers, payment problems, or anything
   safety-related. A welded contactor or an isolation fault is never retried.
 
 Sources and every number: [docs/research.md](docs/research.md).
@@ -235,7 +235,7 @@ under their policy types, and runs the charger simulator and the planner
 bridge on the host.
 
 QNX SDP 8.0 is installed in WSL on the Windows PC, and the guest runs there
-too. Timing numbers are stated against our own bound (for example "the
+too. Timing numbers are stated against my own bound (for example "the
 deadline fired within 2 ms of 8000 ms"), not as absolute claims. Steps, in
 order: [docs/windows-runbook.md](docs/windows-runbook.md). In short, with
 the guest up:

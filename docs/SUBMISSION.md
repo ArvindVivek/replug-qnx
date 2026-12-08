@@ -17,7 +17,7 @@ Replug: smarter EV charging retries on QNX
 
 **Elevator pitch** (200 characters max)
 
-Car software on QNX 8.0 that retries a failed EV fast-charging start with settings an AI picks, while a QNX timer and fixed C safety checks keep the final say.
+Car software on QNX 8.0 that retries a failed EV fast-charging start with settings an AI picks, while a QNX timer pulse and fixed C checks keep the final say and a security policy fences the AI in.
 
 **Thumbnail** (3:2, 5 MB max)
 
@@ -32,13 +32,13 @@ Car software on QNX 8.0 that retries a failed EV fast-charging start with settin
 
 The California Energy Commission tested 1,754 DC fast-charging ports and found that 6.0% of charging attempts failed even at chargers that were working (report CEC-600-2026-034), and the report says those failures are most often down to communication between the car and the charger, or payment. Today the fix is that the driver unplugs and tries again, which felt like a strange answer for a car that already has a computer watching every step of the session.
 
-The US ChargeX consortium wrote down a recipe for retrying automatically, in the form of a table of 74 failure types with one fixed action each, and its authors list a "case-by-case" approach as future work. I wanted to build that next step in a way a carmaker could actually trust, which for me meant the smart part may help but can never make charging less safe, or slower than the table would be.
+The US ChargeX consortium wrote down a recipe for retrying automatically in its Seamless Retry report, a table of 74 failure types with one fixed action each, and its authors list a "case-by-case" approach as future work. I wanted to build that next step in a way a carmaker could actually trust, which for me meant the smart part may help but can never make charging less safe, or slower than the table would be.
 
 ### What it does
 
-Replug runs in the car's charging controller on QNX 8.0. When a session fails to start, it first checks the failure against the ChargeX table, and hard faults such as a welded contactor, lost ground or an isolation failure end the episode at once without the AI ever being asked. For every other failure it asks an AI planner for a better retry plan, using what the car knows: the failure, whether the charger is AC or DC, which protocols already failed there, and past sessions at that same charger.
+Replug is the software for a car's charging controller, running on QNX 8.0 against a charger simulator I wrote. When a session fails to start, it first checks the failure against the ChargeX table, and hard faults such as a welded contactor, lost ground or an isolation failure end the episode at once without the AI ever being asked. For every other failure it asks an AI planner for a better retry plan, using what the car knows: the failure, whether the charger is AC or DC, which protocols already failed there, and past sessions at that same charger.
 
-The AI gets 8.0 seconds, and that deadline is enforced by a QNX timer in the car, not by the AI client. The car waits about 5 seconds between attempts anyway, and in my live test run the model answered in under 4 seconds every time (slowest 3668 ms), so it added no waiting at all; when it is late, the retry starts at about 8 s instead of 5 s, which is still inside the standard's 10 second limit. Every plan, whether it came from the AI or the table, then goes through fixed safety checks written in C (no DIN at an AC charger, no Plug & Charge without TLS, nothing outside the standard's limits, and no repeating settings that already failed twice), and if the AI is late, wrong or offline, the table plan runs instead.
+The AI gets 8.0 seconds, and that deadline is enforced by a QNX timer in the car, not by the AI client. The car waits about 5 seconds between attempts anyway, and in my live test run the model answered in under 4 seconds every time (slowest 3668 ms), so it added no waiting at all; when it is late, the retry starts at about 8 s instead of 5 s, which is still inside the 10 second maximum the ChargeX Seamless Retry report allows. Every plan, whether it came from the AI or the table, then goes through fixed safety checks written in C (no DIN at an AC charger, no Plug & Charge without TLS, nothing outside the standard's limits, and no repeating settings that already failed twice), and if the AI is late, wrong or offline, the table plan runs instead.
 
 I tested it on 10 faults where the table picks the wrong retry, in one live run on 2026-11-29, so these numbers are a single sample and not an average:
 
@@ -61,15 +61,15 @@ The decisions themselves live in a portable C11 core with the ChargeX table, the
 
 QNX's `TimerTimeout()` looked like the obvious deadline tool, but the docs say it can't bound a call to a server that sets `_NTO_CHF_UNBLOCK`, so I designed around it, and my day-1 probe confirmed it on the real kernel: the client stayed blocked 2000.9 ms past a 3000 ms timeout until the server replied. That pushed me to a design where the safety-critical process never waits on the AI at all, and since the same flag means a killed client stays blocked until the server answers it, evccd needed its own unblock handler too (the probe saw the killed client reaped 10.7 ms after the `EINTR` reply).
 
-Running with no hardware was its own puzzle, because VMware wouldn't boot QNX on my Windows PC with Hyper-V on, so the target became a QEMU/KVM guest inside WSL2, which is nested virtualization. Honestly the first run on QNX then found things that desk work couldn't, because after dropping its abilities `cp_hal` could no longer open a socket (io-sock needs its own ability, `network/jailroot`), and `pidin` showed that a resource manager thread runs at the priority of whoever sent the message, so "evccd runs at priority 40" had to become a precise statement about the session thread and the deadline pulse.
+Running with no hardware was its own puzzle, because VMware wouldn't boot QNX on my Windows PC with Hyper-V on, so the target became a QEMU/KVM guest inside WSL2, which is nested virtualization. The first run on QNX then turned up two things I could not have found at my desk, because after dropping its abilities `cp_hal` could no longer open a socket (io-sock needs its own ability, `network/jailroot`), and `pidin` showed that a resource manager thread runs at the priority of whoever sent the message, so "evccd runs at priority 40" had to become a precise statement about the session thread and the deadline pulse.
 
 Finding an honest size for the problem also took longer than I expected, since most public figures mix broken chargers, payment and communication together. I ended up using only the CEC's measured rate at working chargers, and I say plainly that it includes payment failures. Open-source ISO 15118 stacks also implement correct behavior, while I needed chargers that misbehave on demand, so I wrote my own simulator and label it as message-level everywhere.
 
 ### Accomplishments that I'm proud of
 
-I'm proud that the AI can never make a retry less safe, because the deadline and the C checks hold whether the model is fast, slow, wrong or offline. It could still pick a safe plan that fails where the table would have worked, which is what the 4 control cases measure, and the live run had 0 of those regressions while the AI fixed all 8 faults the best table gets wrong.
+What I'm most proud of is that the AI can never make a retry less safe, because the deadline and the C checks hold whether the model is fast, slow, wrong or offline. It could still pick a safe plan that fails where the table would have worked, which is what the 4 control cases measure, and the live run had 0 of those regressions while the AI fixed all 8 faults the best table gets wrong.
 
-I'm also happy that the whole thing really runs on QNX 8.0: 18 of 18 cases give the same evccd, history and result lines as the host, the decision core gives byte-identical output on QNX and the host across 74 table rows and 144 commands, the C unit tests pass on the target (183 of 183 and 289 of 289 checks), and the day-1 probe passes all 8 of its checks on the real kernel.
+It also makes me happy that the whole thing really runs on QNX 8.0: 18 of 18 cases give the same evccd, history and result lines as the host, the decision core gives byte-identical output on QNX and the host across 74 table rows and 144 commands, the C unit tests pass on the target (183 of 183 and 289 of 289 checks), and the day-1 probe passes all 8 of its checks on the real kernel.
 
 ### What I learned
 
@@ -79,7 +79,7 @@ QNX message passing gives very precise control over who waits for whom, and the 
 
 The simulator is message-level today. I already reproduced one fault and its fix against Josev (an open-source ISO 15118 charger stack), so the next step is running the whole test set against Josev with an EXI layer (libcbv2g) for a wire-level simulation, and then on real hardware with a power-line modem and a test charger. That matters because the faults that break real sessions often hide in timing and encoding details a message-level simulator smooths over, and a carmaker would want to see the 8 second deadline hold on a real controller rather than in a nested VM.
 
-After that I'd like to feed real field failure data into the per-charger history, which ChargeX's own report says is needed to measure how well retry works. Replug already keeps a history file per charger and passes it to the planner, so real data would let the AI pick up patterns like a site whose chargers reject the newest protocol, and it would let me measure the fix rate against real failures instead of my 10 hand-built faults. I'd also track the standards work that took over from ChargeX (IEC 61851-23, SAE J1772 and ISO 15118), so the table and the safety limits stay in line with what the industry adopts.
+Beyond that, I want to feed real field failure data into the per-charger history, which ChargeX's own report says is needed to measure how well retry works. Replug already keeps a history file per charger and passes it to the planner, so real data would let the AI pick up patterns like a site whose chargers reject the newest protocol, and it would let me measure the fix rate against real failures instead of my 10 hand-built faults. I'd also track the standards work that took over from ChargeX (IEC 61851-23, SAE J1772 and ISO 15118), so the table and the safety limits stay in line with what the industry adopts.
 ```
 
 **Built with** (comma-separated tags)
@@ -190,7 +190,7 @@ Very likely
 
 A lot
 
-**Which AI tools have you used?** (the form's AI tools question)
+**Which AI tools have you leveraged while working on this project?** (this is the form's own label, quoted)
 
 I used Claude Code throughout, for planning, writing the C and TypeScript code, the tests, the docs and the demo video, which is a Remotion project that renders every frame from the real terminal recordings and evidence files. Inside the project itself, Replug calls the Claude API (`claude-opus-5-5` through the Anthropic TypeScript SDK) as its retry planner: it reads the failure and the charger's history and suggests a retry plan as JSON in a fixed schema. That output is never trusted on its own, because every plan goes through the fixed C safety checks on QNX and has to arrive before the 8.0 s QNX timer fires, and otherwise the ChargeX table plan runs.
 
