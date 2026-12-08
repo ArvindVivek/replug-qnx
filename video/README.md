@@ -102,7 +102,7 @@ accurate to a fraction of a second, not to the frame.
 
 If the number of paragraphs found is not the number in the script, the step stops and prints every gap of 0.6 s
 or more with its time, and a suggested command. Then either run it with a threshold, so that every gap at least
-that long splits (`npm run voice -- --min-silence 1.4`), or give the cut times yourself in
+that long splits (`npm --prefix video run voice -- --min-silence 1.4`). Once it passes, add `"voice": { "minSilence": 1.4 }` to `video/kit.config.json`, because `npm run render` runs the voice step again without the flag and would fail again. Or give the cut times yourself in
 `video/voice-splits.json`, which is committed and used automatically:
 
 ```
