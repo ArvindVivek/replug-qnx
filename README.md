@@ -212,6 +212,28 @@ terminal text is the real recording from the QNX 8.0 guest; the numbers are from
 
 ## Run it on QNX
 
+- **QNX version:** QNX SDP 8.0 (QNX OS 8.0).
+- **Target:** a QNX 8.0 x86_64 guest under QEMU 10.2.1 with KVM, built with
+  the SDP's `mkqnximage` (2 virtual CPUs, 1 GB, security policy enforced
+  with `--secpol=secure`), inside WSL2 on Windows 11, so the KVM is nested
+  under Hyper-V. No hardware.
+- **Toolchain:** `qcc -Vgcc_ntox86_64` from the Linux-host SDP 8.0 in WSL2
+  (`make qnx`), plus `secpolcompile` for the policy. The host gate needs
+  only a C compiler, make and Node 23.6 or newer.
+
+```
+make test                        # host gate on macOS, Linux or WSL
+. ~/qnx800/qnxsdp-env.sh         # then, in WSL with QNX SDP 8.0:
+make qnx                         # evccd, planner, cp_hal, rp_tool, probe, C tests, policy
+make build/rp_tool build/evcc_demo   # the host twin the QNX runs are compared with
+```
+
+Build and boot the guest with the policy compiled in (runbook step 4).
+The on-target steps are driven from WSL over ssh: `scripts/qnx-run.sh`
+copies the binaries, starts `cp_hal`, `evccd` and `planner` on the guest
+under their policy types, and runs the charger simulator and the planner
+bridge on the host.
+
 QNX SDP 8.0 is installed in WSL on the Windows PC, and the guest runs there
 too. Timing numbers are stated against our own bound (for example "the
 deadline fired within 2 ms of 8000 ms"), not as absolute claims. Steps, in
@@ -219,7 +241,6 @@ order: [docs/windows-runbook.md](docs/windows-runbook.md). In short, with
 the guest up:
 
 ```
-make qnx && make build/rp_tool build/evcc_demo
 scripts/qnx-run.sh push          # copy the binaries to the guest
 scripts/qnx-run.sh probe         # the day-1 probe
 scripts/qnx-run.sh case F01      # one fault end to end, compared with the host twin
