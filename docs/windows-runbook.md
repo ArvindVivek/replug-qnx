@@ -336,7 +336,7 @@ git diff --stat evidence media
 ```
 
 Then check that the headers say `other QEMU guests running on this machine:
-0`, update the numbers quoted in `README.md`, `docs/submission-form.md` and
+0`, update the numbers quoted in `README.md`, `docs/SUBMISSION.md` and
 `docs/voiceover-script.md` if they moved (`evidence/README.md` says where
 each one is read from), and commit.
 
@@ -360,9 +360,10 @@ convert it with `agg` (asciinema's GIF tool; not installed here).
 
 ## 15. Submit (Arvind)
 
-`docs/submission-form.md` has every Devpost field ready to paste, and
-`docs/voiceover-script.md` is the narration. Record and edit the video,
-upload it, make the repo public, put both links in the form, and submit on
+`docs/SUBMISSION.md` has every Devpost field ready to paste,
+`docs/YOUTUBE.md` has the upload sheet and the record-and-build steps, and
+`docs/voiceover-script.md` is the narration. Record the voice, build and
+upload the video (Public), put its link in the form, and submit on
 Devpost before 2026-12-15, 2:00 pm ET.
 
 Boot the raw disk file, not `disk-qemu.vmdk`. QEMU's vmdk driver appends a `parentCID=` line to the 512-byte

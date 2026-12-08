@@ -18,7 +18,7 @@ video are done. The no-voice draft `video/out/replug-demo-draft.mp4` (2:52) incl
 final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are regenerated from it and
 `video/src/voice-timing.json` is `{}`. What remains is on the Mac: record `video/voiceover.mp3` as one
 file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
-rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/submission-form.md`.
+rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/SUBMISSION.md` (YouTube upload sheet: `docs/YOUTUBE.md`).
 
 **Resume here.** Tasks 30 to 40 are done on a real QNX 8.0 guest. What is
 left is Arvind's: the video and the submission. The quiet-machine rerun of the timing
@@ -90,7 +90,7 @@ Left to do:
 | --- | --- | --- |
 | Quiet-machine rerun of `scripts/qnx-evidence.sh 10` | Done 2026-12-01 | Runbook step 13; the numbers in the form, voiceover and README were updated from it |
 | 41, 44 Video | Arvind | Clips and data are captured. Shots: `docs/video-script.md`. Narration: `docs/voiceover-script.md` |
-| 42 Submit | Arvind | `docs/submission-form.md` is ready to paste; it needs the repo and video links. Making the repo public is Arvind's call |
+| 42 Submit | Arvind | `docs/SUBMISSION.md` is ready to paste; it needs the video link. Making the repo public is Arvind's call |
 
 To resume in WSL: `export PATH=/opt/node-v24.23.0-linux-x64/bin:$PATH`,
 work in `~/qnx/replug-qnx`, `source ~/qnx800/qnxsdp-env.sh` for builds,
@@ -117,7 +117,7 @@ the end of the session), then `scripts/qnx-run.sh push`.
 | 14 | [MAC] | Research doc with sourced figures | Every number in `docs/research.md` has a link | done |
 | 15 | [MAC] | Design doc: architecture, trace format, schema, deadline, checks, QNX API table, failure modes | Every QNX API used in `probes/` and `target/qnx/` appears in the table with a URL | done |
 | 16 | [MAC] | Build plan, Windows runbook, day-1 probe guide | This file, `docs/windows-runbook.md`, `docs/day1-probes.md` exist | done |
-| 17 | [MAC] | Video script under 3 minutes with shot list, submission form draft | `docs/video-script.md` totals under 3:00; `docs/submission-form.md` has only `[FILL FROM evidence/<file>]` gaps (plus the repo and video URLs) | done |
+| 17 | [MAC] | Video script under 3 minutes with shot list, submission form draft | `docs/video-script.md` totals under 3:00; the submission form (now `docs/SUBMISSION.md`) has only `[FILL FROM evidence/<file>]` gaps (plus the repo and video URLs) | done |
 | 18 | [MAC] | README draft | README explains the problem, the claim, how to run `make test`, and the Windows step | done |
 | 19 | [MAC] | Full Mac gate | `make test` passes; real counts recorded in the README | done |
 | 20 | [MAC] | `target/qnx/evccd.c` resource manager (`/dev/evcc`, `GET_JOB` deferred reply, `SET_PLAN` with epoch, deadline pulse, `io_unblock` handler). All decisions live in the portable `target/evcc/` state machine; `evccd.c` is the QNX shell around it | `make c-test` runs the state machine tests (`test_evcc`, 289/289); `evccd.c` syntax-checks clean against stub headers on the Mac. The real compile is task 33 | done (source written to the QNX 8.0 docs; not yet built with qcc) |
@@ -194,7 +194,7 @@ room to spare.
 | 40 | [WIN] | Capture evidence: probe output, slog2 logs, kill check JSON, screenshots, video takes | Every file in `evidence/README.md` exists | done 2026-11-30: every file exists; recordings in `video/clips/` instead of screenshots (the guest has no display) |
 | 41 | [WIN] | Record the video takes per `docs/video-script.md` | Every `[LIVE]` shot captured from the VM | changed: terminal recordings captured 2026-11-30 (`video/clips/`); the video itself is Arvind's |
 | 44 | [MAC] | Edit the video | Final cut under 3:00 | video project built 2026-12-01: `video/` (Remotion), silent draft with captions `video/out/replug-demo-draft.mp4` (2:52), thumbnail and screenshots in `media/`. Open (Arvind): record the voice to `docs/voiceover-script.md`, save it as `video/voiceover.mp3`, run `npm run render` |
-| 42 | [MAC] | Fill the submission form from `evidence/` and submit | Devpost shows the entry as submitted before 2026-12-15 2:00 pm ET | form filled 2026-11-30 (`docs/submission-form.md`); submitting is open (Arvind) |
+| 42 | [MAC] | Fill the submission form from `evidence/` and submit | Devpost shows the entry as submitted before 2026-12-15 2:00 pm ET | form filled 2026-11-30, now `docs/SUBMISSION.md`; submitting is open (Arvind) |
 
 Task 35 is folded into task 34 (one command). Tasks 42 and 44 need only a
 browser and a video editor, so they run on the Mac once the evidence is in.
