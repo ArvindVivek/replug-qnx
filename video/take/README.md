@@ -81,6 +81,29 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   after the table's RESULT. P3 and P6 play at 1.0x and run on into those dwells to match the voice, and step 6 must
   show the planner in `NANOSLEEP` before the late plan is refused (job + 13.55 s).
 
+## Deviations from doc 15 section 5.3 (the film)
+
+- **`video/clips/` stays in the repo.** Doc 15 retires the old terminal recordings. They no longer feed the
+  film, but `docs/build-plan.md` (rows 36, 40, 41) and the root README cite them as evidence of those runs, so
+  they are kept and described as evidence only.
+- **"planner held 10 s" points at `job 1: holding the plan 10000 ms`**, not at the `delay 10000 ms` line. The
+  delay line has its own zoom when the planner restarts; the holding line is where the hold happens, 3 s after
+  the job, so the callout sits on the moment the narration describes ("the planner holds it").
+- **Two freezes of 10 frames (0.333 s)**, on `attempt 2 ok: charging at 200 A` and on `AI late, using
+  table`, where doc 15 allows up to 12. They add the time the fixed 1.0x stretches lack without changing their
+  speed.
+- **Paragraph 2 plays at 0.9x with a 0.1 s hold.** Its stretch (0.0 to 18.3 s, up to the cable) is shorter than
+  the voice and cannot start before the first frame of the take; 0.9x is the slowest rate the fit allows. No badge:
+  the badge marks stretches faster than real time.
+- **Narration after the event in paragraphs 3 and 6.** At exactly 1.0x the take's events come earlier than the
+  words that describe them (paragraph 3: the charging line about 7.7 s into the paragraph; paragraph 6: the
+  refusal about 3.6 s in). The take runs on at 1.0x after each event and each callout holds at least 1.8 s, so
+  every event is described in order while it or its result is on screen. Speeding up or slowing these stretches
+  would break doc 15's real-time rule. Doc 15's own map plans these paragraphs this way.
+- **Compact badge on the take.** On the six take paragraphs the stage takes the top of the frame, so the full
+  header (name, paragraph, "running on QNX 8.0") shows only on graphic paragraphs; the take carries a compact
+  QNX logo and "8.0 guest" in the right margin beside the stage, where it covers nothing of the take.
+
 ## Timing accuracy
 
 t0 is the wallclock time of the first captured frame, read from ffmpeg (`-use_wallclock_as_timestamps 1
@@ -111,7 +134,7 @@ not produced by the terminal take). The type is `TakeEvents` in `src/kit/edl.ts`
 Written by hand after recording: which stretches of the take each scene shows.
 
     { "scenes": {
-        "p3": [ { "from": "plug1", "to": "result1", "kind": "action", "fixed": true, "until": "start2" } ] } }
+        "fallback": [ { "from": "deadline+2", "to": "refused+3", "kind": "action", "fixed": true, "until": "start3-0.3" } ] } }
 
 `from`/`to` are seconds or mark ids (a mark id may carry an offset: `"result1+4"`). Scene ids are those in
 `src/data.ts`.

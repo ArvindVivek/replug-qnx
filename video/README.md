@@ -1,16 +1,16 @@
-# Replug demo video
+# Replug demo film
 
-The demo video is a program: [Remotion](https://www.remotion.dev) (React) draws every frame from the
-real inputs in this repo, and one command renders the MP4. Nothing is edited by hand. The length is
-2:52 (172 s, under the 3:00 limit), 1920x1080 at 30 fps.
+The demo film, "Eight seconds", is a program: [Remotion](https://www.remotion.dev) (React) draws every frame
+from the real inputs in this repo, and one command renders the MP4. Nothing is edited by hand. It runs about
+2:55 with the placeholder voice (limit 2:58), 1920x1080 at 30 fps. Shots: `../docs/video-script.md`.
 
-- `clips/*.cast`: terminal recordings made on the QNX 8.0 guest. They are replayed as text, so every
-  character on screen is the recording's.
-- `../evidence/host-rows.txt`: the 74-row retry table that scrolls past for the first 8 s of scene 2, then dims.
-- `src/data.ts`: the timeline, the narration and every number on screen, each with the evidence file it
-  comes from.
-- `../docs/voiceover-script.md`: the narration; the scene times in `src/data.ts` are copied from it, and
-  the words are copied exactly.
+- `footage/take.mp4`: one continuous screen recording of Replug on the QNX 8.0 guest, with
+  `footage/take.events.json` (the marks: named moments, the box of each line, log times) and
+  `footage/EDL.json` (which stretch of the take each paragraph shows). Recorded on Windows by
+  `take/demo.sh`; see `take/README.md`. Six of the eleven paragraphs play over it.
+- `src/data.ts`: the timeline, the narration and every evidence number on screen, each with the file it
+  comes from. Numbers over the take are computed there from the marks' log times.
+- `../docs/voiceover-script.md`: the narration; the words in `src/data.ts` are copied from it exactly.
 
 ## Render it (macOS, Linux or Windows)
 
@@ -32,7 +32,10 @@ memory to spare. On macOS nothing in the project is platform specific.
 
 ## Record and rebuild on the Mac
 
-Everything the build needs is committed. On the Mac: clone the repo, record one file, run one command.
+Everything the build needs is committed, including the take (`footage/`). On the Mac there are three steps:
+record the voice (section 2), run `npm run voice` and look at its table, then `npm run render` (section 3).
+Nothing on the Mac touches QNX. To record the take again, do it on the Windows PC that runs the guest:
+`take/README.md`, "Recording".
 
 ### 1. Prerequisites
 
@@ -119,7 +122,9 @@ script). They can also be set in `kit.config.json` under `"voice"`: `minSilence`
 ### 5. Re-time or adjust
 
 Do not edit scene times in `src/data.ts` while a recording exists; the voice step writes them. To move one
-picture change, nudge its cue in the scene file: `cue(s, 'this flame graph', -0.3)` (seconds). To change a
+picture change in a graphic paragraph, nudge its cue in `src/scenes/graphics.tsx`: `cue(p9, 'repaired two', -0.3)`
+(seconds). Overlays on the take are tied to marks (`src/scenes/takes.tsx`), so the voice does not move them; the
+fit (`npm run take`) changes how much of the take each paragraph shows. To change a
 scene's length, record it again. If the words in `src/data.ts` change, run `npm run voice` again; the render
 stops with "voice-timing.json is stale" otherwise. To go back to estimated times, delete `voiceover.mp3` and run
 `npm run voice`.
@@ -128,11 +133,15 @@ stops with "voice-timing.json is stale" otherwise. To go back to estimated times
 
 Tested on Windows 11 with a synthetic voice (next section), not with a human recording. The pipeline uses only Node and
 Remotion's own ffmpeg, so it is meant to behave the same on macOS; the macOS-specific parts (the `say` placeholder, the
-arm64 ffmpeg package) have not been run on a Mac. Measured with the test voice (about 2 s between 7 paragraphs, room
-noise): the step found 6 gaps for 7 paragraphs, the film came out at 2:54.0 (limit 2:58), 46 subtitle cues were written,
-every scene showed the right picture at its cue times in the rendered frames, the soundtrack file measured -16.1 LUFS
-integrated at a true peak of -1.5 dB, and the rendered no-subtitles MP4 measured -16.08 LUFS integrated, true peak -4.52 dB
-(the AAC mix is mono duplicated to stereo, which lowers each channel by 3 dB). The level is set by gain plus a short look-ahead
+arm64 ffmpeg package) have not been run on a Mac. Measured on 2026-12-11 with the test voice for the current script
+(11 paragraphs, about 2 s between them, room noise, 3:04.5 long): the step found the 10 gaps for 11 paragraphs, sped
+the voice up 6.5 % to fit, and the film came out at 2:54.1 (limit 2:58); 45 subtitle cues were written; the soundtrack
+file measured -16.1 LUFS integrated at a true peak of -1.5 dB; and `npm run take` fitted the take to those scene
+lengths (policy waits at 1.70x, safety waits at 1.85x, the real-time paragraphs at 1.0x). That run is why the policy
+stretch starts 2.5 s before the first command: the earlier stretch, which began at the end of paragraph 7, needed its
+wait at 18.1x for the test voice's 13.1 s paragraph, over the 12x limit. The rendered MP4 was last measured on
+2026-12-02 (-16.08 LUFS integrated, true peak -4.52 dB; the AAC mix is mono duplicated to stereo, which lowers each
+channel by 3 dB); the audio path of the render has not changed since. The level is set by gain plus a short look-ahead
 limiter inside the voice step, checked with loudnorm's measurement, because loudnorm's own linear mode stops near -18 LUFS on
 speech whose peaks leave no headroom and Remotion's ffmpeg has no limiter filter.
 
@@ -148,85 +157,71 @@ node scripts/dev/check-voice.mjs                     # split accuracy, word and 
 node scripts/dev/show-cues.mjs                       # every cue(...) in frames, flags out-of-order ones
 ```
 
-## The identity: "the eight-second line"
+## The identity: "eight seconds"
 
 Automotive night: a cool near-black blue, electric cyan for Replug's own path (the AI), amber for the
-deadline and the table, and a thin horizontal timeline that rules every scene.
+deadline and the table, and one eight-second axis that rules the whole film.
 
 | | |
 |---|---|
 | Palette | background `#07111f`, surfaces `#0f1b2e` and `#162640`, text `#eef3fa`, muted `#9db0c8`; cyan `#38d3f0` (the AI path), amber `#f5b63c` (the deadline and the table), green `#5ddc9a`, red `#ff6b6b` |
-| Type | Space Grotesk 500/700 for titles (tracking 0), IBM Plex Sans 400/500/600 for text, IBM Plex Mono 400/600 for terminals, log lines and the product name; all from `@fontsource`, so no network is needed |
-| Motion | a left-to-right sweep: the 3 px cursor on the timeline at the bottom travels the whole video at real pace, arrows and bars draw left to right, and scenes change with a 14-frame wipe from the left |
-| Signature | `TimeAxis` (`src/kit/TimeAxis.tsx`): an axis with the deadline as a dashed amber line at 8 s, events as pills, and a cursor that runs at real pace. In scene 3 its origin is the log line "job 1 sent to planner" and the plan pill lands at 3 551 ms; in scene 4 the same axis shows the timer firing at 8.001 s, the table plan, and the late plan struck through and refused |
-
-Scenes (times from the script):
-
-| # | Time | On screen |
-|---|---|---|
-| 1 The problem | 0:00 | A charging session on the axis: plug-in, "charger status: no fault", a flat "no energy delivered" stretch; then the published figures (1,754 ports, 6.0 %), attributed in plain words to the California Energy Commission |
-| 2 What Replug is | 0:20 | The 74-row table scrolling for 8 s, then dimmed; the "74" card counting with the scroll; the ChargeX phrase "providing case-by-case guidance for ... specific failure types"; then the full-width architecture: evccd, the planner, the model, and the barred "checks in C" gate |
-| 3 Live on QNX: fault F01 | 0:50 | Recordings 01 and 02; the axis cursor starts when evccd sends the job; "message-level charger simulation" and the replay caption |
-| 4 Live on QNX: the deadline | 1:32 | Recording 03 with the axis to 14 s; then two full-width cards (1 ms largest timer error, 10 of 10 late plans refused) over a ten-tick strip, one tick per run |
-| 5 Live on QNX: safety | 1:52 | The gate diagram with an unsafe plan turned back; recordings 04 and 07 (`REJECT_RANGE`, `NO_RETRY_HARD_EXIT`, "Operation not permitted") |
-| 6 The real result | 2:08 | Faults repaired out of 10 for five retry modes; "5 of 10 held out", "no control case broken"; the median and the slowest answer time together |
-| 7 Measured on QNX | 2:31 | End of recording 06, three counts (18 of 18, 8 of 8, 472), "virtual machine, no vehicle"; the end card from 2:45 |
+| Type | Space Grotesk 500/700 for titles (tracking 0), IBM Plex Sans 400/500/600 for text, IBM Plex Mono for the take's terminals, log values and the product name; all from `@fontsource`, so no network is needed |
+| Motion | left to right: the axis cursor, sweeps over take lines, bars, and a 14-frame wipe between paragraphs |
+| Signature | `AxisBand` (`src/kit/AxisBand.tsx`): 0 to 14 s under the stage for the whole film, the QNX timer as a dashed amber line at 8.0 s. In paragraph 1 it is drawn large and settles into the band. Its cursor runs from `job 1 sent` using the log times of the marks, so it shows real seconds: the live plan lands at 3.594 s; the held plan reaches the amber line at 8.001 s, and the late plan is struck at 13.316 s |
 
 ## What the kit enforces
 
-The rules of `qnx-hackathon/docs/13-video-designs.md` are code, not intentions:
-
+- **Stage.** The take fills 1574x886 at the top of the frame (82 %); the axis band is under it (886 to 930);
+  nothing else goes below 930. Graphic paragraphs keep their content between 116 and 870.
+- **Fit.** `scripts/take.mjs` fits every paragraph's stretch of the take to its voiced length and stops the
+  build if one cannot fit. Stretches marked `fixed` play at exactly 1.0x (paragraphs 3, 5 and 6); a freeze is
+  at most 0.4 s; stretches are checked to run forward in take time.
+- **Speed badge.** Any stretch faster than 1.05x carries a badge with its rate (doc 15 requires one above 1.15x;
+  the kit is stricter); stretches at 1.0x or slower (paragraph 2 plays at 0.9x) carry none.
+- **Readability.** Zooms are 1.6x or more, so a terminal row is at least 40 px tall.
 - **No mid-word wraps.** Every text container inherits `overflow-wrap: normal; hyphens: none; word-break:
-  keep-all; text-wrap: balance`. Terminal recordings are re-flowed by `scripts/prep.mjs` at word breaks
-  with a hanging indent (the `.cast` and `.txt` files are never changed), and the build stops if a single
-  word is longer than the line. For fit, `npm run audit` measures the real rendered text.
-- **Terminal text is 28 px, 100 columns.** The brief says 30 px and 100 columns, but 100 columns of
-  mono at 30 px are 1800 px and the margins leave 1760; 28 px is the common minimum and fits exactly.
-  `slog2info` lines lose their date, pid and repeated name column for width (`11:48:19.976  evccd
-  attempt 1 ...`); every message is untouched.
-- **Label slots.** Chips and captions are placed in named slots in `src/scenes/layout.ts`. Two labels
-  in one slot at the same time, or a label shown for under 1.8 s, stops the render with a message.
-- **Minimum holds.** Terminal highlights stay until their phrase is spoken; counters start at least a
-  second before the end of their scene; the 8 s marker is drawn before the cursor reaches it.
-- **Dense first 3 s.** Frame 0 already has the header, the timeline rule, the title, and the axis with its
-  pills drawing in.
-- **Audit.** `npm run audit` checks every frame for text under 28 px, text outside the 80 px margins or the
+  keep-all; text-wrap: balance`.
+- **Audit.** `npm run audit` checks every frame for text under 28 px, text outside the margins or the
   content band, text spilling out of its box, and overlapping text, and exits non-zero if it finds any.
-
-Where the video shortens real time it says so on screen: in scene 4 the wait for the late plan is
-shortened and a chip says "waiting for the late plan, shortened". The wait between "job sent" and the
-decision, which is the measurement, is shown at real pace in scenes 3 and 4.
+  Text over the take (callouts, chips, the speed badge) is held to the stage, y 0 to 886, and the side
+  margins; what the take itself shows is checked by the stills review.
 
 ## Layout of the project
 
 ```
-kit.config.json     which clips and tables to load, and the output names
-scripts/prep.mjs    casts -> screen snapshots (through a terminal emulator), tables, assets -> public/
+kit.config.json     output names, the thumbnail, the voice options
+footage/            the take, its marks and the EDL (committed)
+take/               demo.sh and lib.sh: how the take is recorded (Windows, WSL)
+scripts/prep.mjs    assets -> public/, the manifest, then the take fit
+scripts/take.mjs    fits footage/EDL.json to the scene lengths, writes src/generated/take.json
 scripts/voice.mjs   the voice step: split, cut, level, time the words, subtitles
 scripts/dev/        Windows-only test harness for the voice step
 scripts/render.mjs  prep, then render (video or thumbnail)
 scripts/frames.mjs  review frames from the MP4
 scripts/audit.mjs   layout audit of every frame
-src/kit/            reusable: nothing in here knows about Replug
+src/kit/            reusable: nothing in here knows about Replug except AxisBand
   theme.ts          colors, type scale, layout bands, motion numbers
   timing.ts         scene specs, cue(scene, phrase), caption chunks
-  Terminal.tsx      plays a .cast: pacing map, camera, typed commands, highlight boxes
-  TimeAxis.tsx      the signature axis (new in this repo, reusable)
+  edl.ts            the take's types and the fitting (tested by edl.test.ts)
+  demo.tsx          DemoTake, Camera, Callout, SpeedBadge, LatencyTimer: the take on the stage
+  AxisBand.tsx      the eight-second axis
+  TimeAxis.tsx      the thumbnail's axis
   Charts.tsx        Counter, StatCard, BarChart, StackedBar, RangeChart, SourceLine
   ArchDiagram.tsx   boxes, barred gates, arrows that draw themselves, packets that can turn back
-  UI.tsx            Header, TargetBadge, QnxLogo, SceneTitle, Chip, Rise, Captions, SceneRule
+  UI.tsx            Header, TargetBadge, QnxLogo, SceneTitle, Chip, Rise, Captions
   Audit.tsx         the layout audit
 src/data.ts         entry-specific: scenes, narration, numbers and their sources
-src/scenes/         entry-specific: one file per scene, layout.ts (slots), parts.tsx (end card)
+src/scenes/         takes.tsx (paragraphs on the take), takeParts.tsx (their overlays), graphics.tsx, Thumbnail.tsx
 src/voice-timing.json  written by the voice step; committed
-src/Video.tsx       scenes in order, header, rule, captions or voiceover
+src/Video.tsx       scenes in order, header or badge, the axis, captions or voiceover
 ```
 
 `src/generated/` and `public/` are written by `prep` and are not committed. The QNX logo is
 `assets/brand/qnx-logo.png`, shown whole and in its own colors; no other logos are used.
 
-## The draft
+## Reviewing the cut before the voice
 
-`out/replug-demo-draft.mp4` is the silent render with the narration burned in as captions, so the timing
-can be reviewed before recording. Every number in it is the one in `evidence/`; the quiet-machine run of
-2026-12-01 for QNX timings and the live kill check of 2026-11-29 for scene 6.
+`npm run voice -- --say` times the film with a placeholder voice (macOS `say`, or the Windows synthesizer),
+and `npm run studio` shows it. Do not commit the `src/voice-timing.json` it writes (`git checkout
+src/voice-timing.json`). `clips/` holds the earlier terminal recordings;
+they are evidence cited by `docs/build-plan.md`, not film sources.
