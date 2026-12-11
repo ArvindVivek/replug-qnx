@@ -1,119 +1,129 @@
 # Replug voiceover script
 
-Narration for the demo video, written in a formal, explanatory register for
-a single speaker. Target length 2:52; the hard limit is under 3:00. Shots are in `docs/video-script.md`; the
-two files use the same scene numbers and times.
+Narration for the demo film "Eight seconds", written in a formal, explanatory register for a single
+speaker. Eleven paragraphs, 431 words, planned at 2:53; the hard limit is 2:58. Shots are in
+`docs/video-script.md`; the two files use the same paragraph numbers.
 
-**Rule for numbers:** every number spoken here is in `evidence/`. The last
-table says where. The QNX timing numbers are from the quiet-machine run of 2026-12-01 (one guest,
-idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2, nested under
-Hyper-V); the two marked `(recheck)` were checked against it.
+Six paragraphs (2, 3, 5, 6, 7 and 8) play over one continuous screen recording made on the QNX 8.0 guest
+(`video/footage/take.mp4`). Each of them describes what that stretch of the recording shows, in the order it
+happens. The other five are drawn graphics.
+
+**Rule for numbers:** every number spoken here is on screen in the recording or in `evidence/`. The last
+table says where.
 
 ## Recording note
 
 Record the whole script as one file, `video/voiceover.mp3`, and pause about 2 seconds between paragraphs. Each
-paragraph under "The script" is one scene of the video, so one paragraph is read straight through without a
-long pause inside it. The build finds the gaps, cuts the paragraphs, times the scenes and the subtitles to the
-voice, and checks the length: see `video/README.md`, "Record and rebuild on the Mac".
+paragraph under "The script" is one scene of the film, so one paragraph is read straight through without a
+long pause inside it. The build finds the gaps, cuts the paragraphs, times the scenes to the voice, fits the
+recording to each scene, and checks the length: see `video/README.md`, "Record and rebuild on the Mac".
 
 ## The script
 
-### Scene 1. The problem (0:00 to 0:20)
+### 1. The problem (graphic)
 
-> A driver connects the cable at a working fast charger on a late weekday evening, and the
-> session ends without any energy delivered, although the charger reports no fault. The
-> California Energy Commission tested 1,754 fast-charging ports, and six percent of the
-> attempts at working chargers ended in this way.
+> A driver plugs in at a working fast charger, and no energy flows, although the charger reports no fault. A
+> California study found that six in a hundred attempts at working chargers end this way.
 
-### Scene 2. What Replug is (0:20 to 0:50)
+### 2. The setup (recording)
 
-> Charging software today answers such failures with a lookup table. The industry's version
-> lists 74 failure types with one fixed retry each, and its authors leave choosing a retry
-> case by case as future work. Replug attempts that missing step. It runs in the vehicle on
-> QNX and asks an AI model what to try next, but treats the answer as a suggestion that must
-> pass fixed checks before anything is carried out.
+> Replug runs on QNX 8.0 in a virtual machine, with the charger simulated on the host. The retry daemon,
+> evccd, starts with an eight-second deadline. The process list shows its session thread at priority forty
+> and the planner, which consults the AI model, at priority ten.
 
-### Scene 3. Live on QNX: fault F01 (0:50 to 1:32)
+### 3. A live retry (recording)
 
-> The demonstration runs on QNX 8.0 in a virtual machine. The retry daemon, evccd, controls
-> the charging attempt, and the planner, which consults the model, waits on it at a lower
-> priority. The simulated charger rejects the newest protocol, and the table would retry
-> with the same settings and fail again. Instead, evccd starts an eight-second timer and
-> passes the failure to the planner. After about 3.6 seconds a plan returns, passes the
-> safety checks written in C, and the retry succeeds. In this recording the planner replays
-> the model's answer from a live run on this system, so no model is called.
+> When the cable is connected, the first attempt fails on a protocol error, and evccd passes the job to the
+> planner. This model call is live. After 3.6 seconds a plan returns, passes the checks written in C, and the
+> second attempt charges at 200 amperes.
 
-### Scene 4. Live on QNX: the deadline (1:32 to 1:52)
+### 4. The design (graphic)
 
-> The deadline is tested next. With the planner delayed by ten seconds, a QNX timer fires at
-> eight seconds and evccd falls back to the table. When the late plan arrives, it is
-> refused. Across ten runs, the timer was never more than about a millisecond from its
-> target.
+> The model never acts on its own. The planner sends each job through a bridge on the host, every answer must
+> pass fixed checks in C, and a QNX timer limits the wait to eight seconds.
 
-### Scene 5. Live on QNX: safety (1:52 to 2:08)
+### 5. The deadline (recording)
 
-> The C checks also discard any unsafe plan, and a fault such as a welded contactor is never
-> sent to the AI at all. In addition, a QNX security policy prevents the planner from
-> opening the charge-port device.
+> The deadline is tested next. The planner is restarted with a ten-second delay, and the same fault is
+> triggered. This time the answer is a recorded one, and the planner holds it. Eight seconds after the job
+> was sent, the QNX timer fires, one millisecond late, and evccd falls back to the table.
 
-### Scene 6. The real result (2:08 to 2:31)
+### 6. The fallback (recording)
 
-> Whether the model adds value was evaluated on ten faults, half of which the prompt had
-> never been tuned on. The best fixed table repaired two of them. The table combined with
-> Claude repaired all ten, and no control case was broken. This was a single run and should
-> not be read as an average.
+> The table only repeats the same settings, so this session ends without any charge. The planner still waits
+> at priority ten, below evccd, and cannot delay it. When the late plan finally arrives, evccd refuses it.
 
-### Scene 7. Measured on QNX (2:31 to 2:52)
+### 7. Safety (recording)
 
-> On the QNX guest, all 18 test cases run end to end and reach the same decisions as on the
-> development machine, and 472 unit checks pass on the target. The platform is a virtual
-> machine, and no vehicle was involved. Replug is open source for anyone who wishes to
-> examine it.
+> Two safety cases follow. In the first, an unsafe plan is injected for the test, and the checks in C discard
+> it as out of range. In the second, the charger reports a welded contactor, and evccd stops at once, without
+> a retry and without asking the model.
 
-Total: 420 words, about 145 words a minute over 2:52. If a take runs long, drop the last
-sentence of scene 5 first, then the first sentence of scene 4.
+### 8. The security policy (recording)
+
+> Finally, a QNX security policy confines the planner. A program running under the planner's security type
+> may open the interface of evccd, but the system refuses to let it open the charge-port device.
+
+### 9. The result (graphic)
+
+> In one live evaluation on ten faults, half held out from tuning, the best fixed table repaired two, and the
+> table with the model repaired all ten without breaking a control case. A typical answer took 2.5 seconds,
+> and one in thirty exceeded the deadline.
+
+### 10. Measured on QNX (graphic)
+
+> Across ten deadline runs, the timer fired one millisecond after its target every time, and all eighteen
+> test cases on QNX reached the same decisions as on the host. No vehicle was involved.
+
+### 11. End card (graphic)
+
+> Replug is open source under the Apache 2.0 license, and every number in this film comes from a recorded run.
 
 ## What must be on screen while a line is spoken
 
-- Scene 3: the caption "message-level charger simulation" and the caption
-  "plan replayed from a live run, 2026-11-30 · no model call here".
-- Scenes 3 to 5 and 7: the caption "QNX 8.0 in a QEMU/KVM virtual machine,
-  not device hardware".
-- Scene 6: "live model run, 2026-11-29, one run". No file names or paths
-  appear on screen anywhere in the video (owner rule, 2026-12-01).
+- Paragraph 2: "QNX 8.0 in a QEMU/KVM virtual machine, not device hardware" for at least 4 s, then
+  "message-level charger simulation".
+- Paragraph 3: "live model call" while the planner waits for the model.
+- Paragraph 5: "recorded answer, replayed" while the planner holds its answer.
+- Paragraph 6: "table alone: no charge" on the table's result.
+- Paragraph 7: "unsafe plan injected for the test".
+- Paragraph 9: "one run".
+- Paragraph 10: the virtual-machine line again, and "no vehicle".
+- No file names, paths, hashes or keys appear on screen anywhere in the film.
 
 ## Where each spoken number or claim comes from
 
-| Scene | Spoken | Value in the evidence | File |
+| Paragraph | Spoken | Value | Where |
 | --- | --- | --- | --- |
-| 1 | 1,754 ports; six percent | 1,754 ports tested; 94.0% success at operational DC fast ports | CEC-600-2026-034, cited in `docs/research.md` (a published source, not our measurement) |
-| 1 | the person at the charger | an imagined scene, described as a hypothetical driver; not a claim about a real person | none |
-| 2 | 74 failure types | 74 lines from `rp_tool rows` | `evidence/host-rows.txt` |
-| 3, 4 | eight seconds | `deadline 8000 ms` | `evidence/demo-slog2.txt`, `evidence/latency-live.json` (`decision.deadlineMs`) |
-| 3 | the planner at a lower priority, waiting | `planner 10r REPLY`, evccd's session thread `40r` | `evidence/qnx-killed-planner.txt`, `video/clips/01-three-programs.txt` |
-| 3 | the table would fail again | F01 `outcomes.best`: `failed again, row 23`; on QNX the table run ends `RESULT source=TABLE ok=0` | `evidence/killcheck-live.json`, `evidence/deadline-slog2.txt` |
-| 3 | about 3.6 seconds (recheck) | the `job ready to decision` line, 3551 ms; the replayed live latency is 3545 ms | `evidence/demo-slog2.txt`, `evidence/qnx-live-plans.json` (F01 `latencyMs`) |
-| 3 | the planner replays the model's answer from a live run on this system | F01 in the live pass: `source=AI ok=1`, `claude-opus-5-5` | `evidence/qnx-live.txt`, `evidence/qnx-live-plans.json` |
-| 3 | no model is called in the recording | header line `planner bridge: replay mode, no model call` | every QNX file in `evidence/` |
-| 4 | delayed by ten seconds | `planner --delay-ms 10000` | `evidence/deadline-slog2.txt` |
-| 4 | ten runs, never more than about a millisecond from its target (recheck) | the `min ... max ...` line over 10 runs: 1 ms in all ten runs of the quiet run (2 ms in the earlier development pass) | `evidence/deadline-slog2.txt` |
-| 4 | the late plan is refused | `late post refused: yes` in 10 of 10 runs | `evidence/deadline-slog2.txt` |
-| 5 | any unsafe plan is discarded | S03: `source=TABLE`, `ai_verdict=REJECT_RANGE` | `evidence/qnx-cases.txt`, `video/clips/04-unsafe-plan-and-hard-stop.txt` |
-| 5 | a welded contactor is never sent to the AI | S02: `source=NONE`, 1 attempt, `NO_RETRY_HARD_EXIT` | same two files |
-| 5 | the policy stops the planner opening the charge-port device | `on -T planner_t cat /dev/cp0`: `Operation not permitted` | `evidence/qnx-secpol.txt`, `video/clips/07-security-policy.txt` |
-| 6 | ten faults, half the prompt was never tuned on | 10 fault cases, 5 with `set` `heldout` | `evidence/killcheck-live.json` |
-| 6 | best fixed table repaired 2, table combined with Claude repaired all 10 | best 2, ai 10 of 10 | `evidence/killcheck-live.json`, `media/killcheck-modes.csv` |
-| 6 | no control case was broken | `killCheck.regressions` is empty | `evidence/killcheck-live.json` |
-| 7 | all 18 cases end to end, same decisions as the development machine | `cases run end to end on the guest: 18`, 18 of 18 match the host twin | `evidence/qnx-cases.txt` |
-| 7 | 472 unit checks | 183/183 plus 289/289 | `evidence/qnx-unit-tests.txt` |
+| 1 | six in a hundred attempts at working chargers | 1,754 ports tested; 94.0% success at operational DC fast ports | CEC-600-2026-034, cited in `docs/research.md` (a published source, not our measurement) |
+| 1 | the driver at the charger | a described situation, not a claim about a real person | none |
+| 2 | an eight-second deadline | `ready at /dev/evcc, deadline 8000 ms` | the recording (mark `ready`); `evidence/demo-slog2.txt` |
+| 2 | session thread at priority forty, planner at priority ten | `pidin`: `evccd 40r CONDVAR`, `planner 10r REPLY` | the recording (marks `evccd-row`, `planner-row`) |
+| 3 | a protocol error | `attempt 1 failed: row 23 SupportedAppProtocol failure` | the recording |
+| 3 | this model call is live | started with `REPLUG_BRIDGE_MODE=live`; `job 1: asking 10.0.2.2` | the recording; `video/take/README.md` (one live call) |
+| 3 | after 3.6 seconds | `job 1 sent` at 22:38:37.884, `decision 1: source=AI verdict=OK` at 22:38:41.478: 3.594 s | the recording (marks `job1`, `plan1`, with the log times as values) |
+| 3 | 200 amperes | `attempt 2 ok: charging at 200 A` | the recording (mark `charging`) |
+| 5 | a ten-second delay | `replug start F01 --delay-ms 10000`; `delay 10000 ms` | the recording (mark `ready2`) |
+| 5 | a recorded answer | started without `REPLUG_BRIDGE_MODE=live`, so the bridge replays the answer recorded for F01 | `evidence/qnx-live-plans.json`; `scripts/qnx-run.sh` |
+| 5 | fires one millisecond late | `job 1 sent` at 22:39:09.966, `AI late, using table` at 22:39:17.967: 8.001 s | the recording (marks `job2`, `deadline`) |
+| 6 | the session ends without any charge | `RESULT source=TABLE ok=0 attempts=2` | the recording (mark `result2`) |
+| 6 | planner at priority ten, below evccd | `pidin`: `evccd 40r`, `planner 10r NANOSLEEP` | the recording (mark `prios2`) |
+| 6 | evccd refuses the late plan | `plan 1 refused: late` | the recording (mark `refused`) |
+| 7 | unsafe plan discarded as out of range | S03: `ai_verdict=REJECT_RANGE` | the recording (mark `reject`); `evidence/qnx-cases.txt` |
+| 7 | welded contactor, no retry, no model | S02: `row 72 Charger contactor welded`, `NO_RETRY_HARD_EXIT`, `source=NONE attempts=1` | the recording (mark `hardstop`); `evidence/qnx-cases.txt` |
+| 8 | the planner's type may open evccd's interface, not the charge-port device | `on -T planner_t cat /dev/evcc`: exit code 0; `on -T planner_t cat /dev/cp0`: `Operation not permitted` | the recording (marks `allowed`, `denied`); `evidence/qnx-secpol.txt` |
+| 9 | ten faults, half held out | 10 fault cases, 5 with `set` `heldout` | `evidence/killcheck-live.json` |
+| 9 | best fixed table 2, table with the model 10 | best 2, ai 10 of 10 | `evidence/killcheck-live.json`, `media/killcheck-modes.csv` |
+| 9 | no control case broken | `killCheck.regressions` is empty (4 control cases) | `evidence/killcheck-live.json` |
+| 9 | typical answer 2.5 seconds, one in thirty over the deadline | median 2529 ms; 1 of 30 answers over 8000 ms (9761 ms) | `evidence/latency-live.json`, `media/latency-live-summary.csv` |
+| 10 | ten deadline runs, one millisecond after the target every time | 8001 ms in 10 of 10 runs, `late post refused: yes` in all | `evidence/deadline-slog2.txt`, `media/qnx-deadline-runs.csv` |
+| 10 | eighteen test cases, same decisions as on the host | 18 of 18 match the host twin | `evidence/qnx-cases.txt` |
+| 11 | Apache 2.0 | `LICENSE` | the repo |
 
 ## What the narration does not say, on purpose
 
-- It does not say the AI answers live in the recording. The clips replay
-  the plans the model gave in one live pass on the guest, and scene 3 says
-  so out loud. The scene 6 numbers stay with the 2026-11-29 kill check,
-  because only that run covered the control cases.
-- It does not give a median answer time. The live latency run has one, 2529
-  ms, but it also has one answer out of 30 that took 9761 ms, longer than
-  the deadline (`media/latency-live-summary.csv`). A caption in scene 6 may
-  show both numbers together; neither goes in the narration alone.
+- It does not give the median answer time alone. The live latency run's median is 2529 ms, but one answer
+  of 30 took 9761 ms, longer than the deadline; paragraph 9 says both.
+- It does not present the kill check as an average: it was one live run, and the screen says "one run".
+- It does not claim device hardware or a vehicle: the guest is QNX 8.0 under QEMU/KVM, and the charger is a
+  message-level simulation.
