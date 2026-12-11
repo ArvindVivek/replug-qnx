@@ -92,6 +92,14 @@ test("mark ids resolve to their take times", () => {
   close(f.pieces[1].rate, 5.75);
 });
 
+test("a mark id may carry an offset in seconds, kept inside the take", () => {
+  assert.equal(resolveTime("ai-done+4", take), 13.25);
+  assert.equal(resolveTime("ai-start-0.5", take), 3);
+  assert.equal(resolveTime("ai-start-10", take), 0);
+  assert.equal(resolveTime("ai-done+200", take), 120);
+  assert.throws(() => resolveTime("nope+1", take), /unknown mark "nope"/);
+});
+
 test("an unknown mark id throws a clear error", () => {
   assert.throws(() => resolveTime("nope", take), /unknown mark "nope".*ai-start, ai-done/);
   const f = fitSegments([A(0, "nope")], 5, take, "p2");
@@ -138,4 +146,16 @@ test("with fixed footage the flexible stretches still obey their limits", () => 
 test("a mark may carry a value read from the screen", () => {
   const ev: TakeEvents = { ...take, events: [{ t: 1, kind: "mark", id: "job1", value: "11:40:59.671" }] };
   assert.equal(resolveTime("job1", ev), 1);
+});
+
+test("a fixed segment starts earlier toward since once until is used up", () => {
+  const f = fitSegments([{ from: 5, to: 10, kind: "action", fixed: true, until: 11, since: 2 }], 8, take);
+  assert.equal(f.ok, true);
+  close(f.pieces[0].takeFrom, 3);
+  close(f.pieces[0].takeTo, 11);
+  close(f.pieces[0].rate, 1);
+  close(f.holdSeconds, 0);
+  const g = fitSegments([{ from: 5, to: 10, kind: "action", since: 2 }], 8, take, "p5");
+  assert.equal(g.ok, false);
+  assert.match(g.problem!, /"since" needs "fixed"/);
 });

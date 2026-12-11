@@ -1,8 +1,10 @@
 // The edit decision list (EDL) for a film built on one continuous real recording of the app (the "take").
 // footage/EDL.json maps each demo scene (its id in src/data.ts, "demo") to stretches of the take; fitSegments decides
 // how fast each stretch plays so the footage fills the narrated scene exactly.
-// From hackathon-kit/templates/video/motion/src/edl.ts, plus two Replug additions: a mark may carry a `value` read
-// from the screen (a log timestamp), and a segment may be `fixed` (always 1.0x, never cut or sped up). Pure, erasable TypeScript (no enums,
+// From hackathon-kit/templates/video/motion/src/edl.ts, plus Replug additions: a mark may carry a `value` read
+// from the screen (a log timestamp), a time may be a mark plus an offset ("result1+4"), and a segment may be
+// `fixed` (always 1.0x, never cut or sped up; `until` and `since` say how far it may run on or start earlier).
+// Pure, erasable TypeScript (no enums,
 // namespaces or parameter properties): the tests run it directly in Node, scripts/take.mjs transpiles it with
 // the TypeScript compiler (any Node 20+), and Remotion bundles it for the scenes.
 
@@ -18,8 +20,9 @@ export type TakeEvents = { take: "take.mp4"; width: number; height: number; seco
 /**
  * fixed: the stretch plays at exactly 1.0x whatever the scene length (no speed-up, no slow-down, no badge).
  * until: with fixed, the stretch may run on past `to` (at 1.0x) up to this time to fill a longer scene.
+ * since: with fixed, the stretch may start before `from` (at 1.0x), back to this time, when `until` is used up.
  */
-export type Segment = { from: number | string; to: number | string; kind: "action" | "wait"; audio?: boolean; fixed?: boolean; until?: number | string };
+export type Segment = { from: number | string; to: number | string; kind: "action" | "wait"; audio?: boolean; fixed?: boolean; until?: number | string; since?: number | string };
 /** footage/EDL.json, written by hand after recording. Key = scene id as in src/data.ts ("demo"). */
 export type Edl = { scenes: Record<string, Segment[]> };
 
@@ -33,15 +36,17 @@ export const MIN_ACTION_RATE = 0.9; // slowed more than 10% the cursor looks slu
 export const MAX_WAIT_RATE = 12; // waiting (a spinner, a model thinking) may be squeezed hard, but past 12x it flickers
 export const MAX_HOLD = 1.5; // a freeze on the last frame longer than this reads as a stalled video
 
-/** A take time in seconds, or the time of a named mark from take.events.json. */
+/** A take time in seconds, or the time of a named mark from take.events.json, optionally offset in seconds ("result1+4", "ready2-0.5"). */
 export function resolveTime(v: number | string, events: TakeEvents): number {
   if (typeof v === "number") return v;
-  const m = events.events.find((e) => e.kind === "mark" && e.id === v);
+  const o = /^(.*?)([+-]\d+(?:\.\d+)?)$/.exec(v);
+  const id = o ? o[1] : v;
+  const m = events.events.find((e) => e.kind === "mark" && e.id === id);
   if (!m) {
     const known = events.events.flatMap((e) => (e.kind === "mark" ? [e.id] : []));
-    throw new Error(`unknown mark "${v}" (take.events.json has: ${known.length ? known.join(", ") : "no marks"})`);
+    throw new Error(`unknown mark "${id}" (take.events.json has: ${known.length ? known.join(", ") : "no marks"})`);
   }
-  return m.t;
+  return Math.min(events.seconds, Math.max(0, m.t + (o ? Number(o[2]) : 0)));
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -54,21 +59,24 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
  *  4. if the footage is still short with waits at 1x, actions slow to no less than 0.9x;
  *  5. any time left is a freeze on the last frame (holdSeconds), at most 1.5 s.
  * Fixed segments are taken out first: they play at 1.0x, and when the scene is longer than all the footage at
- * 1x they run on toward their `until` before any other rule applies.
+ * 1x they run on toward their `until` (last segment first), then start earlier toward their `since` (first
+ * segment first), before any other rule applies.
  * `id` only names the scene in problem messages.
  */
 export function fitSegments(segs: Segment[], sceneSeconds: number, events: TakeEvents, id = "this scene"): Fit {
   const bad = (problem: string): Fit => ({ pieces: [], holdSeconds: 0, ok: false, problem });
   if (segs.length === 0) return bad(`scene ${id} has no EDL segments`);
-  const spans: { from: number; to: number; kind: "action" | "wait"; audio: boolean; fixed: boolean; until: number }[] = [];
+  const spans: { from: number; to: number; kind: "action" | "wait"; audio: boolean; fixed: boolean; until: number; since: number }[] = [];
   for (const s of segs) {
     let from: number;
     let to: number;
     let until: number;
+    let since: number;
     try {
       from = resolveTime(s.from, events);
       to = resolveTime(s.to, events);
       until = s.until === undefined ? to : resolveTime(s.until, events);
+      since = s.since === undefined ? from : resolveTime(s.since, events);
     } catch (e) {
       return bad(`scene ${id}: ${(e as Error).message}`);
     }
@@ -76,8 +84,10 @@ export function fitSegments(segs: Segment[], sceneSeconds: number, events: TakeE
     if (from < 0 || to > events.seconds + 0.05) return bad(`scene ${id}: segment ${from} s to ${to} s is outside the ${events.seconds.toFixed(2)} s take`);
     if (s.until !== undefined && !s.fixed) return bad(`scene ${id}: "until" needs "fixed"`);
     if (until < to) return bad(`scene ${id}: segment until ${until} s is before its end ${to} s`);
+    if (s.since !== undefined && !s.fixed) return bad(`scene ${id}: "since" needs "fixed"`);
+    if (since > from) return bad(`scene ${id}: segment since ${since} s is after its start ${from} s`);
     const end = Math.min(to, events.seconds);
-    spans.push({ from, to: end, kind: s.kind, audio: s.audio === true, fixed: s.fixed === true, until: Math.max(end, Math.min(until, events.seconds)) });
+    spans.push({ from, to: end, kind: s.kind, audio: s.audio === true, fixed: s.fixed === true, until: Math.max(end, Math.min(until, events.seconds)), since: Math.max(0, since) });
   }
   const S = sceneSeconds;
   const flex = spans.filter((s) => !s.fixed);
@@ -94,6 +104,13 @@ export function fitSegments(segs: Segment[], sceneSeconds: number, events: TakeE
     sp.to += more;
     slack -= more;
   }
+  for (let i = 0; i < spans.length && slack > 0; i++) {
+    const sp = spans[i];
+    if (!sp.fixed) continue;
+    const more = Math.min(slack, sp.from - sp.since);
+    sp.from -= more;
+    slack -= more;
+  }
   const F = spans.filter((s) => s.fixed).reduce((a, s) => a + s.to - s.from, 0);
   const SF = S - F; // what the flexible stretches must fill
 
@@ -103,7 +120,7 @@ export function fitSegments(segs: Segment[], sceneSeconds: number, events: TakeE
   if (flex.length === 0) {
     hold = Math.max(0, SF);
     if (hold < 1e-6) hold = 0;
-    if (hold > MAX_HOLD) return { ...bad(`scene ${id} is ${hold.toFixed(1)} s longer than its fixed footage: move its "until" later or shorten the paragraph`), holdSeconds: r3(hold) };
+    if (hold > MAX_HOLD) return { ...bad(`scene ${id} is ${hold.toFixed(1)} s longer than its fixed footage: move its "until" later or its "since" earlier, or shorten the paragraph`), holdSeconds: r3(hold) };
   } else if (A > SF) {
     // Rule 2: the actions alone overflow the scene.
     actionRate = SF > 0 ? A / SF : Infinity;
