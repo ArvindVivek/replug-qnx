@@ -181,3 +181,6 @@ fs.writeFileSync(path.join(gen, 'tables.json'), JSON.stringify(tables));
 fs.writeFileSync(path.join(gen, 'flames.json'), JSON.stringify(flames));
 fs.writeFileSync(path.join(gen, 'manifest.json'), JSON.stringify({ voiceover, brand }, null, 1));
 console.log(`prep: ${Object.keys(clips).length} clips, ${Object.keys(flames).length} flame graphs, brand [${brand.join(', ')}], voiceover ${voiceover ? 'present (out/voice-clean.wav)' : 'absent (captions on)'}`);
+
+// The demo take last: it writes into the folders cleared above.
+await (await import('./take.mjs')).runTake();
