@@ -1,29 +1,31 @@
-// The whole video: one Sequence per scene from data.ts, a persistent header and timeline rule, and either the
-// recorded voiceover (when video/voiceover.mp3 exists) or burned-in captions (when it does not).
+// The whole film: one Sequence per scene from data.ts, the eight-second axis in the band under the stage for the
+// whole film, and either the recorded voiceover (when video/voiceover.mp3 exists) or burned-in captions.
+// Graphic scenes carry the full header (name, scene, "running on QNX 8.0"); scenes on the take give the stage the
+// whole top of the frame and carry a compact QNX badge in the right margin instead.
 // Scenes change with a left-to-right wipe (14 frames); the scene underneath stays put until the wipe has passed.
 import React from 'react';
 import { Audio, Sequence, staticFile, useCurrentFrame } from 'remotion';
-import { product, scenes } from './data';
+import { product, scenes, takeScenes } from './data';
 import { LayoutAudit } from './kit/Audit';
-import { easeOut, FPS, motion } from './kit/theme';
+import { AxisBand } from './kit/AxisBand';
+import { color, easeOut, font, FPS, motion, tw, type } from './kit/theme';
 import { sceneFrames, sceneFrom } from './kit/timing';
-import { Backdrop, Captions, hasVoiceover, Header, SceneRule } from './kit/UI';
-import { S1Problem } from './scenes/S1Problem';
-import { S2What } from './scenes/S2What';
-import { S3F01 } from './scenes/S3F01';
-import { S4Deadline } from './scenes/S4Deadline';
-import { S5Safety } from './scenes/S5Safety';
-import { S6Result } from './scenes/S6Result';
-import { S7Measured } from './scenes/S7Measured';
+import { Backdrop, Captions, hasVoiceover, Header, QnxLogo } from './kit/UI';
+import { Design, End, Measured, Problem, Result } from './scenes/graphics';
+import { Deadline, Fallback, Policy, Retry, Safety, Setup } from './scenes/takes';
 
 const pictures: Record<string, React.FC> = {
-  problem: S1Problem,
-  what: S2What,
-  f01: S3F01,
-  deadline: S4Deadline,
-  safety: S5Safety,
-  result: S6Result,
-  measured: S7Measured,
+  problem: Problem,
+  setup: Setup,
+  retry: Retry,
+  design: Design,
+  deadline: Deadline,
+  fallback: Fallback,
+  safety: Safety,
+  policy: Policy,
+  result: Result,
+  measured: Measured,
+  end: End,
 };
 
 export const totalFrames = Math.round(scenes[scenes.length - 1].end * FPS);
@@ -41,12 +43,28 @@ const Wipe: React.FC<{ first: boolean; own: number; children: React.ReactNode }>
   );
 };
 
+/** On the take: the QNX logo over "8.0" and "guest" in the right margin beside the stage (1746 to 1840), where
+ * nothing of the take is and the text stays inside the 80 px side margin. */
+const CompactBadge: React.FC<{ opacity: number }> = ({ opacity }) => (
+  <div data-audit="chrome" style={{ position: 'absolute', left: 1752, top: 14, width: 86, padding: '12px 0', borderRadius: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, lineHeight: '34px', background: 'rgba(7,17,31,0.92)', border: `2px solid ${color.line}`, fontFamily: font.sans, fontSize: type.small, fontWeight: 600, color: color.ink, whiteSpace: 'nowrap', boxSizing: 'border-box', opacity }}>
+    <QnxLogo height={20} />
+    <span style={{ marginTop: 6 }}>8.0</span>
+    <span>guest</span>
+  </div>
+);
+
 export type VideoProps = { captions: 'auto' | 'on' | 'off'; audit?: boolean };
 
 export const Video: React.FC<VideoProps> = ({ captions, audit }) => {
   const frame = useCurrentFrame();
   const current = scenes.find((s) => frame >= sceneFrom(s) && frame < sceneFrom(s) + sceneFrames(s)) ?? scenes[scenes.length - 1];
   const showCaptions = captions === 'on' || (captions === 'auto' && !hasVoiceover);
+  // The header follows the wipe: it fades in with a graphic scene and out with it.
+  const onTake = takeScenes.includes(current.id);
+  const prevTake = scenes.indexOf(current) > 0 && takeScenes.includes(scenes[scenes.indexOf(current) - 1].id);
+  const enter = scenes.indexOf(current) === 0 ? 1 : tw(frame, sceneFrom(current), motion.wipe);
+  const headerA = onTake || current.id === 'end' ? 0 : prevTake || scenes.indexOf(current) === 0 ? enter : 1;
+  const badgeA = onTake ? (prevTake ? 1 : enter) : 0;
   return (
     <Backdrop>
       <div id="replug-root" style={{ position: 'absolute', inset: 0 }}>
@@ -64,8 +82,9 @@ export const Video: React.FC<VideoProps> = ({ captions, audit }) => {
             </Sequence>
           );
         })}
-        <Header product={product.name} label={current.label} target={product.target} />
-        <SceneRule marks={scenes.map(sceneFrom).slice(1)} total={totalFrames} />
+        {headerA > 0 ? <Header product={product.name} label={current.label} target={product.target} opacity={headerA} /> : null}
+        {badgeA > 0 ? <CompactBadge opacity={badgeA} /> : null}
+        <AxisBand />
         {showCaptions ? <Captions scenes={scenes} /> : null}
         {audit ? <LayoutAudit rootId="replug-root" /> : null}
       </div>

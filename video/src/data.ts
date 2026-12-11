@@ -1,13 +1,11 @@
 // Everything entry-specific that is not picture: the timeline, the narration and every number on screen.
 // Each number names the file it came from (evidence/ is in the repo root; paths below are from there).
-// The QNX timing numbers are from the quiet-machine run of 2026-12-01. After a new run, change them here
-// and nowhere else; the checks at the bottom stop the render if a number and its source disagree in shape.
-import clipsJson from './generated/clips.json';
-import type { ClipData } from './kit/Terminal';
+// The film is "Eight seconds" (qnx-hackathon docs/15-demo-take-films.md, section 5): eleven paragraphs, six of
+// them on the recorded take (footage/take.mp4, fitted by footage/EDL.json). Numbers shown over the take come
+// from the take's own marks (footage/take.events.json); the evidence numbers below appear only in graphic scenes.
 import { withVoice, type SceneSpec } from './kit/timing';
 import voiceTiming from './voice-timing.json';
-
-export const clips = clipsJson as unknown as Record<'programs' | 'f01' | 'deadline' | 'safety' | 'probe' | 'policy', ClipData>;
+import { DEMO } from './kit/demo';
 
 export const product = {
   name: 'replug',
@@ -20,73 +18,109 @@ export const product = {
   event: 'QNX Global Hackathon 2026',
 };
 
-/** Required on-screen text, word for word from docs/voiceover-script.md "What must be on screen". */
+/** Required on-screen text (doc 15, section 5): disclosure chips and labels. */
 export const captions = {
   target: 'QNX 8.0 in a QEMU/KVM virtual machine, not device hardware',
   simulation: 'message-level charger simulation',
-  replay: "plan replayed from a live run, 2026-11-30 · no model call here",
-  result: 'live model run, 2026-11-29, one run',
-  vm: 'virtual machine, no vehicle',
+  live: 'live model call',
+  replay: 'recorded answer, replayed',
+  injected: 'unsafe plan injected for the test',
+  oneRun: 'one run',
+  vehicle: 'no vehicle',
 };
 
-// Scene times and words are copied from docs/voiceover-script.md. To re-time a scene, change its
-// start and end here (and the scenes after it); cues inside a scene follow the words automatically.
+/** Scenes that show the take (they have an entry in footage/EDL.json); the others are graphic scenes. */
+export const takeScenes = ['setup', 'retry', 'deadline', 'fallback', 'safety', 'policy'];
+
+// Scene times and words are copied from docs/voiceover-script.md. The times are the planned map (doc 15,
+// section 5.1); a recorded voice replaces them (npm run voice). Cues inside a scene follow the words.
 const baseScenes: SceneSpec[] = [
   {
     id: 'problem',
     label: 'The problem',
     start: 0,
-    end: 20,
+    end: 12,
     narration:
-      "A driver connects the cable at a working fast charger on a late weekday evening, and the session ends without any energy delivered, although the charger reports no fault. The California Energy Commission tested 1,754 fast-charging ports, and six percent of the attempts at working chargers ended in this way.",
+      'A driver plugs in at a working fast charger, and no energy flows, although the charger reports no fault. A California study found that six in a hundred attempts at working chargers end this way.',
   },
   {
-    id: 'what',
-    label: 'What Replug is',
-    start: 20,
-    end: 50,
+    id: 'setup',
+    label: 'Live on QNX',
+    start: 12,
+    end: 28,
     narration:
-      "Charging software today answers such failures with a lookup table. The industry's version lists 74 failure types with one fixed retry each, and its authors leave choosing a retry case by case as future work. Replug attempts that missing step. It runs in the vehicle on QNX and asks an AI model what to try next, but treats the answer as a suggestion that must pass fixed checks before anything is carried out.",
+      'Replug runs on QNX 8.0 in a virtual machine, with the charger simulated on the host. The retry daemon, evccd, starts with an eight-second deadline. The process list shows its session thread at priority forty and the planner, which consults the AI model, at priority ten.',
   },
   {
-    id: 'f01',
-    label: 'Live on QNX: fault F01',
-    start: 50,
-    end: 92,
+    id: 'retry',
+    label: 'Live on QNX: a retry',
+    start: 28,
+    end: 47,
     narration:
-      "The demonstration runs on QNX 8.0 in a virtual machine. The retry daemon, evccd, controls the charging attempt, and the planner, which consults the model, waits on it at a lower priority. The simulated charger rejects the newest protocol, and the table would retry with the same settings and fail again. Instead, evccd starts an eight-second timer and passes the failure to the planner. After about 3.6 seconds a plan returns, passes the safety checks written in C, and the retry succeeds. In this recording the planner replays the model's answer from a live run on this system, so no model is called.",
+      'When the cable is connected, the first attempt fails on a protocol error, and evccd passes the job to the planner. This model call is live. After 3.6 seconds a plan returns, passes the checks written in C, and the second attempt charges at 200 amperes.',
+  },
+  {
+    id: 'design',
+    label: 'The design',
+    start: 47,
+    end: 61,
+    narration:
+      'The model never acts on its own. The planner sends each job through a bridge on the host, every answer must pass fixed checks in C, and a QNX timer limits the wait to eight seconds.',
   },
   {
     id: 'deadline',
     label: 'Live on QNX: the deadline',
-    start: 92,
-    end: 112,
+    start: 61,
+    end: 85,
     narration:
-      "The deadline is tested next. With the planner delayed by ten seconds, a QNX timer fires at eight seconds and evccd falls back to the table. When the late plan arrives, it is refused. Across ten runs, the timer was never more than about a millisecond from its target.",
+      'The deadline is tested next. The planner is restarted with a ten-second delay, and the same fault is triggered. This time the answer is a recorded one, and the planner holds it. Eight seconds after the job was sent, the QNX timer fires, one millisecond late, and evccd falls back to the table.',
+  },
+  {
+    id: 'fallback',
+    label: 'Live on QNX: the fallback',
+    start: 85,
+    end: 99,
+    narration:
+      'The table only repeats the same settings, so this session ends without any charge. The planner still waits at priority ten, below evccd, and cannot delay it. When the late plan finally arrives, evccd refuses it.',
   },
   {
     id: 'safety',
     label: 'Live on QNX: safety',
-    start: 112,
-    end: 128,
+    start: 99,
+    end: 117,
     narration:
-      "The C checks also discard any unsafe plan, and a fault such as a welded contactor is never sent to the AI at all. In addition, a QNX security policy prevents the planner from opening the charge-port device.",
+      'Two safety cases follow. In the first, an unsafe plan is injected for the test, and the checks in C discard it as out of range. In the second, the charger reports a welded contactor, and evccd stops at once, without a retry and without asking the model.',
+  },
+  {
+    id: 'policy',
+    label: 'Live on QNX: the policy',
+    start: 117,
+    end: 131,
+    narration:
+      "Finally, a QNX security policy confines the planner. A program running under the planner's security type may open the interface of evccd, but the system refuses to let it open the charge-port device.",
   },
   {
     id: 'result',
-    label: 'The real result',
-    start: 128,
-    end: 151,
+    label: 'The result',
+    start: 131,
+    end: 148,
     narration:
-      "Whether the model adds value was evaluated on ten faults, half of which the prompt had never been tuned on. The best fixed table repaired two of them. The table combined with Claude repaired all ten, and no control case was broken. This was a single run and should not be read as an average.",
+      'In one live evaluation on ten faults, half held out from tuning, the best fixed table repaired two, and the table with the model repaired all ten without breaking a control case. A typical answer took 2.5 seconds, and one in thirty exceeded the deadline.',
   },
   {
     id: 'measured',
     label: 'Measured on QNX',
-    start: 151,
-    end: 172,
+    start: 148,
+    end: 161,
     narration:
-      "On the QNX guest, all 18 test cases run end to end and reach the same decisions as on the development machine, and 472 unit checks pass on the target. The platform is a virtual machine, and no vehicle was involved. Replug is open source for anyone who wishes to examine it.",
+      'Across ten deadline runs, the timer fired one millisecond after its target every time, and all eighteen test cases on QNX reached the same decisions as on the host. No vehicle was involved.',
+  },
+  {
+    id: 'end',
+    label: 'Open source',
+    start: 161,
+    end: 173,
+    narration: 'Replug is open source under the Apache 2.0 license, and every number in this film comes from a recorded run.',
   },
 ];
 
@@ -168,16 +202,31 @@ export const numbers = {
   },
 };
 
-// ---- the F01 timeline on the axis, in seconds after "job 1 ready" ----------------------------------
-export const f01Events = [
-  { at: 0, label: 'attempt 1 failed', tone: 'fail', row: 0 },
-  { at: 0, label: 'job sent to planner', tone: 'accent', row: 1 },
-  { at: numbers.f01.planReturnedMs / 1000, label: `plan returned ${numbers.f01.planReturnedMs.toLocaleString('en-US').replace(',', ' ')} ms`, tone: 'accent', row: 0 },
-  { at: numbers.f01.planReturnedMs / 1000, label: 'checks passed', tone: 'pass', row: 1 },
-  { at: numbers.f01.retryOkMs / 1000, label: 'retry succeeded', tone: 'pass', row: 2 },
-] as const;
+// ---- numbers read from the take ---------------------------------------------------------------
+// The axis and the callouts over the take use the log timestamps on screen (the `value` of a mark in
+// footage/take.events.json), never the take's own clock: the guest's log has 1 ms resolution.
+const clock = (id: string): number => {
+  const m = DEMO.events?.events.find((e) => e.kind === 'mark' && e.id === id);
+  const v = m && m.kind === 'mark' ? m.value : undefined;
+  if (!v) throw new Error(`take mark "${id}" has no value (footage/take.events.json)`);
+  const [h, mi, sec] = v.split(':').map(Number);
+  return h * 3600 + mi * 60 + sec;
+};
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+// "plan 1 refused: late" is on screen at 22:39:23.282 (mark refused, take 66.70 s); its mark carries no value
+// because the line is read here, once: 13.316 s after "job 1 sent" at 22:39:09.966.
+const REFUSED_CLOCK = 22 * 3600 + 39 * 60 + 23.282;
+export const takeFacts = {
+  /** job 1 sent to the planner until the plan passed the checks, live model call (seconds). */
+  run1: r3(clock('plan1') - clock('job1')),
+  /** job 1 sent until "AI late, using table": when the QNX timer fired (seconds). */
+  run2: r3(clock('deadline') - clock('job2')),
+  /** job 1 sent until evccd refused the late plan (seconds). */
+  refusedAt: r3(REFUSED_CLOCK - clock('job2')),
+};
 
 // ---- checks: a number must agree with the others that are derived from it --------------------------------
 if (numbers.qnx.unitCore + numbers.qnx.unitEvcc !== 472) throw new Error('472 unit checks = 183 + 289');
 if (numbers.modes.find((m) => m.key === 'ai')?.fixed !== numbers.faults.total) throw new Error('Table + Claude must repair all faults');
+if (Math.round(takeFacts.run2 * 1000) !== numbers.deadline.firedMs) throw new Error('the take must show the measured 8001 ms');
 if (numbers.deadline.firedMs - numbers.deadline.errorMs !== numbers.deadlineMs.value) throw new Error('deadline error = fired - 8000');

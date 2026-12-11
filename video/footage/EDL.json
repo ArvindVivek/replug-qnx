@@ -1,0 +1,28 @@
+{
+  "scenes": {
+    "setup": [
+      { "from": 0, "to": "plug1-0.5", "kind": "action" }
+    ],
+    "retry": [
+      { "from": "plug1-0.5", "to": "charging", "kind": "action", "fixed": true, "freeze": 0.333 },
+      { "from": "charging", "to": "result1+4", "kind": "action", "fixed": true, "until": "start2" }
+    ],
+    "deadline": [
+      { "from": "ready2-0.5", "to": "deadline", "kind": "action", "fixed": true, "since": "start2", "freeze": 0.333 },
+      { "from": "deadline", "to": "deadline+2", "kind": "action", "fixed": true }
+    ],
+    "fallback": [
+      { "from": "deadline+2", "to": "refused+3", "kind": "action", "fixed": true, "until": "start3-0.3" }
+    ],
+    "safety": [
+      { "from": "start3-0.3", "to": "plug3-0.3", "kind": "wait" },
+      { "from": "plug3-0.3", "to": "reject+3", "kind": "action" },
+      { "from": "reject+3", "to": "plug4-0.3", "kind": "wait" },
+      { "from": "plug4-0.3", "to": "hardstop+3", "kind": "action" }
+    ],
+    "policy": [
+      { "from": "sec1-2.5", "to": "sec1", "kind": "wait" },
+      { "from": "sec1", "to": "denied+2.4", "kind": "action" }
+    ]
+  }
+}

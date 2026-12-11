@@ -2,58 +2,5 @@
   "output": "out/replug-demo-draft.mp4",
   "thumbnail": "../media/thumbnail.png",
   "voiceover": "voiceover.mp3",
-  "brandDir": "assets/brand",
-  "clips": [
-    {
-      "id": "programs",
-      "file": "clips/01-three-programs.cast",
-      "wrap": 100,
-      "compactSlog": true
-    },
-    {
-      "id": "f01",
-      "file": "clips/02-f01-retry.cast",
-      "wrap": 100,
-      "compactSlog": true
-    },
-    {
-      "id": "deadline",
-      "file": "clips/03-deadline.cast",
-      "wrap": 100,
-      "compactSlog": true
-    },
-    {
-      "id": "safety",
-      "file": "clips/04-unsafe-plan-and-hard-stop.cast",
-      "wrap": 100,
-      "compactSlog": true
-    },
-    {
-      "id": "probe",
-      "file": "clips/06-probe-and-unit-tests.cast",
-      "wrap": 100,
-      "compactSlog": true
-    },
-    {
-      "id": "policy",
-      "file": "clips/07-security-policy.cast",
-      "wrap": 100,
-      "compactSlog": true
-    }
-  ],
-  "flames": [],
-  "tables": [
-    {
-      "id": "tableRows",
-      "file": "../evidence/host-rows.txt",
-      "sep": "|",
-      "cols": [
-        "row",
-        "retryable",
-        "action",
-        "retries",
-        "failure"
-      ]
-    }
-  ]
+  "brandDir": "assets/brand"
 }
