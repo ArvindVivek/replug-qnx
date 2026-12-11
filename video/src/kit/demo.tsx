@@ -80,7 +80,7 @@ function takeAt(pieces: Piece[], sec: number): { take: number; rate: number } {
   return { take: last ? last.takeTo : 0, rate: 0 }; // the hold at the end
 }
 function sceneOf(pieces: Piece[], t: number): number | null {
-  for (const p of pieces) if (t >= p.takeFrom - 1e-6 && t <= p.takeTo + 1e-6) return p.sceneFrom + (t - p.takeFrom) / p.rate;
+  for (const p of pieces) if (p.rate > 0 && t >= p.takeFrom - 1e-6 && t <= p.takeTo + 1e-6) return p.sceneFrom + (t - p.takeFrom) / p.rate;
   return null;
 }
 
@@ -215,9 +215,14 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
   const src = staticFile(`footage/${ev.take}`);
   const last = fit.pieces[fit.pieces.length - 1];
   const holdFrom = Math.round(last.sceneTo * FPS);
-  const video = (p: Piece) => (
-    <OffthreadVideo src={src} trimBefore={Math.round(p.takeFrom * FPS)} playbackRate={p.rate} muted={!p.audio} style={{ width: '100%', height: '100%', display: 'block' }} />
+  const still = (t: number) => (
+    <Freeze frame={0}>
+      <OffthreadVideo src={src} trimBefore={Math.max(0, Math.round(t * FPS) - 1)} muted style={{ width: '100%', height: '100%', display: 'block' }} />
+    </Freeze>
   );
+  const video = (p: Piece) => (p.rate === 0 ? still(p.takeFrom) : (
+    <OffthreadVideo src={src} trimBefore={Math.round(p.takeFrom * FPS)} playbackRate={p.rate} muted={!p.audio} style={{ width: '100%', height: '100%', display: 'block' }} />
+  ));
   const radius = kind === 'phone' ? 46 : kind === 'browser' ? '0 0 12px 12px' : kind === 'window' ? 10 : '0 0 10px 10px';
   return (
     <Ctx.Provider value={value}>
@@ -236,9 +241,7 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
             })}
             {fit.holdSeconds > 0 ? (
               <Sequence from={holdFrom} layout="none">
-                <Freeze frame={0}>
-                  <OffthreadVideo src={src} trimBefore={Math.max(0, Math.round(last.takeTo * FPS) - 1)} muted style={{ width: '100%', height: '100%', display: 'block' }} />
-                </Freeze>
+                {still(last.takeTo)}
               </Sequence>
             ) : null}
           </div>

@@ -21,12 +21,15 @@ export type TakeEvents = { take: "take.mp4"; width: number; height: number; seco
  * fixed: the stretch plays at exactly 1.0x whatever the scene length (no speed-up, no slow-down, no badge).
  * until: with fixed, the stretch may run on past `to` (at 1.0x) up to this time to fill a longer scene.
  * since: with fixed, the stretch may start before `from` (at 1.0x), back to this time, when `until` is used up.
+ * freeze: hold the stretch's last frame for this many seconds (at most MAX_FREEZE, 12 frames) before the next
+ *   stretch: a beat on the frame where the result appears. It counts as fixed time, and becomes a piece with
+ *   rate 0 (takeFrom = takeTo).
  */
-export type Segment = { from: number | string; to: number | string; kind: "action" | "wait"; audio?: boolean; fixed?: boolean; until?: number | string; since?: number | string };
+export type Segment = { from: number | string; to: number | string; kind: "action" | "wait"; audio?: boolean; fixed?: boolean; until?: number | string; since?: number | string; freeze?: number };
 /** footage/EDL.json, written by hand after recording. Key = scene id as in src/data.ts ("demo"). */
 export type Edl = { scenes: Record<string, Segment[]> };
 
-/** One stretch of the take placed in the scene. All times in seconds. */
+/** One stretch of the take placed in the scene. All times in seconds. rate 0: a freeze on takeFrom (= takeTo). */
 export type Piece = { takeFrom: number; takeTo: number; rate: number; sceneFrom: number; sceneTo: number; kind: "action" | "wait"; audio: boolean };
 export type Fit = { pieces: Piece[]; holdSeconds: number; ok: boolean; problem?: string };
 
@@ -35,6 +38,7 @@ export const MAX_ACTION_RATE = 1.15; // a click or typing sped up more than 15% 
 export const MIN_ACTION_RATE = 0.9; // slowed more than 10% the cursor looks sluggish
 export const MAX_WAIT_RATE = 12; // waiting (a spinner, a model thinking) may be squeezed hard, but past 12x it flickers
 export const MAX_HOLD = 1.5; // a freeze on the last frame longer than this reads as a stalled video
+export const MAX_FREEZE = 0.4; // a beat inside the footage: 12 frames at 30 fps
 
 /** A take time in seconds, or the time of a named mark from take.events.json, optionally offset in seconds ("result1+4", "ready2-0.5"). */
 export function resolveTime(v: number | string, events: TakeEvents): number {
@@ -66,7 +70,7 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 export function fitSegments(segs: Segment[], sceneSeconds: number, events: TakeEvents, id = "this scene"): Fit {
   const bad = (problem: string): Fit => ({ pieces: [], holdSeconds: 0, ok: false, problem });
   if (segs.length === 0) return bad(`scene ${id} has no EDL segments`);
-  const spans: { from: number; to: number; kind: "action" | "wait"; audio: boolean; fixed: boolean; until: number; since: number }[] = [];
+  const spans: { from: number; to: number; kind: "action" | "wait"; audio: boolean; fixed: boolean; until: number; since: number; freeze: number }[] = [];
   for (const s of segs) {
     let from: number;
     let to: number;
@@ -86,10 +90,14 @@ export function fitSegments(segs: Segment[], sceneSeconds: number, events: TakeE
     if (until < to) return bad(`scene ${id}: segment until ${until} s is before its end ${to} s`);
     if (s.since !== undefined && !s.fixed) return bad(`scene ${id}: "since" needs "fixed"`);
     if (since > from) return bad(`scene ${id}: segment since ${since} s is after its start ${from} s`);
+    const fz = s.freeze ?? 0;
+    if (!(fz >= 0 && fz <= MAX_FREEZE + 1e-9)) return bad(`scene ${id}: a freeze of ${fz} s is outside 0 to ${MAX_FREEZE} s (12 frames)`);
+    if (fz > 0 && s.until !== undefined) return bad(`scene ${id}: a segment with a freeze cannot have "until" (the frozen frame would move)`);
     const end = Math.min(to, events.seconds);
-    spans.push({ from, to: end, kind: s.kind, audio: s.audio === true, fixed: s.fixed === true, until: Math.max(end, Math.min(until, events.seconds)), since: Math.max(0, since) });
+    spans.push({ from, to: end, kind: s.kind, audio: s.audio === true, fixed: s.fixed === true, until: Math.max(end, Math.min(until, events.seconds)), since: Math.max(0, since), freeze: fz });
   }
-  const S = sceneSeconds;
+  const Z = spans.reduce((a, s) => a + s.freeze, 0); // freezes: fixed time with no footage
+  const S = sceneSeconds - Z;
   const flex = spans.filter((s) => !s.fixed);
   const F0 = spans.filter((s) => s.fixed).reduce((a, s) => a + s.to - s.from, 0);
   const A = flex.filter((s) => s.kind === "action").reduce((a, s) => a + s.to - s.from, 0);
@@ -148,8 +156,12 @@ export function fitSegments(segs: Segment[], sceneSeconds: number, events: TakeE
     const d = (s.to - s.from) / rate;
     pieces.push({ takeFrom: r3(s.from), takeTo: r3(s.to), rate: r3(rate), sceneFrom: r3(t), sceneTo: r3(t + d), kind: s.kind, audio: s.audio });
     t += d;
+    if (s.freeze > 0) {
+      pieces.push({ takeFrom: r3(s.to), takeTo: r3(s.to), rate: 0, sceneFrom: r3(t), sceneTo: r3(t + s.freeze), kind: s.kind, audio: false });
+      t += s.freeze;
+    }
   }
-  // Snap the last piece so the pieces cover [0, S - hold] exactly despite rounding.
-  pieces[pieces.length - 1].sceneTo = r3(S - hold);
+  // Snap the last piece so the pieces cover [0, scene - hold] exactly despite rounding.
+  pieces[pieces.length - 1].sceneTo = r3(sceneSeconds - hold);
   return { pieces, holdSeconds: r3(hold), ok: true };
 }

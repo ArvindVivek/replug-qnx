@@ -159,3 +159,22 @@ test("a fixed segment starts earlier toward since once until is used up", () => 
   assert.equal(g.ok, false);
   assert.match(g.problem!, /"since" needs "fixed"/);
 });
+
+test("a freeze holds a stretch's last frame as a rate-0 piece and counts as fixed time", () => {
+  const f = fitSegments([{ from: 2, to: 10, kind: "action", fixed: true, freeze: 0.333 }, { from: 10, to: 14, kind: "action", fixed: true, until: 20 }], 13, take);
+  assert.equal(f.ok, true);
+  assert.equal(f.pieces.length, 3);
+  assert.deepEqual([f.pieces[1].takeFrom, f.pieces[1].takeTo, f.pieces[1].rate], [10, 10, 0]);
+  close(f.pieces[1].sceneTo - f.pieces[1].sceneFrom, 0.333);
+  close(f.pieces[2].takeTo, 14 + (13 - 0.333 - 12)); // the second stretch runs on by what is left
+  contiguous(f.pieces, 13);
+});
+
+test("a freeze over 12 frames, or with until, fails", () => {
+  const f = fitSegments([{ from: 2, to: 10, kind: "action", fixed: true, freeze: 0.5 }], 8.5, take, "p3");
+  assert.equal(f.ok, false);
+  assert.match(f.problem!, /scene p3: a freeze of 0.5 s is outside/);
+  const g = fitSegments([{ from: 2, to: 10, kind: "action", fixed: true, until: 12, freeze: 0.3 }], 8.3, take, "p3");
+  assert.equal(g.ok, false);
+  assert.match(g.problem!, /cannot have "until"/);
+});
