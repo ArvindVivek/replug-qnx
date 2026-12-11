@@ -13,8 +13,8 @@
 // `fit` instead of `scene` plays a fit computed elsewhere.
 // Replug: the take sits on the stage (doc 15 section 5.2): 1574x886 px, top-centred at the top edge, so the
 // tmux status line is the film's header; the 44 px band under it holds the eight-second axis (AxisBand).
-// The side margins are too narrow for the kit's side cards, so the SpeedBadge and the LatencyTimer sit inside
-// the stage at the top right of the log pane, below the status line, and the ArchPip uses the left margin.
+// The side margins are too narrow for the kit's side cards, so the SpeedBadge and the LatencyTimer take a `pos`
+// inside the stage (an empty part of the host pane), and the scenes draw their own diagram row (scenes/takeParts).
 import React, { createContext, useContext, useMemo } from 'react';
 import { AbsoluteFill, Freeze, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame } from 'remotion';
 import raw from '../generated/take.json';
@@ -74,12 +74,12 @@ function layout(kind: FrameKind, tw: number, th: number): { outer: Rect; area: R
 }
 
 // ---------- take time <-> scene time ----------
-function takeAt(pieces: Piece[], sec: number): { take: number; rate: number } {
+export function takeAt(pieces: Piece[], sec: number): { take: number; rate: number } {
   for (const p of pieces) if (sec < p.sceneTo) return { take: p.takeFrom + Math.max(0, sec - p.sceneFrom) * p.rate, rate: p.rate };
   const last = pieces[pieces.length - 1];
   return { take: last ? last.takeTo : 0, rate: 0 }; // the hold at the end
 }
-function sceneOf(pieces: Piece[], t: number): number | null {
+export function sceneOf(pieces: Piece[], t: number): number | null {
   for (const p of pieces) if (p.rate > 0 && t >= p.takeFrom - 1e-6 && t <= p.takeTo + 1e-6) return p.sceneFrom + (t - p.takeFrom) / p.rate;
   return null;
 }
@@ -226,7 +226,7 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
   const radius = kind === 'phone' ? 46 : kind === 'browser' ? '0 0 12px 12px' : kind === 'window' ? 10 : '0 0 10px 10px';
   return (
     <Ctx.Provider value={value}>
-      <AbsoluteFill>
+      <AbsoluteFill data-audit="take">
         <DeviceFrame kind={kind} outer={outer} />
         <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, overflow: 'hidden', background: '#000', borderRadius: radius }}>
           <div style={{ position: 'absolute', left: area.w / 2 - cam.cx * px, top: area.h / 2 - cam.cy * px, width: ev.width * px, height: ev.height * px }}>
@@ -364,14 +364,14 @@ function sideSlot(outer: Rect, n: number): Rect | null {
 const pill: React.CSSProperties = { background: INK, color: color.ink, fontFamily: FONT, fontWeight: 650, borderRadius: 14, whiteSpace: 'nowrap', boxShadow: '0 8px 24px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.16)' };
 
 /** "N× speed" while the current piece plays faster than real time. Honesty rule: every sped-up stretch is labeled. */
-export const SpeedBadge: React.FC = () => {
+export const SpeedBadge: React.FC<{ pos?: { left: number; top: number } }> = ({ pos }) => {
   const { rate, area, outer, pieces, sceneTime } = useTake();
   if (!(rate > 1.05)) return null;
   const p = pieces.find((q) => sceneTime >= q.sceneFrom && sceneTime < q.sceneTo);
   const o = p ? fade(sceneTime, p.sceneFrom, p.sceneTo, 0.15) : 1;
   const label = rate < 2 ? rate.toFixed(1) : String(Math.round(rate));
   const slot = sideSlot(outer, 1);
-  const place: React.CSSProperties = slot ? { left: slot.x, top: slot.y, width: slot.w, boxSizing: 'border-box', justifyContent: 'center' } : { right: W - (area.x + area.w) + 18, top: area.y + STAGE_CLEAR };
+  const place: React.CSSProperties = pos ? { ...pos } : slot ? { left: slot.x, top: slot.y, width: slot.w, boxSizing: 'border-box', justifyContent: 'center' } : { right: W - (area.x + area.w) + 18, top: area.y + STAGE_CLEAR };
   return (
     <div style={{ ...pill, position: 'absolute', ...place, fontSize: 30, padding: '10px 18px', display: 'flex', alignItems: 'center', gap: 10, opacity: o }}>
       <svg width={26} height={26} viewBox="0 0 24 24"><path d="M4 5l8 7-8 7V5zm8 0l8 7-8 7V5z" fill={ACCENT} /></svg>
@@ -381,7 +381,8 @@ export const SpeedBadge: React.FC = () => {
 };
 
 /** Real elapsed take time between two marks, ticking in take time so it stays true when the footage is sped up. */
-export const LatencyTimer: React.FC<{ from: string; to: string; label?: string }> = ({ from, to, label = 'Real time' }) => {
+/** `hide`: a take time or mark from which the timer fades out; `pos`: film pixels of its top-left corner. */
+export const LatencyTimer: React.FC<{ from: string; to: string; label?: string; hide?: number | string; pos?: { left: number; top: number } }> = ({ from, to, label = 'Real time', hide, pos }) => {
   const { takeTime, events, area, outer, sceneOf: so, sceneTime } = useTake();
   const t0 = resolveTime(from, events);
   const t1 = resolveTime(to, events);
@@ -395,8 +396,10 @@ export const LatencyTimer: React.FC<{ from: string; to: string; label?: string }
       {done ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : (<><circle cx="12" cy="13" r="8" /><path d="M12 13V9M9.5 2.5h5" /></>)}
     </svg>
   );
-  const o = fade(sceneTime, start - 0.2, 1e9, 0.2);
-  if (slot)
+  const hs = hide === undefined ? null : so(resolveTime(hide, events));
+  const o = fade(sceneTime, start - 0.2, hs === null ? 1e9 : hs + 0.25, 0.25);
+  if (o <= 0) return null;
+  if (slot && !pos)
     // In the side margin: a card with the label over a large number, so it never covers the product.
     return (
       <div style={{ ...pill, position: 'absolute', left: slot.x, top: slot.y, width: slot.w, boxSizing: 'border-box', padding: '14px 18px', opacity: o, background: done ? DONE : INK, fontVariantNumeric: 'tabular-nums' }}>
@@ -405,7 +408,7 @@ export const LatencyTimer: React.FC<{ from: string; to: string; label?: string }
       </div>
     );
   return (
-    <div style={{ ...pill, position: 'absolute', right: W - (area.x + area.w) + 18, top: area.y + STAGE_CLEAR, fontSize: 32, padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 12, fontVariantNumeric: 'tabular-nums', opacity: o, background: done ? DONE : INK }}>
+    <div style={{ ...pill, position: 'absolute', ...(pos ?? { right: W - (area.x + area.w) + 18, top: area.y + STAGE_CLEAR }), fontSize: 32, padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 12, fontVariantNumeric: 'tabular-nums', opacity: o, background: done ? DONE : INK }}>
       {icon}
       {label} {v.toFixed(1)} s
     </div>
@@ -413,8 +416,11 @@ export const LatencyTimer: React.FC<{ from: string; to: string; label?: string }
 };
 
 /** A short label with a leader line to a box on the take. Dark pill, light text: readable on any footage. */
-export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom'; hold?: number }> = ({ at, text, box: boxProp, side, hold = 2.4 }) => {
-  const { events, sceneOf: so, sceneTime, toScreen, px, area } = useTake();
+/** `tone` colours the outline and the leader (default the accent; red for a refusal). `scroll`: when a log pane
+ * scrolls while the callout is up, the take time (or mark) of each scroll and how far its line moves (take px);
+ * the whole callout follows the line. */
+export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom'; hold?: number; tone?: string; scroll?: { at: number | string; dy: number }[] }> = ({ at, text, box: boxProp, side, hold = 2.4, tone = ACCENT, scroll = [] }) => {
+  const { events, sceneOf: so, sceneTime, toScreen, px, area, takeTime } = useTake();
   const t = resolveTime(at, events);
   const mark = typeof at === 'string' ? events.events.find((e) => e.kind === 'mark' && e.id === at) : undefined;
   const box = boxProp ?? (mark?.kind === 'mark' ? mark.box : undefined);
@@ -429,12 +435,14 @@ export const Callout: React.FC<{ at: number | string; text: string; box?: [numbe
   if (!box) {
     return <div style={{ ...pill, position: 'absolute', left: area.x + area.w / 2 - pw / 2, top: area.y + 24, fontSize, padding: '12px 22px', opacity: o }}>{text}</div>;
   }
-  const [bx, by] = toScreen(box[0], box[1]);
+  const [bx, by0] = toScreen(box[0], box[1]);
+  const dy = scroll.reduce((a, s) => (takeTime >= resolveTime(s.at, events) ? a + s.dy : a), 0);
+  const by = by0 + dy * px; // where the line is now
   const bw = box[2] * px;
   const bh = box[3] * px;
   const gap = 64;
-  let s = side ?? (by - gap - ph > area.y ? 'top' : 'bottom');
-  if (s === 'bottom' && by + bh + gap + ph > SAFE_BOTTOM - 10) s = 'top';
+  let s = side ?? (by0 - gap - ph > area.y ? 'top' : 'bottom'); // the side is chosen once, from where the line was
+  if (s === 'bottom' && by0 + bh + gap + ph > SAFE_BOTTOM - 10) s = 'top';
   const py = s === 'top' ? Math.max(12, by - gap - ph) : by + bh + gap;
   const cx = clamp(bx + bw / 2, 20 + pw / 2, W - 20 - pw / 2);
   const ly0 = s === 'top' ? py + ph : py;
@@ -443,11 +451,11 @@ export const Callout: React.FC<{ at: number | string; text: string; box?: [numbe
   const grow = interpolate(sceneTime - start, [0, 0.35], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill style={{ opacity: o }}>
-      <div style={{ position: 'absolute', left: bx - 6, top: by - 6, width: bw + 12, height: bh + 12, borderRadius: 10, border: `3px solid ${ACCENT}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px rgba(${ACCENT_RGB},0.5)` }} />
+      <div style={{ position: 'absolute', left: bx - 6, top: by - 6, width: bw + 12, height: bh + 12, borderRadius: 10, border: `3px solid ${tone}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px ${tone}88` }} />
       <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
         <line x1={cx} y1={ly0} x2={cx + (lx1 - cx) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
-        <line x1={cx} y1={ly0} x2={cx + (lx1 - cx) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={ACCENT} strokeWidth={3} strokeLinecap="round" />
-        <circle cx={lx1} cy={ly1} r={6 * grow} fill={ACCENT} stroke="#fff" strokeWidth={2} />
+        <line x1={cx} y1={ly0} x2={cx + (lx1 - cx) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={tone} strokeWidth={3} strokeLinecap="round" />
+        <circle cx={lx1} cy={ly1} r={6 * grow} fill={tone} stroke="#fff" strokeWidth={2} />
       </svg>
       <div style={{ ...pill, position: 'absolute', left: cx - pw / 2, top: py, width: pw, boxSizing: 'border-box', textAlign: 'center', fontSize, padding: '12px 22px' }}>{text}</div>
     </AbsoluteFill>

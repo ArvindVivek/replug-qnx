@@ -37,14 +37,16 @@ export const type = { small: 28, body: 34, lead: 44, title: 68, hero: 132 };
 
 export const space = { margin: 80, gap: 28, radius: 18 };
 
-// Layout bands: header, content, captions.
+// Layout bands: header, content, the eight-second axis (886 to 930, kit/AxisBand) and captions. Captions are
+// only burned in when there is no voice file.
 export const band = {
   headerY: 30,
   headerH: 60,
   contentTop: 116,
-  contentBottom: 900,
-  captionTop: 916,
-  captionBottom: 1056,
+  contentBottom: 870,
+  stageBottom: 886, // on the take, the stage runs from the top of the frame to here
+  captionTop: 936,
+  captionBottom: 1060,
 };
 export const contentH = band.contentBottom - band.contentTop;
 export const contentW = W - 2 * space.margin;
