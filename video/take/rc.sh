@@ -7,16 +7,22 @@ _guest_ssh=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLe
 replug() { "$RUN_DIR/scripts/qnx-run.sh" "$@"; }
 # guest: one command on the QNX 8.0 guest.
 guest() { ssh -n "${_guest_ssh[@]}" root@127.0.0.1 "$@"; }
-# vehicle_shell: an interactive guest shell with the prompt "qnx# " (pane B).
-vehicle_shell() { ssh -t "${_guest_ssh[@]}" root@127.0.0.1 "PS1='qnx# ' exec sh -i"; }
-# vehicle_log: pane A. slog2info -w follows the three programs' slog2 buffers on the guest; the filter keeps
-# the time, the program name and the message, drops what was logged before it started (everything before
-# slog2info's -----ONLINE----- line), and colours the planner's lines cyan. Lines are cut to the pane width.
+# vehicle_shell: an interactive guest shell with the prompt "qnx# " (pane B). The guest's security policy gives
+# root no pseudo-terminal (/dev/ptyp*: Operation not permitted), so the shell runs over a plain ssh channel:
+# the local terminal echoes what is typed, sh -i prints the prompt, and ENV sends the prompt and errors to stdout
+# (sh's start-up warnings about the missing tty go to /dev/null; nothing else does).
+vehicle_shell() {
+  ssh -T "${_guest_ssh[@]}" root@127.0.0.1     "echo 'exec 2>&1' > /tmp/take-shrc && TERM=xterm PS1='qnx# ' ENV=/tmp/take-shrc exec sh -i 2>/dev/null"
+}
+# vehicle_log: pane A. slog2info -w follows the three programs' slog2 buffers on the guest, including those of
+# programs started later. It first prints what the buffers already hold (earlier runs too), so the filter
+# drops every line logged before it started (by the guest's clock, read in the same ssh call; demo.sh keeps
+# the take away from midnight). It keeps the time, the program name and the message, colours the planner's
+# lines cyan, and cuts lines to the pane width.
 vehicle_log() {
-  ssh "${_guest_ssh[@]}" root@127.0.0.1 "slog2info -w -b cp_hal -b evccd -b planner" | awk -v cols="$(tput cols)" '
-    /-----ONLINE-----/ { live = 1; next }
-    !live { next }
-    NF < 7 { next }
+  ssh "${_guest_ssh[@]}" root@127.0.0.1 "date +%T; exec slog2info -w -b cp_hal -b evccd -b planner" | gawk -v cols="$(tput cols)" '
+    NR == 1 { since = $1; next }
+    NF < 7 || $3 < since { next }
     {
       t = $3; p = $5; sub(/\*$/, "", p)
       m = $0; sub(/^[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +/, "", m)

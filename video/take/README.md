@@ -50,7 +50,7 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
 |---|---|
 | `replug` | `scripts/qnx-run.sh` (start, stop, push) |
 | `guest` | `ssh` to the guest on port 2305 with the repo's key, one command |
-| `vehicle_shell` | an interactive guest shell with the prompt `qnx# ` (pane B, started before frame 0) |
+| `vehicle_shell` | an interactive guest shell (`sh -i`) with the prompt `qnx# ` over `ssh -T` (pane B, started before frame 0; see the deviations) |
 | `vehicle_log` | `slog2info -w -b cp_hal -b evccd -b planner` on the guest, through a filter that keeps time, program and message (pane A, started before frame 0; its pane title is the true source command) |
 
 ## Panes
@@ -58,8 +58,8 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
 | Pane | Title | Size | Content |
 |---|---|---|---|
 | A | `live (slog2info -w)` | 118 x 16 | the three programs' slog2 lines; planner lines in cyan |
-| B | `vehicle` | 62 x 14 | guest shell, prompt `qnx#` |
-| C | `host` | 55 x 14 | build host shell, prompt `$` |
+| B | `vehicle` | 68 x 14 | guest shell, prompt `qnx#` |
+| C | `host` | 49 x 14 | build host shell, prompt `$` |
 
 ## Deviations from doc 15 section 5.2
 
@@ -69,12 +69,32 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   Pane A therefore has 16 rows (doc 15: 17), panes B and C 14 (doc 15: 16).
 - **Pane B is cleared on camera** (`clear`, typed) before steps 4, 8 and 10, so the commands the film zooms on
   sit in an empty pane. Those stretches lie under the P4 graphic or in sped-up restart waits.
+- **Pane B is 68 columns wide** (doc 15: B and C about equal). `pidin -F '%N %p %J %B'` pads every row to 67
+  characters (measured on the guest), and at 64 columns each row wrapped onto a second, blank line. Pane C keeps
+  49 columns, enough for its longest line (`$ REPLUG_BRIDGE_MODE=live replug start F01`, 42).
+- **The guest shell has no pseudo-terminal.** The security policy gives root no pty (`ls /dev/ptyp0`: Operation
+  not permitted), so `ssh -t` fails with "PTY allocation request failed". `vehicle_shell` runs `sh -i` over a
+  plain channel: the local terminal echoes what is typed and the guest shell prints the prompt. Its start-up
+  warnings about the missing tty go to /dev/null; an ENV file then sends the shell's stderr (prompt and errors,
+  such as step 10's `Operation not permitted`) to the screen. The policy itself is unchanged.
+- **Dwells are longer than doc 15's column** after steps 3 (12 s) and 7 (13 s), and step 6's pidin starts 0.5 s
+  after the table's RESULT. P3 and P6 play at 1.0x and run on into those dwells to match the voice, and step 6 must
+  show the planner in `NANOSLEEP` before the late plan is refused (job + 13.55 s).
 
 ## Timing accuracy
 
 t0 is the wallclock time of the first captured frame, read from ffmpeg (`-use_wallclock_as_timestamps 1
 -debug_ts`); events use bash `$EPOCHREALTIME` on the same clock. `sync-check.sh` (no guest needed) types 30
-isolated keys and finds the frame where each lands, then prints frame time minus event time.
+isolated keys and finds the frame where each lands, then prints frame time minus event time. Measured on `:81`
+(2026-12-11, 30 keys): min 12, median 33, mean 31, max 44 ms, so marks land within about one frame.
+
+## The committed take
+
+Recorded 2026-12-11 on the QNX 8.0 guest (QEMU/KVM, 4 vCPUs, security-policy image), first attempt: 127.1 s,
+3812 frames, 25 MB. Step 1 made one live model call. The plan reached evccd 3.594 s after the job
+(`job1` 22:38:37.884, `plan1` 22:38:41.478) and step 3 ended in `charging at 200 A`. In step 5 the
+deadline fired 8.001 s after the job (`job2` 22:39:09.966, `deadline` 22:39:17.967). After recording,
+`evidence/qnx-live-plans.json` was restored with `git checkout` (live mode rewrites it).
 
 ## take.events.json
 
@@ -93,7 +113,8 @@ Written by hand after recording: which stretches of the take each scene shows.
     { "scenes": {
         "p3": [ { "from": "plug1", "to": "result1", "kind": "action", "fixed": true, "until": "start2" } ] } }
 
-`from`/`to` are seconds or mark ids. Scene ids are those in `src/data.ts`.
+`from`/`to` are seconds or mark ids (a mark id may carry an offset: `"result1+4"`). Scene ids are those in
+`src/data.ts`.
 
 Fitting (`fitSegments` in `src/kit/edl.ts`, run by `scripts/take.mjs` inside `npm run render`, `studio` and
 `audit`): each scene's stretches are fitted to its length (the voiced length once `src/voice-timing.json`
@@ -103,6 +124,8 @@ cannot fit stops the build with its id and how many seconds are too many or too 
 
 Replug adds `fixed` stretches (doc 15 rule 2: P3 and P5 are never sped up). A fixed stretch always plays at
 1.0x. When the scene is longer than its footage, a fixed stretch runs on past `to` toward `until` (more of the
-same take, still at 1.0x) before any hold; when it is shorter, the build stops and names the scene.
+same take, still at 1.0x) before any hold; then a fixed stretch with `since` starts earlier, back toward `since`.
+When the scene is shorter than its fixed footage, the build stops and names the scene. `take.mjs` also checks
+that the scenes' stretches, in film order, never go back in take time.
 
 `npm test` runs the fitting tests (`src/kit/edl.test.ts`).
