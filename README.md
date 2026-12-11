@@ -186,8 +186,9 @@ What these runs are not:
 - **Only the live pass called the model on QNX**, and it was one pass of
   the 10 faults, not an average (`evidence/qnx-live.txt`). It did not run
   the control or safety cases live, so "no regressions" still rests on the
-  live kill check above. Every other QNX run, and every clip, is a replay
-  with no model call: for the 10 faults the bridge sends the plan the model
+  live kill check above. The demo film's recording made one more live call
+  (fault F01, 2026-12-11, `video/take/README.md`). Every other QNX run, and
+  every clip, is a replay with no model call: for the 10 faults the bridge sends the plan the model
   gave in that live pass, after the same latency
   (`evidence/qnx-live-plans.json`); for the control cases it sends the
   hand-written reference plan with the latency of the live kill check.
@@ -196,18 +197,19 @@ What these runs are not:
   priority of the client it is serving (QNX priority inheritance), so the
   planner's own requests are served at 10.
 
-Terminal recordings of all of this on the guest are in
-[video/clips/](video/clips/); chart data is in [media/](media/README.md).
+The demo film is one continuous screen recording of Replug on the guest
+([video/footage/](video/footage/), made by [video/take/](video/take/README.md)); terminal recordings of each run are
+in [video/clips/](video/clips/); chart data is in [media/](media/README.md).
 
 ### Screenshots
 
-Stills from the demo video (`video/`, see [video/README.md](video/README.md) for how it is built). The
-terminal text is the real recording from the QNX 8.0 guest; the numbers are from `evidence/`.
+Stills from the demo film (`video/`, see [video/README.md](video/README.md) for how it is built). The
+terminals are the screen recording made on the QNX 8.0 guest; the numbers in the graphics are from `evidence/`.
 
 | | |
 |---|---|
-| ![Architecture: evccd, the planner, the model and the checks in C](media/screenshots/01-architecture.png) | ![Fault F01 on QNX: the log and the 8 s axis](media/screenshots/02-fault-f01-axis.png) |
-| ![The deadline: the timer fires at 8 s and the late plan is refused](media/screenshots/03-deadline-late-plan.png) | ![The security policy refuses the planner the charge-port device](media/screenshots/04-security-policy.png) |
+| ![Architecture: evccd, the planner, the model and the checks in C](media/screenshots/01-architecture.png) | ![Fault F01 on QNX: the live plan lands at 3.594 s and the retry charges](media/screenshots/02-fault-f01-axis.png) |
+| ![The deadline: the table plan runs at 8 s and the late plan is refused at 13.316 s](media/screenshots/03-deadline-late-plan.png) | ![The security policy refuses the planner the charge-port device](media/screenshots/04-security-policy.png) |
 | ![Faults repaired out of 10](media/screenshots/05-result.png) | ![Thumbnail](media/thumbnail.png) |
 
 ## Run it on QNX
@@ -274,7 +276,7 @@ Windows PC, in WSL). Without it, it stops with
 | `scripts/` | Host gate, and the QNX guest tools: `qnx-run.sh`, `qnx-evidence.sh`, `qnx-demo.sh`, `qnx-clips.sh`, `media-data.mjs` |
 | `docs/` | Research, design, build plan, runbook, video shots, voiceover script, submission form |
 | `evidence/` | Output captured from the live model runs, the host gates and the QNX guest |
-| `video/` | The demo video as a Remotion project (`npm run render`), its draft render in `video/out/`, and `video/clips/`: terminal recordings (asciinema) and transcripts of Replug on the QNX guest |
+| `video/` | The demo film as a Remotion project (`npm run render`): `video/footage/`, one continuous screen recording of Replug on the QNX guest with its marks and edit list; `video/take/`, the script that records it; and `video/clips/`, earlier terminal recordings (asciinema) and transcripts of each run |
 | `media/` | Chart data derived from `evidence/`, the architecture diagram source, `thumbnail.png`, and `screenshots/` for the Devpost gallery |
 
 ## Status

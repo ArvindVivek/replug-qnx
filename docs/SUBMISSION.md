@@ -93,10 +93,10 @@ qnx, qnx-sdp-8.0, qnx-neutrino, qnx-resource-manager, qnx-security-policy, slog2
 **Image gallery** (upload in this order)
 
 1. `media/devpost/gallery-01.png`: The architecture: evccd, the planner relay, the model on the host, and the C checks every plan must pass.
-2. `media/devpost/gallery-02.png`: Fault F01 on the QNX guest: the plan returns after 3551 ms, passes the checks, and the retry charges.
+2. `media/devpost/gallery-02.png`: Fault F01 on the QNX guest: a live model call returns a plan after 3.594 s, it passes the checks, and the retry charges.
 3. `media/devpost/gallery-03.png`: The deadline on QNX: the timer fires at 8 s, the table plan runs, and the late AI plan is refused.
 4. `media/devpost/gallery-04.png`: The QNX security policy refuses the planner the charge-port device ("Operation not permitted").
-5. `media/devpost/gallery-05.png`: The live kill check (2026-11-29, one run): faults repaired out of 10 for each retry mode, with the median and slowest answer times.
+5. `media/devpost/gallery-05.png`: The live kill check (2026-11-29, one run): faults repaired out of 10 by the tuned table and by the table with the model, with the typical answer time and how many answers ran past 8 s.
 
 **Demo video URL**
 
@@ -161,14 +161,14 @@ Full steps: https://github.com/ArvindVivek/replug-qnx#run-it-on-qnx and `docs/wi
 Everything that makes the retry decision runs on QNX 8.0 (QNX OS 8.0 from SDP 8.0, an x86_64 guest under QEMU/KVM), built with qcc, and the QNX parts are what make the AI safe to use:
 
 - **Resource managers and message passing.** `evccd` attaches `/dev/evcc` with `resmgr_attach()` and `cp_hal` attaches `/dev/cp0` (`main()` and `io_devctl()` in `target/qnx/evccd.c` and `target/qnx/cp_hal.c`). The planner calls `devctl(DCMD_EVCC_GET_JOB)` and evccd holds that reply until a job exists, so the critical process only ever replies to the AI relay and never sends to it (`target/qnx/planner.c`, `main()`).
-- **Timer pulse as the deadline.** `timer_arm()` in `target/qnx/evccd.c` arms a `timer_create()` timer with `SIGEV_PULSE_INIT` on evccd's own channel (handler `deadline_pulse()`, attached with `pulse_attach()`); a late plan gets `MsgError(ETIME)` in `send_reply()`. Evidence: `evidence/deadline-slog2.txt` (1 ms after 8000 ms in 10 of 10 runs, late plan refused 10 of 10). Video: scene 4, approx. 1:32.
+- **Timer pulse as the deadline.** `timer_arm()` in `target/qnx/evccd.c` arms a `timer_create()` timer with `SIGEV_PULSE_INIT` on evccd's own channel (handler `deadline_pulse()`, attached with `pulse_attach()`); a late plan gets `MsgError(ETIME)` in `send_reply()`. Evidence: `evidence/deadline-slog2.txt` (1 ms after 8000 ms in 10 of 10 runs, late plan refused 10 of 10). Video: scene 5, approx. 1:05 (the timer fires at about 1:24).
 - **Unblock handling.** `io_unblock()` in `target/qnx/evccd.c` answers a killed planner with `EINTR`. Evidence: `evidence/qnx-killed-planner.txt` and step 8 of `evidence/probe-output.txt`; the probe is `probes/replug_probe.c`.
-- **Priorities.** `set_prio()` in `target/qnx/evccd.c` puts the session thread at 40 with `SCHED_RR`; the planner runs at 10. Video: scene 3, approx. 0:50.
+- **Priorities.** `set_prio()` in `target/qnx/evccd.c` puts the session thread at 40 with `SCHED_RR`; the planner runs at 10. Video: scene 2, approx. 0:30, and scene 6.
 - **slog2 logging.** `slog_register()` in all three programs; every timing number is read from `slog2info` timestamps (`evidence/demo-slog2.txt`).
-- **Abilities and the security policy.** `drop_abilities()` in `target/qnx/evccd.c` and `target/qnx/cp_hal.c` uses `procmgr_ability()` after startup. The types `evccd_t`, `planner_t` and `cphal_t` are in `target/qnx/replug.secpol`, compiled with `secpolcompile` by `make qnx` and enforced with `mkqnximage --secpol=secure`. Evidence: `evidence/qnx-secpol.txt` (the planner's type gets "Operation not permitted" on `/dev/cp0`). Video: scene 5, approx. 1:52.
-- **Portable core on the target.** `rp_decide()`, `rp_check_plan()` and `rp_table_plan()` in `target/core/` run on QNX and give byte-identical output to the host (`evidence/qnx-core.txt`); the C unit tests pass on the guest, 183 of 183 and 289 of 289 (`evidence/qnx-unit-tests.txt`); all 18 cases run end to end (`evidence/qnx-cases.txt`). Video: scene 3 (approx. 0:50) and scene 7 (approx. 2:31).
+- **Abilities and the security policy.** `drop_abilities()` in `target/qnx/evccd.c` and `target/qnx/cp_hal.c` uses `procmgr_ability()` after startup. The types `evccd_t`, `planner_t` and `cphal_t` are in `target/qnx/replug.secpol`, compiled with `secpolcompile` by `make qnx` and enforced with `mkqnximage --secpol=secure`. Evidence: `evidence/qnx-secpol.txt` (the planner's type gets "Operation not permitted" on `/dev/cp0`). Video: scene 8, approx. 2:01.
+- **Portable core on the target.** `rp_decide()`, `rp_check_plan()` and `rp_table_plan()` in `target/core/` run on QNX and give byte-identical output to the host (`evidence/qnx-core.txt`); the C unit tests pass on the guest, 183 of 183 and 289 of 289 (`evidence/qnx-unit-tests.txt`); all 18 cases run end to end (`evidence/qnx-cases.txt`). Video: scene 3 (approx. 0:34) and scene 10 (approx. 2:32).
 
-The scene times are from `docs/voiceover-script.md` and may shift slightly with the final recording.
+The scene numbers are the paragraphs of `docs/voiceover-script.md`; the times are from the placeholder voice and may shift slightly with the final recording.
 
 **Upstream project URL**
 
@@ -192,7 +192,7 @@ A lot
 
 **Which AI tools have you leveraged while working on this project?** (this is the form's own label, quoted)
 
-I used Claude Code throughout, for planning, writing the C and TypeScript code, the tests, the docs and the demo video, which is a Remotion project that renders every frame from the real terminal recordings and evidence files. Inside the project itself, Replug calls the Claude API (`claude-opus-5-5` through the Anthropic TypeScript SDK) as its retry planner: it reads the failure and the charger's history and suggests a retry plan as JSON in a fixed schema. That output is never trusted on its own, because every plan goes through the fixed C safety checks on QNX and has to arrive before the 8.0 s QNX timer fires, and otherwise the ChargeX table plan runs.
+I used Claude Code throughout, for planning, writing the C and TypeScript code, the tests, the docs and the demo video, which is a Remotion project that renders every frame from a real screen recording on the QNX guest and the evidence files. Inside the project itself, Replug calls the Claude API (`claude-opus-5-5` through the Anthropic TypeScript SDK) as its retry planner: it reads the failure and the charger's history and suggests a retry plan as JSON in a fixed schema. That output is never trusted on its own, because every plan goes through the fixed C safety checks on QNX and has to arrive before the 8.0 s QNX timer fires, and otherwise the ChargeX table plan runs.
 
 **Eligibility**
 

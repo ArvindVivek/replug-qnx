@@ -13,10 +13,14 @@ Status: `done` means the acceptance check has been run and passed.
 
 ## Where we are (updated 2026-11-30, Windows session, QNX phase)
 
-**Status 2026-12-02: the Windows phase is finished; resume on the Mac.** The QNX work and the demo
-video are done. The no-voice draft `video/out/replug-demo-draft.mp4` (2:52) includes the fixes from the
-final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are regenerated from it and
-`video/src/voice-timing.json` is `{}`. What remains is on the Mac: record `video/voiceover.mp3` as one
+**Status 2026-12-11: the film is rebuilt on a real take.** `video/footage/take.mp4` is one continuous
+recording of Replug on the QNX 8.0 guest (127.1 s, one live model call), and the film "Eight seconds"
+(`docs/video-script.md`, 2:55.7 with the placeholder voice, 61.6 % on the take) is built from it. The Mac
+steps are unchanged: record `video/voiceover.mp3`, `npm run voice`, `npm run render` (`video/README.md`).
+
+**Status 2026-12-02: the Windows phase is finished; resume on the Mac.** The QNX work is done. (The
+no-voice draft of that date, 2:52, is replaced by the film on the take above; the screenshots in `media/`
+are regenerated from the new film and `video/src/voice-timing.json` is `{}`.) What remains is on the Mac: record `video/voiceover.mp3` as one
 file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
 rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/SUBMISSION.md` (YouTube upload sheet: `docs/YOUTUBE.md`).
 
@@ -193,7 +197,7 @@ room to spare.
 | 39 | [WIN] | Deadline demo: `planner --delay-ms 10000` (longer than any allowed deadline) | `slog2info` shows `AI late, using table` and the table plan is used; deadline accuracy read from the slog2 timestamps | done 2026-11-30; rerun on the quiet machine 2026-12-01: error 1 ms in all 10 runs, one guest, idle PC (`evidence/deadline-slog2.txt`) |
 | 40 | [WIN] | Capture evidence: probe output, slog2 logs, kill check JSON, screenshots, video takes | Every file in `evidence/README.md` exists | done 2026-11-30: every file exists; recordings in `video/clips/` instead of screenshots (the guest has no display) |
 | 41 | [WIN] | Record the video takes per `docs/video-script.md` | Every `[LIVE]` shot captured from the VM | changed: terminal recordings captured 2026-11-30 (`video/clips/`); the video itself is Arvind's |
-| 44 | [MAC] | Edit the video | Final cut under 3:00 | video project built 2026-12-01: `video/` (Remotion), silent draft with captions `video/out/replug-demo-draft.mp4` (2:52), thumbnail and screenshots in `media/`. Open (Arvind): record the voice to `docs/voiceover-script.md`, save it as `video/voiceover.mp3`, run `npm run render` |
+| 44 | [MAC] | Edit the video | Final cut under 3:00 | video project built 2026-12-01: `video/` (Remotion); rebuilt 2026-12-11 on one continuous take on the QNX guest (`video/footage/`, 2:55.7 with the placeholder voice, 61.6 % on the take), screenshots and gallery in `media/` regenerated from it. Open (Arvind): record the voice to `docs/voiceover-script.md`, save it as `video/voiceover.mp3`, run `npm run render` |
 | 42 | [MAC] | Fill the submission form from `evidence/` and submit | Devpost shows the entry as submitted before 2026-12-15 2:00 pm ET | form filled 2026-11-30, now `docs/SUBMISSION.md`; submitting is open (Arvind) |
 
 Task 35 is folded into task 34 (one command). Tasks 42 and 44 need only a
