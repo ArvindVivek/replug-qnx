@@ -391,15 +391,17 @@ export const SpeedBadge: React.FC<{ pos?: { left: number; top: number } }> = ({ 
 };
 
 /** Real elapsed take time between two marks, ticking in take time so it stays true when the footage is sped up. */
-/** `hide`: a take time or mark from which the timer fades out; `pos`: film pixels of its top-left corner. */
-export const LatencyTimer: React.FC<{ from: string; to: string; label?: string; hide?: number | string; pos?: { left: number; top: number } }> = ({ from, to, label = 'Real time', hide, pos }) => {
+/** `hide`: a take time or mark from which the timer fades out; `pos`: film pixels of its top-left corner. `total`:
+ * the measured interval (seconds, from the log timestamps); the count is scaled so it ends on that value, since the
+ * screen shows a line a few frames after its log time. */
+export const LatencyTimer: React.FC<{ from: string; to: string; label?: string; hide?: number | string; pos?: { left: number; top: number }; total?: number }> = ({ from, to, label = 'Real time', hide, pos, total }) => {
   const { takeTime, events, area, outer, sceneOf: so, sceneTime } = useTake();
   const t0 = resolveTime(from, events);
   const t1 = resolveTime(to, events);
   const start = so(t0);
   if (start === null || sceneTime < start - 0.2) return null;
   const done = takeTime >= t1;
-  const v = clamp(takeTime - t0, 0, t1 - t0);
+  const v = clamp(takeTime - t0, 0, t1 - t0) * (total !== undefined && t1 > t0 ? total / (t1 - t0) : 1);
   const slot = sideSlot(outer, 0);
   const icon = (
     <svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke={done ? '#fff' : ACCENT} strokeWidth={2.2} strokeLinecap="round">
