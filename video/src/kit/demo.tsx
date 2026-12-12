@@ -235,7 +235,7 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
   const radius = kind === 'phone' ? 46 : kind === 'browser' ? '0 0 12px 12px' : kind === 'window' ? 10 : '0 0 10px 10px';
   return (
     <Ctx.Provider value={value}>
-      <AbsoluteFill data-audit="take">
+      <AbsoluteFill data-audit="take" data-row-px={(47 * px).toFixed(1)} data-rate={rate.toFixed(2)}>
         <DeviceFrame kind={kind} outer={outer} />
         <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, overflow: 'hidden', background: '#000', borderRadius: radius }}>
           <div style={{ position: 'absolute', left: area.w / 2 - cam.cx * px, top: area.h / 2 - cam.cy * px, width: ev.width * px, height: ev.height * px }}>

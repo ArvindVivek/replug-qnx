@@ -7,6 +7,9 @@
 // Add data-audit="skip" to a subtree that is deliberately clipped or layered (a terminal, a scrolling ledger),
 // and data-audit="chrome" to the header, captions and rule, which sit outside the content band. Text inside
 // data-audit="take" (overlays on the take) is held to the stage instead: y 0..886, the side margins as usual.
+//   - a take shown wide: its rows under 40 px while it plays at speed (data-row-px, data-rate on the take). Only a
+//     run of such frames longer than 2 s is a problem (scripts/audit.mjs): a short establishing or settling shot
+//     is allowed, and so is a sped-up wait, which shows the speed badge.
 import React, { useEffect } from 'react';
 import { useCurrentFrame } from 'remotion';
 import { band, space, W } from './theme';
@@ -44,6 +47,8 @@ function textRect(el: Element, o: DOMRect): R | null {
   return rect;
 }
 
+export const WIDE_TAKE = 'wide take: rows under 40 px at normal speed';
+
 export function auditFrame(root: HTMLElement, frame: number): string[] {
   const out: string[] = [];
   const origin = root.getBoundingClientRect();
@@ -72,6 +77,11 @@ export function auditFrame(root: HTMLElement, frame: number): string[] {
       const h = Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t);
       if (w > 3 && h > 3) out.push(`overlap: "${a.txt}" and "${b.txt}"`);
     }
+  }
+  for (const el of Array.from(root.querySelectorAll('[data-audit="take"]'))) {
+    const rowPx = Number(el.getAttribute('data-row-px'));
+    const rate = Number(el.getAttribute('data-rate'));
+    if (rowPx < 40 && rate <= 1.05) out.push(WIDE_TAKE);
   }
   return out.map((m) => `AUDIT f${frame} ${m}`);
 }

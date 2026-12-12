@@ -179,11 +179,13 @@ deadline and the table, and one eight-second axis that rules the whole film.
   at most 0.4 s; stretches are checked to run forward in take time.
 - **Speed badge.** Any stretch faster than 1.05x carries a badge with its rate (doc 15 requires one above 1.15x;
   the kit is stricter); stretches at 1.0x or slower (paragraph 2 plays at 0.9x) carry none.
-- **Readability.** Zooms are 1.6x or more, so a terminal row is at least 40 px tall.
+- **Readability.** While the take plays at speed the camera is at 1.6x or more, so the narrated terminal row is at
+  least 40 px tall when it is spoken; wide only for a settling shot under 2 s or a sped-up wait with its badge.
 - **No mid-word wraps.** Every text container inherits `overflow-wrap: normal; hyphens: none; word-break:
   keep-all; text-wrap: balance`.
 - **Audit.** `npm run audit` checks every frame for text under 28 px, text outside the margins or the
-  content band, text spilling out of its box, and overlapping text, and exits non-zero if it finds any.
+  content band, text spilling out of its box, overlapping text, and a take left wide (rows under 40 px at
+  normal speed) for more than 2 s, and exits non-zero if it finds any.
   Text over the take (tags, chips, the speed badge) is held to the stage, y 0 to 886, and the side
   margins; what the take itself shows is checked by the stills review. On Windows the renderer's own cleanup can
   throw `kill EPERM` after the frames are done; the audit ignores only that error, so a crash there can no

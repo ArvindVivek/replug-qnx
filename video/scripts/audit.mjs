@@ -1,7 +1,8 @@
 // npm run audit [-- <first>-<last>]
 // Renders the video at quarter size with the layout audit switched on and prints every rule violation the
 // audit finds in the real DOM: text under 28 px, text outside the margins or the content band, text that
-// spills out of its box, and text that overlaps other text. The frames themselves are thrown away.
+// spills out of its box, and text that overlaps other text; and a take left wide (rows under 40 px at normal
+// speed) for more than 2 s in a row. The frames themselves are thrown away.
 // Memory: four browser tabs at most.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,6 +26,9 @@ const serveUrl = await bundle({ entryPoint: path.join(root, 'src', 'index.ts') }
 const inputProps = { captions: 'on', audit: true };
 const composition = await selectComposition({ serveUrl, id: 'Demo', inputProps });
 const found = new Map();
+const WIDE = 'wide take: rows under 40 px at normal speed'; // src/kit/Audit.tsx
+const MAX_WIDE = 60; // frames: a wide shot of 2 s or less is an establishing or settling shot
+const wide = new Set();
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'audit-')), 'audit.mp4');
 try {
 await renderMedia({
@@ -42,6 +46,10 @@ await renderMedia({
     const m = /^AUDIT f(\d+) (.*)$/.exec(l.text);
     if (!m) return;
     const key = m[2];
+    if (key === WIDE) {
+      wide.add(Number(m[1]));
+      return;
+    }
     const e = found.get(key) ?? { first: Number(m[1]), last: Number(m[1]), n: 0 };
     e.last = Math.max(e.last, Number(m[1]));
     e.first = Math.min(e.first, Number(m[1]));
@@ -54,6 +62,17 @@ await renderMedia({
   process.exit(2);
 }
 fs.rmSync(path.dirname(out), { recursive: true, force: true });
+const wideFrames = [...wide].sort((a, b) => a - b);
+let longest = 0;
+for (let i = 0; i < wideFrames.length; ) {
+  let j = i;
+  while (j + 1 < wideFrames.length && wideFrames[j + 1] === wideFrames[j] + 1) j++;
+  const run = j - i + 1;
+  longest = Math.max(longest, run);
+  if (run > MAX_WIDE) found.set(`${WIDE}, ${(run / 30).toFixed(1)} s from ${(wideFrames[i] / 30).toFixed(1)} s`, { first: wideFrames[i], last: wideFrames[j], n: run });
+  i = j + 1;
+}
+console.log(`wide take frames: ${wideFrames.length}, longest run ${(longest / 30).toFixed(1)} s (limit ${MAX_WIDE / 30} s)`);
 const rows = [...found.entries()].sort((a, b) => a[1].first - b[1].first);
 for (const [msg, e] of rows) console.log(`frames ${e.first}-${e.last} (${(e.first / 30).toFixed(1)}s, ${e.n} frames): ${msg}`);
 console.log(rows.length ? `audit: ${rows.length} distinct problems` : 'audit: clean');
