@@ -99,7 +99,7 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   film, but `docs/build-plan.md` (rows 36, 40, 41) and the root README cite them as evidence of those runs, so
   they are kept and described as evidence only.
 - **"held 12 s" points at `job 1: holding the plan 12000 ms`**, not at the `delay 12000 ms` line. The delay
-  line has its own zoom when the planner restarts; the holding line is where the hold happens, 2.1 s after the
+  has its own zoom (the host command) when the planner restarts; the holding line is where the hold happens, 2.1 s after the
   job, so the tag sits on the moment the narration describes ("the planner holds it").
 - **Two freezes of 10 frames (0.333 s)**, on `attempt 2 ok: charging at 200 A` and on `AI late, using
   table`, where doc 15 allows up to 12. They add the time the fixed 1.0x stretches lack without changing their
@@ -108,13 +108,22 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   25.963 s, frame 778.9; "AI late" is first on frame 1831, mark 61.027 s), so the split points are the marks plus
   0.07 s: the frozen frame shows the line it is held for. The overlays that follow the scroll start at
   `charging+0.03`.
-- **Paragraph 2 plays at 1.13x.** Its stretch (0.0 to 18.1 s, up to the cable) is longer than the paragraph's
-  planned 16 s, so the fit speeds it up; the speed badge marks it. A recorded voice refits it (`npm run voice`).
+- **Paragraph 2 plays at 0.9x** from take 1.4 s, and holds its last frame 1.4 s. Its stretch (to just before
+  the cable) is shorter than the paragraph, so the fit slows it to the 0.9x floor; that also puts the charger's
+  ready line on "simulated on the host" and the `pidin` rows just before "priority forty". A recorded voice
+  refits it (`npm run voice`).
 - **Narration after the event in paragraphs 3 and 6.** At exactly 1.0x the take's events come earlier than the
-  words that describe them (paragraph 3: the charging line about 7.8 s into the paragraph; paragraph 6: the
-  refusal about 4.1 s in). The take runs on at 1.0x after each event and each tag holds at least 1.8 s, so
-  every event is described in order while it or its result is on screen. Speeding up or slowing these stretches
-  would break doc 15's real-time rule. Doc 15's own map plans these paragraphs this way.
+  words that describe them (paragraph 3: the charging line 7.4 s into the paragraph, named at 16.5 s; paragraph
+  6: the refusal 0.3 s in, named at 14.3 s). The take runs on at 1.0x after each event, the line stays in the
+  zoom until it is named, and its tag is placed on the words (take seconds in `src/scenes/takes.tsx`), so no
+  value is named before it is on screen. Speeding up or slowing these stretches would break doc 15's real-time
+  rule. Doc 15's own map plans these paragraphs this way.
+- **The camera follows the narrated line.** While the take plays at speed the camera stays at 1.6x or more, so
+  the narrated row is at least 40 px tall when it is spoken; it is wide only while it settles at a paragraph
+  start (under 2 s) or during a sped-up wait, which shows the speed badge. Where a sentence reads several lines
+  (the programs starting, the first attempt failing) the view is the header and the whole log at 1.6x. The take
+  element carries its row height and rate (`data-row-px`, `data-rate`), and `npm run audit` fails on a wide
+  stretch longer than 2 s.
 - **Compact badge on the take.** On the six take paragraphs the stage takes the top of the frame, so the full
   header (name, paragraph, "running on QNX 8.0") shows only on graphic paragraphs; the take carries a compact
   QNX logo and "8.0 guest" in the right margin beside the stage, where it covers nothing of the take. It belongs
@@ -125,11 +134,12 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   edge, and the tag, as tall as the row, sits in the log row's timestamp column (which the narration never reads;
   the tag gives the number the timestamps measure) or, on rows without a timestamp (pidin, the policy commands),
   in the row's blank tail. Nothing reaches the rows above or below. Tags wipe in from the left like the axis
-  cursor and the paragraph wipe, use the axis's mono type, and show only while the camera is zoomed (1.56x to
+  cursor and the paragraph wipe, use the axis's mono type, and show only while the camera is zoomed (1.6x to
   1.8x, so a row is at least 40 px tall). The zooms on tagged log lines start at the timestamp column and show the
-  whole line. Two lines run too far right for that at 1.6x (the restart's `delay 12000 ms` and the injected plan's
-  `ai_verdict=REJECT_RANGE`): their zooms start at the name column and the row is only marked (tint and bar),
-  since its own words are the note; "table alone: no charge" is a chip, as it is one of the honest-limit lines. A
+  whole line. Two lines run too far right for that at 1.6x. The restart's `delay 12000 ms` is
+  shown on the host command that sets it (`--delay-ms 12000`); the injected plan's line is read from its
+  timestamp and the camera then pans along it to `ai_verdict=REJECT_RANGE`, and the row is only marked (tint and
+  bar), since its own words are the note; "table alone: no charge" is a chip, as it is one of the honest-limit lines. A
   time-column tag that does not fit its column at the current zoom stops the render.
 - **Zooms dim the neighbouring pane.** Where a zoom's frame crosses a pane border, `PaneDim` darkens the other
   pane up to that border, so the stage edge shows no half words from it. Each tag and dim was checked on a
@@ -172,7 +182,7 @@ not produced by the terminal take). The type is `TakeEvents` in `src/kit/edl.ts`
 Written by hand after recording: which stretches of the take each scene shows.
 
     { "scenes": {
-        "fallback": [ { "from": "deadline+2", "to": "refused+3", "kind": "action", "fixed": true, "until": "start3-0.3" } ] } }
+        "policy": [ { "from": "sec1-1.5", "to": "sec1", "kind": "wait" }, { "from": "sec1", "to": "denied+4", "kind": "action" } ] } }
 
 `from`/`to` are seconds or mark ids (a mark id may carry an offset: `"result1+4"`). Scene ids are those in
 `src/data.ts`.

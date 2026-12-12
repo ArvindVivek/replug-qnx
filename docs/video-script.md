@@ -29,13 +29,13 @@ every picture cue follows its words.
 | # | Time | Source | Picture |
 | --- | --- | --- | --- |
 | 1 The problem | 0:00 | graphic | The axis draws in large. "plugged in" at 0 s, a red "no energy delivered" span growing one second per second, "charger: no fault"; "6 in 100 attempts fail at a working charger" with "California study · 1,754 charge ports". The axis settles into the band under the picture. |
-| 2 The setup | 0:14 | take 0.0-18.1 s | The panes come up; the three programs start. Chips: the virtual-machine line (4.6 s), then "message-level charger simulation" (5 s). Zoom on `deadline 8000 ms` with the tag "QNX timer 8 s" in its timestamp column; zoom on the `pidin` rows with "priority 40" and "priority 10" after their text. A row diagram (charge port, evccd, planner) lights as each starts. |
-| 3 A live retry | 0:34 | take 18.1-36.5 s, 1.0x | `echo plug > /dev/evcc` typed. "live model call". The timer counts from `job 1 sent` while the axis cursor runs; the plan lands at 2.214 s on the axis. Zoom on `decision 1: source=AI verdict=OK`, "C checks pass"; a 0.33 s hold, then the green "charging" tag on `charging at 200 A`. |
+| 2 The setup | 0:14 | take 1.4-18.5 s, 0.9x, last frame held 1.4 s | The tmux header and the whole log at 1.6x as the panes come up and the three programs start. Chips: the virtual-machine line (4.6 s), then "message-level charger simulation" (5 s). "QNX timer 8 s" in the timestamp column of `deadline 8000 ms` until "eight-second deadline" has been said; at "the process list" the camera moves to the `pidin` rows, "priority 40" and "priority 10" after their text as each is named. A row diagram (charge port, evccd, planner) lights as each starts. |
+| 3 A live retry | 0:34 | take 18.5-36.9 s, 1.0x | `echo plug > /dev/evcc` typed (1.8x). The whole log at 1.6x while the first attempt fails and the job goes to the planner; "live model call". The timer counts from `job 1 sent` while the axis cursor runs; the plan lands at 2.214 s on the axis and the timer holds 2.2 s until the narration says it. Zoom on `decision 1: source=AI verdict=OK`, "C checks pass"; then the charging line (held 0.33 s when it arrived) at 1.8x and the green "charging" tag on `charging at 200 A` as the narration reaches it. |
 | 4 The design | 0:53 | graphic | The guest (QNX logo) and the host: evccd at priority 40, the planner at 10, the bridge and the model on the host, the barred "checks in C" gate, the charger simulator. Packets travel planner to bridge to model; the plan passes the gate; "QNX timer · 8 s" lands on evccd. |
-| 5 The deadline | 1:05 | take 42.0-63.0 s, 1.0x | The planner restarts with `delay 12000 ms` (zoom). "recorded answer, replayed". Zoom on `holding the plan 12000 ms`, "held 12 s". The axis cursor runs from `job 1 sent` to the amber line; at `AI late, using table` the stage flashes amber, zoom, "fired 8,001 ms". |
-| 6 The fallback | 1:27 | take 63.0-78.7 s, 1.0x | Zoom on the log and `pidin`. The chip "table alone: no charge" while `RESULT source=TABLE ok=0` is marked red; "still priority 10" after the planner's `pidin` row. At `plan 1 refused: late`, a red tag, struck "late plan"; the axis lands a struck 14.131 s. |
-| 7 Safety | 1:42 | take 79.9-103.3 s (waits 1.63x, actions 1.0x) | "unsafe plan injected for the test" (5 s). Zoom on `ai_verdict=REJECT_RANGE`, the row marked red. Zoom on `NO_RETRY_HARD_EXIT`, "no retry". Speed badge on the waits. |
-| 8 The security policy | 2:01 | take 107.6-121.8 s (wait 1.32x, then 1.0x) | Zoom on the two `on -T planner_t` commands. Green "allowed" tag on `exit code: 0` for `/dev/evcc`; "planner cannot reach it" on `Operation not permitted` for `/dev/cp0`; the row diagram shows the planner-to-port link barred. |
+| 5 The deadline | 1:05 | take 45.9-66.9 s, 1.0x | Zoom on the host command `replug start ... --delay-ms 12000` while the twelve-second delay is named. Zoom on the log as the same fault repeats: "recorded answer, replayed"; `holding the plan 12000 ms`, "held 12 s". The axis cursor runs from `job 1 sent` to the amber line; at `AI late, using table` the stage flashes amber, zoom, "fired 8,001 ms" held through "one millisecond late"; `RESULT source=TABLE` is in view at "falls back to the table". |
+| 6 The fallback | 1:27 | take 66.9-82.2 s, 1.0x | Zoom on the log and `pidin`. The chip "table alone: no charge"; `RESULT source=TABLE ok=0` marked red; "still priority 10" after the planner's `pidin` row as it is named. `plan 1 refused: late` is on screen from 0.3 s in; at "refuses it" a red tag, struck "late plan"; the axis lands a struck 14.131 s. |
+| 7 Safety | 1:42 | take 82.2-106.7 s (waits 3.9x, actions 1.0x) | "unsafe plan injected for the test" (5 s). Zoom on the injected plan's line from its timestamp, then along it to `ai_verdict=REJECT_RANGE` at "out of range", the row marked red. Zoom on the welded-contactor line and `NO_RETRY_HARD_EXIT`, "no retry" at "without a retry". Speed badge on the waits. |
+| 8 The security policy | 2:01 | take 108.6-123.4 s (wait 5.2x, then 1.0x) | Zoom on the two `on -T planner_t` commands. Green "allowed" tag on `exit code: 0` for `/dev/evcc` at "may open"; "planner cannot reach it" on `Operation not permitted` for `/dev/cp0` at "refuses"; the row diagram shows the planner-to-port link barred. |
 | 9 The result | 2:14 | graphic | "Faults repaired, out of 10": tuned table 2 of 10, table + model 10 of 10. Chips "5 held out", "0 controls broken", "one run". "typical answer 2.5 s · 1 of 30 over 8 s". |
 | 10 Measured on QNX | 2:32 | graphic | A zoomed axis 7.980-8.020 s: the target at 8.000, ten dots at 8.001, "+1 ms, 10 of 10". "18 of 18 cases match the host". The virtual-machine line and "no vehicle". |
 | 11 End card | 2:45-2:58 | graphic | replug, the tagline, the repo, Apache-2.0, Automotive & Mobility, QNX Global Hackathon 2026, "built for and measured on QNX 8.0", "every number comes from a recorded run". |
@@ -58,18 +58,24 @@ Take share: paragraphs 2, 3, 5, 6, 7 and 8 are 108.2 s of 177.6 s, 60.9 % (doc 1
   "recorded answer, replayed" on the held plan; "unsafe plan injected for the test"; "table alone: no charge";
   "one run"; "no vehicle".
 - **Branding.** The QNX logo only; no other marks. No file paths, hashes or keys on screen.
-- **Readability.** Zooms are at least 1.56x, so a terminal row is at least 40 px tall; tags are five words
+- **Readability.** While the take plays at speed the camera is at 1.6x or more, so the line being narrated is
+  at least 40 px tall when it is spoken (41 px at 1.6x, 46 px at 1.8x). The take is wide only while the camera
+  settles at a paragraph start (under 2 s) or during a sped-up wait with its badge; `npm run audit` fails on a
+  wide stretch longer than 2 s. Tags are five words
   or fewer, held at least 1.8 s, as tall as their row, and sit in its timestamp column or its blank tail, so
   they cover no output that is read.
 
 ## Narration and picture
 
-Paragraphs 3 and 6 are real time, so their events finish before the narration describes them: in paragraph 3
-the charging line appears about 7.7 s into the paragraph and the narration reaches it near the end; in
-paragraph 6 the refusal appears about 4 s in. The picture runs on at 1.0x after each event (the log, the
-pidin rows), and the tag for each event stays on screen for at least 1.8 s, so the narration describes
-each event in order while it, or its result, is on screen. Slowing those stretches would break the real-time
-rule; this is a measured property of the take, not a timing error.
+Every sentence that names a value on screen was checked on a still rendered at the moment the word is spoken
+(placeholder voice): the value is in view, and its row is at least 40 px tall. Paragraph 2 starts at take 1.4 s
+and plays at 0.9x, so the charger's ready line arrives with "simulated on the host" and the `pidin` rows just
+before "priority forty". Paragraph 5 starts at the planner's restart, so the fault arrives just before
+"triggered" and the timer's line 0.9 s before "fires". Paragraphs 3 and 6 are real time, so some events come
+before their words: in paragraph 3 the charging line appears 7.4 s in and is named at 16.5 s; in paragraph 6
+the refusal appears 0.3 s in and is named at 14.3 s. The picture runs on at 1.0x, each event's line stays in
+the zoom until it is named, and its tag appears with the words. No value is named before it is on screen.
+Slowing those stretches would break the real-time rule.
 
 ## What changed from the earlier script
 
