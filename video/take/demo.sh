@@ -120,17 +120,17 @@ take_mark charging --line "$A" 'evccd +attempt 2 ok: charging'
 take_mark result1 --line "$A" 'evccd +RESULT source=AI ok=1'
 take_pause 12.0  # P3 may run on into this dwell at 1.0x
 
-# ---- 4. C: the same fault with the planner held back 10 s (replay mode) ----
+# ---- 4. C: the same fault with the planner held back 12 s (replay mode) ----
 take_mark start2
 take_type "$C" "replug stop"
 wait_idle "$C" '\$' 20
 take_type "$B" "clear"
 take_pause 0.6
-take_type "$C" "replug start F01 --delay-ms 10000"
+take_type "$C" "replug start F01 --delay-ms 12000"
 take_mark start2b
-wait_log 'planner +ready: bridge .*delay 10000 ms' 1 40
+wait_log 'planner +ready: bridge .*delay 12000 ms' 1 40
 wait_idle "$C" '\$' 20
-take_mark ready2 "delay 10000 ms" --match "$A" 'planner +ready: bridge' 'delay 10000 ms'
+take_mark ready2 "delay 12000 ms" --match "$A" 'planner +ready: bridge' 'delay 12000 ms'
 take_pause 5.0
 
 # ---- 5. B: plug in; the deadline fires ----
@@ -145,7 +145,7 @@ wait_log 'evccd +AI late, using table' 1 20
 take_mark deadline --match "$A" 'evccd +AI late, using table' 'AI late, using table' --value "$A" 'evccd +AI late, using table' "$TIME_RE"
 wait_log 'evccd +RESULT source=TABLE' 1 20
 take_mark result2 --line "$A" 'evccd +RESULT source=TABLE'
-take_pause 0.5   # pidin must show the planner while it still holds its plan (refused at about job + 13.5 s)
+take_pause 0.5   # pidin must show the planner while it still holds its plan (refused at about job + 12 s + the live call's latency, at least 14 s)
 
 # ---- 6. B: priorities while the planner still holds its plan ----
 take_type "$B" "pidin -F '%N %p %J %B' | grep -E 'evccd|planner'"

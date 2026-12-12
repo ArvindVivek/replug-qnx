@@ -18,7 +18,9 @@ vehicle_shell() {
 # programs started later. It first prints what the buffers already hold (earlier runs too), so the filter
 # drops every line logged before it started (by the guest's clock, read in the same ssh call; demo.sh keeps
 # the take away from midnight). It keeps the time, the program name and the message, colours the planner's
-# lines cyan, and cuts lines to the pane width.
+# lines cyan, and cuts lines to the pane width. The host's address on QEMU's user network (10.0.2.2, with the
+# simulator's and the bridge's ports) is shown as "the host": it is the same on every QEMU guest and says
+# nothing the words do not.
 vehicle_log() {
   ssh "${_guest_ssh[@]}" root@127.0.0.1 "date +%T; exec slog2info -w -b cp_hal -b evccd -b planner" | gawk -v cols="$(tput cols)" '
     NR == 1 { since = $1; next }
@@ -26,6 +28,7 @@ vehicle_log() {
     {
       t = $3; p = $5; sub(/\*$/, "", p)
       m = $0; sub(/^[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +[^ ]+ +/, "", m)
+      gsub(/ 10[.]0[.]2[.]2:[0-9]+/, " on the host", m); gsub(/10[.]0[.]2[.]2/, "the host", m)
       line = sprintf("%s  %-7s  %s", t, p, m)
       if (length(line) > cols - 1) line = substr(line, 1, cols - 1)
       if (p == "planner") printf "\033[36m%s\033[0m\n", line

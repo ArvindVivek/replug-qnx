@@ -51,7 +51,7 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
 | `replug` | `scripts/qnx-run.sh` (start, stop, push) |
 | `guest` | `ssh` to the guest on port 2305 with the repo's key, one command |
 | `vehicle_shell` | an interactive guest shell (`sh -i`) with the prompt `qnx# ` over `ssh -T` (pane B, started before frame 0; see the deviations) |
-| `vehicle_log` | `slog2info -w -b cp_hal -b evccd -b planner` on the guest, through a filter that keeps time, program and message (pane A, started before frame 0; its pane title is the true source command) |
+| `vehicle_log` | `slog2info -w -b cp_hal -b evccd -b planner` on the guest, through a filter that keeps time, program and message and writes the host's address as "the host" (pane A, started before frame 0; its pane title is the true source command; see the deviations) |
 
 ## Panes
 
@@ -79,29 +79,40 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   such as step 10's `Operation not permitted`) to the screen. The policy itself is unchanged.
 - **Dwells are longer than doc 15's column** after steps 3 (12 s) and 7 (13 s), and step 6's pidin starts 0.5 s
   after the table's RESULT. P3 and P6 play at 1.0x and run on into those dwells to match the voice, and step 6 must
-  show the planner in `NANOSLEEP` before the late plan is refused (job + 13.55 s).
+  show the planner in `NANOSLEEP` before the late plan is refused (job + 12 s + the live call's latency, 14.131 s
+  in this take).
+- **Step 4 holds the replayed plan 12 s, not 10 s.** Replay holds the plan for the recorded call's latency plus
+  `--delay-ms`. The first attempt at this take (2026-12-11, 10 s) made a fast live call (2.03 s), so the plan
+  arrived 12.0 s after the job and evccd refused it before step 6's pidin: pidin showed the planner in `REPLY`,
+  not `NANOSLEEP`, and `demo.sh` stopped at step 6 as designed. With 12 s the refusal comes at least 14 s after
+  the job whatever the live call's latency, after pidin. The narration says "a twelve-second delay".
+- **The host's address is not on screen.** The planner's lines name the bridge's address on the QEMU user network
+  (`bridge 10.0.2.2:15119`, `asking 10.0.2.2`, and cp_hal's `simulator 10.0.2.2:PORT`). It is a private
+  address, but the film zooms on these lines and it means nothing to a viewer. The pane A filter (`rc.sh`, gawk)
+  rewrites ` 10.0.2.2:PORT` as " on the host" and `10.0.2.2` as "the host" in the message field only, so the
+  lines read `ready: bridge on the host, ...` and `job 1: asking the host`. The guest's own slog2 logs and
+  `evidence/` are unchanged; only the display is filtered.
 
 ## Deviations from doc 15 section 5.3 (the film)
 
 - **`video/clips/` stays in the repo.** Doc 15 retires the old terminal recordings. They no longer feed the
   film, but `docs/build-plan.md` (rows 36, 40, 41) and the root README cite them as evidence of those runs, so
   they are kept and described as evidence only.
-- **"planner held 10 s" points at `job 1: holding the plan 10000 ms`**, not at the `delay 10000 ms` line. The
-  delay line has its own zoom when the planner restarts; the holding line is where the hold happens, 3 s after
-  the job, so the callout sits on the moment the narration describes ("the planner holds it").
+- **"held 12 s" points at `job 1: holding the plan 12000 ms`**, not at the `delay 12000 ms` line. The delay
+  line has its own zoom when the planner restarts; the holding line is where the hold happens, 2.1 s after the
+  job, so the tag sits on the moment the narration describes ("the planner holds it").
 - **Two freezes of 10 frames (0.333 s)**, on `attempt 2 ok: charging at 200 A` and on `AI late, using
   table`, where doc 15 allows up to 12. They add the time the fixed 1.0x stretches lack without changing their
   speed. Each freeze holds the frame just before its split point, and a line reaches the screen a frame after its
-  logged time (the charging line and the one-row scroll it causes are first on take frame 780, the mark is at
-  25.973 s, frame 779.2; "AI late" is first on frame 1832, mark 61.075 s), so the split points are the marks plus
+  logged time (the charging line and the one-row scroll it causes are first on take frame 779, the mark is at
+  25.963 s, frame 778.9; "AI late" is first on frame 1831, mark 61.027 s), so the split points are the marks plus
   0.07 s: the frozen frame shows the line it is held for. The overlays that follow the scroll start at
   `charging+0.03`.
-- **Paragraph 2 plays at 0.9x with a 0.1 s hold.** Its stretch (0.0 to 18.3 s, up to the cable) is shorter than
-  the voice and cannot start before the first frame of the take; 0.9x is the slowest rate the fit allows. No badge:
-  the badge marks stretches faster than real time.
+- **Paragraph 2 plays at 1.13x.** Its stretch (0.0 to 18.1 s, up to the cable) is longer than the paragraph's
+  planned 16 s, so the fit speeds it up; the speed badge marks it. A recorded voice refits it (`npm run voice`).
 - **Narration after the event in paragraphs 3 and 6.** At exactly 1.0x the take's events come earlier than the
-  words that describe them (paragraph 3: the charging line about 7.7 s into the paragraph; paragraph 6: the
-  refusal about 3.6 s in). The take runs on at 1.0x after each event and each callout holds at least 1.8 s, so
+  words that describe them (paragraph 3: the charging line about 7.8 s into the paragraph; paragraph 6: the
+  refusal about 4.1 s in). The take runs on at 1.0x after each event and each tag holds at least 1.8 s, so
   every event is described in order while it or its result is on screen. Speeding up or slowing these stretches
   would break doc 15's real-time rule. Doc 15's own map plans these paragraphs this way.
 - **Compact badge on the take.** On the six take paragraphs the stage takes the top of the frame, so the full
@@ -109,11 +120,20 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   QNX logo and "8.0 guest" in the right margin beside the stage, where it covers nothing of the take. It belongs
   to the take's unzoomed frame: it wipes in and out with the take paragraph, and fades out while the camera zooms
   (gone by 1.3x), because a zoomed terminal row runs to the stage edge and the badge would read as covering it.
-- **Callouts sit beside the line they name, never on output being read.** Each label is placed in a blank part
-  of the neighbouring rows (`side`, `dx` and `gap` on `Callout`): the pidin labels below their row, right of
-  the shorter rows; "passed the C checks" right of `retry in 5000 ms`; "fired at 8,001 ms" and "table alone: no
-  charge" level with their line, past its end, where every row above and below is long or is being typed into.
-  Each placement was checked on a full-size still.
+- **Notes are row tags, never on output being read.** Replug's annotation (`RowTag` in `src/scenes/takeParts.tsx`)
+  is set as one more field of the row it names: the row is tinted to exactly its own height, a bar marks its left
+  edge, and the tag, as tall as the row, sits in the log row's timestamp column (which the narration never reads;
+  the tag gives the number the timestamps measure) or, on rows without a timestamp (pidin, the policy commands),
+  in the row's blank tail. Nothing reaches the rows above or below. Tags wipe in from the left like the axis
+  cursor and the paragraph wipe, use the axis's mono type, and show only while the camera is zoomed (1.56x to
+  1.8x, so a row is at least 40 px tall). The zooms on tagged log lines start at the timestamp column and show the
+  whole line. Two lines run too far right for that at 1.6x (the restart's `delay 12000 ms` and the injected plan's
+  `ai_verdict=REJECT_RANGE`): their zooms start at the name column and the row is only marked (tint and bar),
+  since its own words are the note; "table alone: no charge" is a chip, as it is one of the honest-limit lines. A
+  time-column tag that does not fit its column at the current zoom stops the render.
+- **Zooms dim the neighbouring pane.** Where a zoom's frame crosses a pane border, `PaneDim` darkens the other
+  pane up to that border, so the stage edge shows no half words from it. Each tag and dim was checked on a
+  full-size still.
 - **The overlays follow continuous values, not sparse samples.** The axis cursor is interpolated between two
   marks' log timestamps (real elapsed time), the diagram's pills are step changes at marks that hold until the
   next, and the latency timer holds its final value until it is hidden, then fades. No overlay reads a value
@@ -128,11 +148,14 @@ isolated keys and finds the frame where each lands, then prints frame time minus
 
 ## The committed take
 
-Recorded 2026-12-11 on the QNX 8.0 guest (QEMU/KVM, 4 vCPUs, security-policy image), first attempt: 127.1 s,
-3812 frames, 25 MB. Step 1 made one live model call. The plan reached evccd 3.594 s after the job
-(`job1` 22:38:37.884, `plan1` 22:38:41.478) and step 3 ended in `charging at 200 A`. In step 5 the
-deadline fired 8.001 s after the job (`job2` 22:39:09.966, `deadline` 22:39:17.967). After recording,
-`evidence/qnx-live-plans.json` was restored with `git checkout` (live mode rewrites it).
+Recorded 2026-12-11 on the QNX 8.0 guest (QEMU/KVM, 4 vCPUs, security-policy image), second attempt of the
+day with the address filter and the 12 s hold (the first stopped at step 6, see the deviations): 127.6 s, 3827
+frames, 26 MB, 492 events. Step 1 made one live model call. The plan reached evccd 2.214 s after the job
+(`job1` 02:04:35.140, `plan1` 02:04:37.354) and step 3 ended in `charging at 200 A`. In step 5 the deadline
+fired 8.001 s after the job (`job2` 02:05:07.092, `deadline` 02:05:15.093), and the late plan was refused
+14.131 s after it (02:05:21.223). The earlier take of the same day (127.1 s) showed the host's address and is
+replaced. After each attempt `evidence/qnx-live-plans.json` was restored with `git checkout` (live mode
+rewrites it).
 
 ## take.events.json
 
