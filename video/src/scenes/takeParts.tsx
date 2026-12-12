@@ -114,10 +114,16 @@ export const RowTag: React.FC<{ at: number | string; text?: string; place?: 'tim
  * sliver of half words.
  */
 export const PaneDim: React.FC<{ dim: Box[]; from?: number | string; to?: number | string }> = ({ dim, from, to }) => {
-  const { toScreen, px, area, cam, takeTime, events } = useTake();
-  if (from !== undefined && takeTime < resolveTime(from, events)) return null;
-  if (to !== undefined && takeTime > resolveTime(to, events)) return null;
-  const o = clamp((cam.s - 1.05) / 0.3, 0, 1);
+  const { toScreen, px, area, cam, takeTime, events, sceneTime, sceneOf } = useTake();
+  // A 0.3 s fade at from and to (scene time); a bound outside the scene is a plain cut on take time.
+  const edge = (at: number | string, dir: 1 | -1) => {
+    const t = resolveTime(at, events);
+    const s = sceneOf(t);
+    if (s === null) return dir * (takeTime - t) >= 0 ? 1 : 0;
+    return clamp((dir * (sceneTime - s)) / 0.3 + (dir < 0 ? 1 : 0), 0, 1);
+  };
+  const fade = (from === undefined ? 1 : edge(from, 1)) * (to === undefined ? 1 : edge(to, -1));
+  const o = clamp((cam.s - 1.05) / 0.3, 0, 1) * fade;
   if (o <= 0) return null;
   return (
     <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, overflow: 'hidden', opacity: o }}>
