@@ -184,7 +184,9 @@ deadline and the table, and one eight-second axis that rules the whole film.
 - **Audit.** `npm run audit` checks every frame for text under 28 px, text outside the margins or the
   content band, text spilling out of its box, and overlapping text, and exits non-zero if it finds any.
   Text over the take (callouts, chips, the speed badge) is held to the stage, y 0 to 886, and the side
-  margins; what the take itself shows is checked by the stills review.
+  margins; what the take itself shows is checked by the stills review. On Windows the renderer's own cleanup can
+  throw `kill EPERM` after the frames are done; the audit ignores only that error, so a crash there can no
+  longer hide the layout errors it found, and a failed render exits 2 with its message.
 
 ## Layout of the project
 
