@@ -8,7 +8,8 @@ import { Audio, Sequence, staticFile, useCurrentFrame } from 'remotion';
 import { product, scenes, takeScenes } from './data';
 import { LayoutAudit } from './kit/Audit';
 import { AxisBand } from './kit/AxisBand';
-import { color, easeOut, font, FPS, motion, tw, type } from './kit/theme';
+import { TakeChrome } from './kit/demo';
+import { clamp, color, easeOut, font, FPS, motion, tw, type } from './kit/theme';
 import { sceneFrames, sceneFrom } from './kit/timing';
 import { Backdrop, Captions, hasVoiceover, Header, QnxLogo } from './kit/UI';
 import { Design, End, Measured, Problem, Result } from './scenes/graphics';
@@ -44,7 +45,9 @@ const Wipe: React.FC<{ first: boolean; own: number; children: React.ReactNode }>
 };
 
 /** On the take: the QNX logo over "8.0" and "guest" in the right margin beside the stage (1746 to 1840), where
- * nothing of the take is and the text stays inside the 80 px side margin. */
+ * nothing of the take is and the text stays inside the 80 px side margin. It belongs to the status line, so each
+ * take scene draws it (it enters and leaves with the scene's wipe) and it steps back while the camera zooms: a
+ * zoom fills the stage with text up to its right edge, right beside the badge. */
 const CompactBadge: React.FC<{ opacity: number }> = ({ opacity }) => (
   <div data-audit="chrome" style={{ position: 'absolute', left: 1752, top: 14, width: 86, padding: '12px 0', borderRadius: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, lineHeight: '34px', background: 'rgba(7,17,31,0.92)', border: `2px solid ${color.line}`, fontFamily: font.sans, fontSize: type.small, fontWeight: 600, color: color.ink, whiteSpace: 'nowrap', boxSizing: 'border-box', opacity }}>
     <QnxLogo height={20} />
@@ -52,6 +55,11 @@ const CompactBadge: React.FC<{ opacity: number }> = ({ opacity }) => (
     <span>guest</span>
   </div>
 );
+
+const takeBadge = (zoom: number) => {
+  const o = clamp((1.3 - zoom) / 0.25, 0, 1);
+  return o > 0 ? <CompactBadge opacity={o} /> : null;
+};
 
 export type VideoProps = { captions: 'auto' | 'on' | 'off'; audit?: boolean };
 
@@ -64,26 +72,26 @@ export const Video: React.FC<VideoProps> = ({ captions, audit }) => {
   const prevTake = scenes.indexOf(current) > 0 && takeScenes.includes(scenes[scenes.indexOf(current) - 1].id);
   const enter = scenes.indexOf(current) === 0 ? 1 : tw(frame, sceneFrom(current), motion.wipe);
   const headerA = onTake || current.id === 'end' ? 0 : prevTake || scenes.indexOf(current) === 0 ? enter : 1;
-  const badgeA = onTake ? (prevTake ? 1 : enter) : 0;
   return (
     <Backdrop>
       <div id="replug-root" style={{ position: 'absolute', inset: 0 }}>
-        {scenes.map((s, i) => {
-          const C = pictures[s.id];
-          if (!C) throw new Error(`no picture for scene "${s.id}"`);
-          const last = i === scenes.length - 1;
-          // The scene before a wipe keeps playing underneath it for the length of the wipe.
-          const dur = sceneFrames(s) + (last ? 0 : motion.wipe);
-          return (
-            <Sequence key={s.id} from={sceneFrom(s)} durationInFrames={dur} name={s.id}>
-              <Wipe first={i === 0} own={sceneFrames(s)}>
-                <C />
-              </Wipe>
-            </Sequence>
-          );
-        })}
+        <TakeChrome.Provider value={takeBadge}>
+          {scenes.map((s, i) => {
+            const C = pictures[s.id];
+            if (!C) throw new Error(`no picture for scene "${s.id}"`);
+            const last = i === scenes.length - 1;
+            // The scene before a wipe keeps playing underneath it for the length of the wipe.
+            const dur = sceneFrames(s) + (last ? 0 : motion.wipe);
+            return (
+              <Sequence key={s.id} from={sceneFrom(s)} durationInFrames={dur} name={s.id}>
+                <Wipe first={i === 0} own={sceneFrames(s)}>
+                  <C />
+                </Wipe>
+              </Sequence>
+            );
+          })}
+        </TakeChrome.Provider>
         {headerA > 0 ? <Header product={product.name} label={current.label} target={product.target} opacity={headerA} /> : null}
-        {badgeA > 0 ? <CompactBadge opacity={badgeA} /> : null}
         <AxisBand />
         {showCaptions ? <Captions scenes={scenes} /> : null}
         {audit ? <LayoutAudit rootId="replug-root" /> : null}

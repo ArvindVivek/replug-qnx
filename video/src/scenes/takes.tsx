@@ -25,6 +25,9 @@ const ALLOWED_LINE: Box = [24, 964, 288, 47]; // exit code: 0
 // Zoom frames for log lines whose mark box is only the end of the line: from the name column (x 360), so the view
 // starts at a column gap instead of cutting through a timestamp.
 const logView = (y: number, w = 1600): Box => [336, y, w, 47];
+// The log scrolls one row when the charging lines arrive: on screen at take frame 780 (26.00 s), one frame after
+// the mark's own time (25.973 s), so overlays that follow that scroll wait for it.
+const CHARGED = 'charging+0.03';
 
 const vehicle = (planner: number | string) => [
   { id: 'port', label: 'charge port', at: 'start1' },
@@ -45,8 +48,9 @@ export const Setup: React.FC = () => (
     <TakeChip at={0} dur={4.6} text={captions.target} />
     <TakeChip at={4.2} dur={4.4} text={captions.simulation} />
     <Callout at="ready" text="QNX timer: 8 s" />
-    <Callout at="evccd-row" text="session, priority 40" hold={1.8} />
-    <Callout at="planner-row+1.9" box={PLANNER_ROW1} text="planner, priority 10" hold={1.8} />
+    {/* Labels go below their row, right of the shorter rows under it, so neither covers a pidin row. */}
+    <Callout at="evccd-row" text="session, priority 40" side="bottom" dx={690} hold={1.8} />
+    <Callout at="planner-row+1.9" box={PLANNER_ROW1} text="planner, priority 10" side="bottom" dx={424} hold={1.8} />
     <ArchRow from={8.2} steps={vehicle('planner-row')} />
   </DemoTake>
 );
@@ -63,8 +67,9 @@ export const Retry: React.FC = () => (
     <SpeedBadge pos={TIMER_POS} />
     <TakeChip at="job1" dur={3.4} text={captions.live} tone={color.accent} />
     <LatencyTimer from="job1" to="plan1" hide="plan1+0.8" pos={TIMER_POS} />
-    <Callout at="plan1" text="passed the C checks" scroll={[{ at: 'charging', dy: -47 }]} />
-    <Sweep at="charging" box={CHARGING_LINE} tone={color.pass} hold={2.6} />
+    {/* Below the decision line, right of the short "retry" and "plan 1 posted" rows: clear of the job lines above. */}
+    <Callout at="plan1" text="passed the C checks" side="bottom" dx={86} gap={16} scroll={[{ at: CHARGED, dy: -47 }]} />
+    <Sweep at={CHARGED} box={CHARGING_LINE} tone={color.pass} hold={2.6} />
   </DemoTake>
 );
 
@@ -81,7 +86,8 @@ export const Deadline: React.FC = () => (
     <TakeChip at="job2" dur={4.5} text={captions.replay} />
     <Callout at="holding" text="planner held 10 s" />
     <Flash at="deadline" />
-    <Callout at="deadline" text={`fired at ${fmt(takeFacts.run2 * 1000)} ms`} />
+    {/* Level with the line, past its end: a label above would put its leader across the "holding the plan" row. */}
+    <Callout at="deadline" text={`fired at ${fmt(takeFacts.run2 * 1000)} ms`} side="right" gap={40} />
   </DemoTake>
 );
 
@@ -90,7 +96,8 @@ export const Fallback: React.FC = () => (
   <DemoTake scene="fallback">
     <Camera zooms={[{ at: 'prios2', box: FALLBACK_VIEW, scale: 1.6, hold: 12 }]} />
     <SpeedBadge pos={TIMER_POS} />
-    <Callout at="deadline+2.1" box={RESULT2_LINE} text="table alone: no charge" />
+    {/* Level with the result, past its end: the rows above are long and the pidin command is typed below. */}
+    <Callout at="deadline+2.1" box={RESULT2_LINE} text="table alone: no charge" side="right" gap={40} />
     <Callout at="prios2" box={PRIOS2_ROW} text="still priority 10" side="bottom" hold={1.8} />
     <Sweep at="refused" box={REFUSED_LINE} tone={color.fail} pill="late plan" struck hold={3} />
   </DemoTake>

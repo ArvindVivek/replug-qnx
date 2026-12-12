@@ -34,8 +34,13 @@ const INK = 'rgba(7,17,31,0.94)';
 const DONE = 'rgba(24,84,56,0.96)';
 const SPRING = { damping: 200, stiffness: 110 }; // soft, no overshoot
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const fade = (t: number, start: number, end: number, ramp = 0.25) =>
-  interpolate(t, [start, start + ramp, Math.max(start + ramp, end - ramp), end], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+// A window shorter than two ramps (a sped wait can play for a fraction of a second) gets shorter ramps, so the
+// input range stays strictly increasing.
+const fade = (t: number, start: number, end: number, ramp = 0.25) => {
+  if (!(end > start)) return 0;
+  const r = Math.min(ramp, (end - start) / 3);
+  return interpolate(t, [start, start + r, end - r, end], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+};
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Cam = { cx: number; cy: number; s: number };
@@ -186,6 +191,9 @@ type TakeCtx = {
   pieces: Piece[];
 };
 const Ctx = createContext<TakeCtx | null>(null);
+/** Chrome that belongs to the take's unzoomed frame (Replug: the QNX badge beside the status line). DemoTake draws
+ * it with the camera's zoom, so it can step back while a zoom fills the stage with text up to the stage edge. */
+export const TakeChrome = createContext<((zoom: number) => React.ReactNode) | null>(null);
 export function useTake(): TakeCtx {
   const c = useContext(Ctx);
   if (!c) throw new Error('useTake() must be used inside <DemoTake>');
@@ -195,6 +203,7 @@ export function useTake(): TakeCtx {
 // ---------- DemoTake ----------
 export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; children?: React.ReactNode }> = ({ scene, fit: fitProp, frame: kindProp, children }) => {
   const f = useCurrentFrame();
+  const chrome = useContext(TakeChrome);
   const ev = DEMO.events;
   const fit = fitProp ?? (scene ? DEMO.fits[scene] : undefined);
   const camProps = useMemo(() => {
@@ -248,6 +257,7 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
         </div>
         {children}
       </AbsoluteFill>
+      {chrome ? chrome(cam.s) : null}
     </Ctx.Provider>
   );
 };
@@ -418,8 +428,11 @@ export const LatencyTimer: React.FC<{ from: string; to: string; label?: string; 
 /** A short label with a leader line to a box on the take. Dark pill, light text: readable on any footage. */
 /** `tone` colours the outline and the leader (default the accent; red for a refusal). `scroll`: when a log pane
  * scrolls while the callout is up, the take time (or mark) of each scroll and how far its line moves (take px);
- * the whole callout follows the line. */
-export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom'; hold?: number; tone?: string; scroll?: { at: number | string; dy: number }[] }> = ({ at, text, box: boxProp, side, hold = 2.4, tone = ACCENT, scroll = [] }) => {
+ * the whole callout follows the line. `dx` (take px) moves the label sideways from the line's centre, and `gap`
+ * (screen px) sets its distance from the line, so it can sit in a blank part of the neighbouring rows instead of
+ * on output that is being read. `side="right"` puts the label level with the line, `gap` past its end, for a line
+ * whose neighbours are all long. */
+export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom' | 'right'; hold?: number; tone?: string; scroll?: { at: number | string; dy: number }[]; dx?: number; gap?: number }> = ({ at, text, box: boxProp, side, hold = 2.4, tone = ACCENT, scroll = [], dx = 0, gap = 64 }) => {
   const { events, sceneOf: so, sceneTime, toScreen, px, area, takeTime } = useTake();
   const t = resolveTime(at, events);
   const mark = typeof at === 'string' ? events.events.find((e) => e.kind === 'mark' && e.id === at) : undefined;
@@ -440,21 +453,23 @@ export const Callout: React.FC<{ at: number | string; text: string; box?: [numbe
   const by = by0 + dy * px; // where the line is now
   const bw = box[2] * px;
   const bh = box[3] * px;
-  const gap = 64;
   let s = side ?? (by0 - gap - ph > area.y ? 'top' : 'bottom'); // the side is chosen once, from where the line was
   if (s === 'bottom' && by0 + bh + gap + ph > SAFE_BOTTOM - 10) s = 'top';
-  const py = s === 'top' ? Math.max(12, by - gap - ph) : by + bh + gap;
-  const cx = clamp(bx + bw / 2, 20 + pw / 2, W - 20 - pw / 2);
-  const ly0 = s === 'top' ? py + ph : py;
-  const ly1 = s === 'top' ? by - 6 : by + bh + 6;
-  const lx1 = clamp(cx, bx + 12, bx + bw - 12);
+  const right = s === 'right';
+  const py = right ? by + bh / 2 - ph / 2 : s === 'top' ? Math.max(12, by - gap - ph) : by + bh + gap;
+  const cx = clamp(right ? bx + bw + gap + pw / 2 : bx + bw / 2 + dx * px, 20 + pw / 2, W - 20 - pw / 2);
+  // The leader runs from the label's near edge (lx0, ly0) to the line's (lx1, ly1).
+  const lx0 = right ? cx - pw / 2 : cx;
+  const ly0 = right ? by + bh / 2 : s === 'top' ? py + ph : py;
+  const lx1 = right ? bx + bw + 6 : clamp(cx, bx + 12, bx + bw - 12);
+  const ly1 = right ? by + bh / 2 : s === 'top' ? by - 6 : by + bh + 6;
   const grow = interpolate(sceneTime - start, [0, 0.35], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill style={{ opacity: o }}>
       <div style={{ position: 'absolute', left: bx - 6, top: by - 6, width: bw + 12, height: bh + 12, borderRadius: 10, border: `3px solid ${tone}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px ${tone}88` }} />
       <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
-        <line x1={cx} y1={ly0} x2={cx + (lx1 - cx) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
-        <line x1={cx} y1={ly0} x2={cx + (lx1 - cx) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={tone} strokeWidth={3} strokeLinecap="round" />
+        <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
+        <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={tone} strokeWidth={3} strokeLinecap="round" />
         <circle cx={lx1} cy={ly1} r={6 * grow} fill={tone} stroke="#fff" strokeWidth={2} />
       </svg>
       <div style={{ ...pill, position: 'absolute', left: cx - pw / 2, top: py, width: pw, boxSizing: 'border-box', textAlign: 'center', fontSize, padding: '12px 22px' }}>{text}</div>

@@ -4,12 +4,12 @@
       { "from": 0, "to": "plug1-0.5", "kind": "action" }
     ],
     "retry": [
-      { "from": "plug1-0.5", "to": "charging", "kind": "action", "fixed": true, "freeze": 0.333 },
-      { "from": "charging", "to": "result1+4", "kind": "action", "fixed": true, "until": "start2" }
+      { "from": "plug1-0.5", "to": "charging+0.07", "kind": "action", "fixed": true, "freeze": 0.333 },
+      { "from": "charging+0.07", "to": "result1+4", "kind": "action", "fixed": true, "until": "start2" }
     ],
     "deadline": [
-      { "from": "ready2-0.5", "to": "deadline", "kind": "action", "fixed": true, "since": "start2", "freeze": 0.333 },
-      { "from": "deadline", "to": "deadline+2", "kind": "action", "fixed": true }
+      { "from": "ready2-0.5", "to": "deadline+0.07", "kind": "action", "fixed": true, "since": "start2", "freeze": 0.333 },
+      { "from": "deadline+0.07", "to": "deadline+2", "kind": "action", "fixed": true }
     ],
     "fallback": [
       { "from": "deadline+2", "to": "refused+3", "kind": "action", "fixed": true, "until": "start3-0.3" }

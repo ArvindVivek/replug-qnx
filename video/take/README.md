@@ -91,7 +91,11 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   the job, so the callout sits on the moment the narration describes ("the planner holds it").
 - **Two freezes of 10 frames (0.333 s)**, on `attempt 2 ok: charging at 200 A` and on `AI late, using
   table`, where doc 15 allows up to 12. They add the time the fixed 1.0x stretches lack without changing their
-  speed.
+  speed. Each freeze holds the frame just before its split point, and a line reaches the screen a frame after its
+  logged time (the charging line and the one-row scroll it causes are first on take frame 780, the mark is at
+  25.973 s, frame 779.2; "AI late" is first on frame 1832, mark 61.075 s), so the split points are the marks plus
+  0.07 s: the frozen frame shows the line it is held for. The overlays that follow the scroll start at
+  `charging+0.03`.
 - **Paragraph 2 plays at 0.9x with a 0.1 s hold.** Its stretch (0.0 to 18.3 s, up to the cable) is shorter than
   the voice and cannot start before the first frame of the take; 0.9x is the slowest rate the fit allows. No badge:
   the badge marks stretches faster than real time.
@@ -102,7 +106,18 @@ Helpers in `rc.sh` (each one only shortens a real command, doc 15 section 0):
   would break doc 15's real-time rule. Doc 15's own map plans these paragraphs this way.
 - **Compact badge on the take.** On the six take paragraphs the stage takes the top of the frame, so the full
   header (name, paragraph, "running on QNX 8.0") shows only on graphic paragraphs; the take carries a compact
-  QNX logo and "8.0 guest" in the right margin beside the stage, where it covers nothing of the take.
+  QNX logo and "8.0 guest" in the right margin beside the stage, where it covers nothing of the take. It belongs
+  to the take's unzoomed frame: it wipes in and out with the take paragraph, and fades out while the camera zooms
+  (gone by 1.3x), because a zoomed terminal row runs to the stage edge and the badge would read as covering it.
+- **Callouts sit beside the line they name, never on output being read.** Each label is placed in a blank part
+  of the neighbouring rows (`side`, `dx` and `gap` on `Callout`): the pidin labels below their row, right of
+  the shorter rows; "passed the C checks" right of `retry in 5000 ms`; "fired at 8,001 ms" and "table alone: no
+  charge" level with their line, past its end, where every row above and below is long or is being typed into.
+  Each placement was checked on a full-size still.
+- **The overlays follow continuous values, not sparse samples.** The axis cursor is interpolated between two
+  marks' log timestamps (real elapsed time), the diagram's pills are step changes at marks that hold until the
+  next, and the latency timer holds its final value until it is hidden, then fades. No overlay reads a value
+  that can be missing between samples, so none needs a last-value hold.
 
 ## Timing accuracy
 
