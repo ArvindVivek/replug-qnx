@@ -20,7 +20,7 @@ first render and ships its own ffmpeg, and the fonts come from npm.
 ```
 cd video
 npm ci
-npm run render        # writes out/replug-demo-draft.mp4 (1920x1080, 30 fps, H.264), about 2 minutes
+npm run render        # writes out/replug-demo.mp4 (1920x1080, 30 fps, H.264), about 2 minutes
 npm run thumbnail     # writes ../media/thumbnail.png (1280x720)
 npm run frames        # optional: review frames every 5 s into out/frames/ (or: npm run frames -- 12 47.5)
 npm run audit         # optional: re-renders at quarter size and checks the layout rules in the real DOM
@@ -94,10 +94,10 @@ The voice step:
 |---|---|---|
 | `src/voice-timing.json`: scene times, word times, subtitle cues | `src/` | yes, so a render is reproducible |
 | `out/voice-clean.wav`: the soundtrack | `out/` | no, rebuilt from the mp3 on every run |
-| `out/replug-demo-draft.srt`: subtitles for YouTube | `out/` | no, rebuilt |
+| `out/replug-demo.srt`: subtitles for YouTube | `out/` | no, rebuilt |
 
-The renders are `out/replug-demo-draft-nosubs.mp4` (upload this one to YouTube together with the `.srt`) and
-`out/replug-demo-draft.mp4` (subtitles burned in; skip it with `--no-burned`). Subtitle cues are at most two
+The renders are `out/replug-demo-nosubs.mp4` (upload this one to YouTube together with the `.srt`) and
+`out/replug-demo.mp4` (subtitles burned in; skip it with `--no-burned`). Subtitle cues are at most two
 lines of 42 characters, split between words only. Timing is by pauses, not by speech recognition, so it is
 accurate to a fraction of a second, not to the frame.
 
@@ -166,8 +166,9 @@ deadline and the table, and one eight-second axis that rules the whole film.
 |---|---|
 | Palette | background `#07111f`, surfaces `#0f1b2e` and `#162640`, text `#eef3fa`, muted `#9db0c8`; cyan `#38d3f0` (the AI path), amber `#f5b63c` (the deadline and the table), green `#5ddc9a`, red `#ff6b6b` |
 | Type | Space Grotesk 500/700 for titles (tracking 0), IBM Plex Sans 400/500/600 for text, IBM Plex Mono for the take's terminals, log values and the product name; all from `@fontsource`, so no network is needed |
-| Motion | left to right: the axis cursor, sweeps over take lines, bars, and a 14-frame wipe between paragraphs |
-| Signature | `AxisBand` (`src/kit/AxisBand.tsx`): 0 to 14 s under the stage for the whole film, the QNX timer as a dashed amber line at 8.0 s. In paragraph 1 it is drawn large and settles into the band. Its cursor runs from `job 1 sent` using the log times of the marks, so it shows real seconds: the live plan lands at 3.594 s; the held plan reaches the amber line at 8.001 s, and the late plan is struck at 13.316 s |
+| Motion | left to right: the axis cursor, the tint on a tagged take row, bars, and a 14-frame wipe between paragraphs |
+| Annotation | row tags (`RowTag`, `src/scenes/takeParts.tsx`): a note is one more field of the row it names. The row gets a tint exactly its own height and a bar at its left edge, wiping in from the left; the tag, a short IBM Plex Mono label (28 px, bold, on its tone: teal, amber for the timer, green, red) exactly as tall as the row, sits in a log row's timestamp column, or after the text of a row without one (pidin, shell). A row whose own words are the note is only marked. No pill, stem or glow, nothing above or below the row, and nothing over output that is read. While a zoom is up, the pane it is not about is dimmed up to the pane border (`PaneDim`) |
+| Signature | `AxisBand` (`src/kit/AxisBand.tsx`): 0 s to at least 14 s (one second past the refusal: 15 s for this take) under the stage for the whole film, the QNX timer as a dashed amber line at 8.0 s. In paragraph 1 it is drawn large and settles into the band. Its cursor runs from `job 1 sent` using the log times of the marks, so it shows real seconds: the live plan lands at 2.214 s; the held plan reaches the amber line at 8.001 s, and the late plan is struck at 14.131 s |
 
 ## What the kit enforces
 
@@ -183,7 +184,7 @@ deadline and the table, and one eight-second axis that rules the whole film.
   keep-all; text-wrap: balance`.
 - **Audit.** `npm run audit` checks every frame for text under 28 px, text outside the margins or the
   content band, text spilling out of its box, and overlapping text, and exits non-zero if it finds any.
-  Text over the take (callouts, chips, the speed badge) is held to the stage, y 0 to 886, and the side
+  Text over the take (tags, chips, the speed badge) is held to the stage, y 0 to 886, and the side
   margins; what the take itself shows is checked by the stills review. On Windows the renderer's own cleanup can
   throw `kill EPERM` after the frames are done; the audit ignores only that error, so a crash there can no
   longer hide the layout errors it found, and a failed render exits 2 with its message.
