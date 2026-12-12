@@ -11,11 +11,12 @@ import { resolveTime } from './edl';
 import { color, font, FPS } from './theme';
 import { sceneFrames, sceneFrom } from './timing';
 
-/** Shared geometry: the axis spans the stage's width, 0 to 14 s. */
+/** Shared geometry: the axis spans the stage's width, from 0 s to at least 14 s and one second past the take's
+ * refusal of the late plan (14.131 s in this take), so the refused pill fits. */
 export const AXIS = {
   x0: 172.5,
   x1: 1746.5,
-  span: 14,
+  span: Math.max(14, Math.ceil(takeFacts.refusedAt + 0.5)),
   bigY: 640, // the track in the first scene
   bandY: 908, // the track in the band (stage bottom 886, nothing below 930)
   morph: 20, // frames

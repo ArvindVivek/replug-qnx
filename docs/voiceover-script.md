@@ -1,7 +1,7 @@
 # Replug voiceover script
 
 Narration for the demo film "Eight seconds", written in a formal, explanatory register for a single
-speaker. Eleven paragraphs, 431 words, planned at 2:53; the hard limit is 2:58. Shots are in
+speaker. Eleven paragraphs, 436 words, planned at 2:53; the hard limit is 2:58. Shots are in
 `docs/video-script.md`; the two files use the same paragraph numbers.
 
 Six paragraphs (2, 3, 5, 6, 7 and 8) play over one continuous screen recording made on the QNX 8.0 guest
@@ -34,7 +34,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 ### 3. A live retry (recording)
 
 > When the cable is connected, the first attempt fails on a protocol error, and evccd passes the job to the
-> planner. This model call is live. After 3.6 seconds a plan returns, passes the checks written in C, and the
+> planner. This model call is live. After 2.2 seconds a plan returns, passes the checks written in C, and the
 > second attempt charges at 200 amperes.
 
 ### 4. The design (graphic)
@@ -44,7 +44,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 ### 5. The deadline (recording)
 
-> The deadline is tested next. The planner is restarted with a ten-second delay, and the same fault is
+> The deadline is tested next. The planner is restarted with a twelve-second delay, and the same fault is
 > triggered. This time the answer is a recorded one, and the planner holds it. Eight seconds after the job
 > was sent, the QNX timer fires, one millisecond late, and evccd falls back to the table.
 
@@ -77,7 +77,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 ### 11. End card (graphic)
 
-> Replug is open source under the Apache 2.0 license, and every number in this film comes from a recorded run.
+> Replug's code, take and logs are public under an Apache 2.0 license, so every number in this film can be checked against a recorded run.
 
 ## What must be on screen while a line is spoken
 
@@ -85,7 +85,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
   "message-level charger simulation".
 - Paragraph 3: "live model call" while the planner waits for the model.
 - Paragraph 5: "recorded answer, replayed" while the planner holds its answer.
-- Paragraph 6: "table alone: no charge" on the table's result.
+- Paragraph 6: "table alone: no charge" while the table's result is marked.
 - Paragraph 7: "unsafe plan injected for the test".
 - Paragraph 9: "one run".
 - Paragraph 10: the virtual-machine line again, and "no vehicle".
@@ -100,12 +100,12 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 | 2 | an eight-second deadline | `ready at /dev/evcc, deadline 8000 ms` | the recording (mark `ready`); `evidence/demo-slog2.txt` |
 | 2 | session thread at priority forty, planner at priority ten | `pidin`: `evccd 40r CONDVAR`, `planner 10r REPLY` | the recording (marks `evccd-row`, `planner-row`) |
 | 3 | a protocol error | `attempt 1 failed: row 23 SupportedAppProtocol failure` | the recording |
-| 3 | this model call is live | started with `REPLUG_BRIDGE_MODE=live`; `job 1: asking 10.0.2.2` | the recording; `video/take/README.md` (one live call) |
-| 3 | after 3.6 seconds | `job 1 sent` at 22:38:37.884, `decision 1: source=AI verdict=OK` at 22:38:41.478: 3.594 s | the recording (marks `job1`, `plan1`, with the log times as values) |
+| 3 | this model call is live | started with `REPLUG_BRIDGE_MODE=live`; `job 1: asking the host` | the recording; `video/take/README.md` (one live call) |
+| 3 | after 2.2 seconds | `job 1 sent` at 02:04:35.140, `decision 1: source=AI verdict=OK` at 02:04:37.354: 2.214 s | the recording (marks `job1`, `plan1`, with the log times as values) |
 | 3 | 200 amperes | `attempt 2 ok: charging at 200 A` | the recording (mark `charging`) |
-| 5 | a ten-second delay | `replug start F01 --delay-ms 10000`; `delay 10000 ms` | the recording (mark `ready2`) |
+| 5 | a twelve-second delay | `replug start F01 --delay-ms 12000`; `delay 12000 ms` | the recording (mark `ready2`) |
 | 5 | a recorded answer | started without `REPLUG_BRIDGE_MODE=live`, so the bridge replays the answer recorded for F01 | `evidence/qnx-live-plans.json`; `scripts/qnx-run.sh` |
-| 5 | fires one millisecond late | `job 1 sent` at 22:39:09.966, `AI late, using table` at 22:39:17.967: 8.001 s | the recording (marks `job2`, `deadline`) |
+| 5 | fires one millisecond late | `job 1 sent` at 02:05:07.092, `AI late, using table` at 02:05:15.093: 8.001 s | the recording (marks `job2`, `deadline`) |
 | 6 | the session ends without any charge | `RESULT source=TABLE ok=0 attempts=2` | the recording (mark `result2`) |
 | 6 | planner at priority ten, below evccd | `pidin`: `evccd 40r`, `planner 10r NANOSLEEP` | the recording (mark `prios2`) |
 | 6 | evccd refuses the late plan | `plan 1 refused: late` | the recording (mark `refused`) |

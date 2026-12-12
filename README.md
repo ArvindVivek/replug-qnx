@@ -208,8 +208,8 @@ terminals are the screen recording made on the QNX 8.0 guest; the numbers in the
 
 | | |
 |---|---|
-| ![Architecture: evccd, the planner, the model and the checks in C](media/screenshots/01-architecture.png) | ![Fault F01 on QNX: the live plan lands at 3.594 s and the retry charges](media/screenshots/02-fault-f01-axis.png) |
-| ![The deadline: the table plan runs at 8 s and the late plan is refused at 13.316 s](media/screenshots/03-deadline-late-plan.png) | ![The security policy refuses the planner the charge-port device](media/screenshots/04-security-policy.png) |
+| ![Architecture: evccd, the planner, the model and the checks in C](media/screenshots/01-architecture.png) | ![Fault F01 on QNX: the live plan lands at 2.214 s and the retry charges](media/screenshots/02-fault-f01-axis.png) |
+| ![The deadline: the table plan runs at 8 s and the late plan is refused at 14.131 s](media/screenshots/03-deadline-late-plan.png) | ![The security policy refuses the planner the charge-port device](media/screenshots/04-security-policy.png) |
 | ![Faults repaired out of 10](media/screenshots/05-result.png) | ![Thumbnail](media/thumbnail.png) |
 
 ## Run it on QNX

@@ -27,6 +27,7 @@ export const captions = {
   injected: 'unsafe plan injected for the test',
   oneRun: 'one run',
   vehicle: 'no vehicle',
+  tableAlone: 'table alone: no charge',
 };
 
 /** Scenes that show the take (they have an entry in footage/EDL.json); the others are graphic scenes. */
@@ -57,7 +58,7 @@ const baseScenes: SceneSpec[] = [
     start: 28,
     end: 47,
     narration:
-      'When the cable is connected, the first attempt fails on a protocol error, and evccd passes the job to the planner. This model call is live. After 3.6 seconds a plan returns, passes the checks written in C, and the second attempt charges at 200 amperes.',
+      'When the cable is connected, the first attempt fails on a protocol error, and evccd passes the job to the planner. This model call is live. After 2.2 seconds a plan returns, passes the checks written in C, and the second attempt charges at 200 amperes.',
   },
   {
     id: 'design',
@@ -73,7 +74,7 @@ const baseScenes: SceneSpec[] = [
     start: 61,
     end: 85,
     narration:
-      'The deadline is tested next. The planner is restarted with a ten-second delay, and the same fault is triggered. This time the answer is a recorded one, and the planner holds it. Eight seconds after the job was sent, the QNX timer fires, one millisecond late, and evccd falls back to the table.',
+      'The deadline is tested next. The planner is restarted with a twelve-second delay, and the same fault is triggered. This time the answer is a recorded one, and the planner holds it. Eight seconds after the job was sent, the QNX timer fires, one millisecond late, and evccd falls back to the table.',
   },
   {
     id: 'fallback',
@@ -120,7 +121,7 @@ const baseScenes: SceneSpec[] = [
     label: 'Open source',
     start: 161,
     end: 173,
-    narration: 'Replug is open source under the Apache 2.0 license, and every number in this film comes from a recorded run.',
+    narration: "Replug's code, take and logs are public under an Apache 2.0 license, so every number in this film can be checked against a recorded run.",
   },
 ];
 
@@ -213,9 +214,9 @@ const clock = (id: string): number => {
   return h * 3600 + mi * 60 + sec;
 };
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
-// "plan 1 refused: late" is on screen at 22:39:23.282 (mark refused, take 66.70 s); its mark carries no value
-// because the line is read here, once: 13.316 s after "job 1 sent" at 22:39:09.966.
-const REFUSED_CLOCK = 22 * 3600 + 39 * 60 + 23.282;
+// "plan 1 refused: late" is on screen at 02:05:21.223 (mark refused, take 67.17 s); its mark carries no value
+// because the line is read here, once: 14.131 s after "job 1 sent" at 02:05:07.092.
+const REFUSED_CLOCK = 2 * 3600 + 5 * 60 + 21.223;
 export const takeFacts = {
   /** job 1 sent to the planner until the plan passed the checks, live model call (seconds). */
   run1: r3(clock('plan1') - clock('job1')),

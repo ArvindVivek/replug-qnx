@@ -93,7 +93,7 @@ qnx, qnx-sdp-8.0, qnx-neutrino, qnx-resource-manager, qnx-security-policy, slog2
 **Image gallery** (upload in this order)
 
 1. `media/devpost/gallery-01.png`: The architecture: evccd, the planner relay, the model on the host, and the C checks every plan must pass.
-2. `media/devpost/gallery-02.png`: Fault F01 on the QNX guest: a live model call returns a plan after 3.594 s, it passes the checks, and the retry charges.
+2. `media/devpost/gallery-02.png`: Fault F01 on the QNX guest: a live model call returns a plan after 2.214 s, it passes the checks, and the retry charges.
 3. `media/devpost/gallery-03.png`: The deadline on QNX: the timer fires at 8 s, the table plan runs, and the late AI plan is refused.
 4. `media/devpost/gallery-04.png`: The QNX security policy refuses the planner the charge-port device ("Operation not permitted").
 5. `media/devpost/gallery-05.png`: The live kill check (2026-11-29, one run): faults repaired out of 10 by the tuned table and by the table with the model, with the typical answer time and how many answers ran past 8 s.
