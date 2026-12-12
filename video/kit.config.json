@@ -1,5 +1,5 @@
 {
-  "output": "out/replug-demo-draft.mp4",
+  "output": "out/replug-demo.mp4",
   "thumbnail": "../media/thumbnail.png",
   "voiceover": "voiceover.mp3",
   "brandDir": "assets/brand"

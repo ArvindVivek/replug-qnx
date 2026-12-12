@@ -1,7 +1,6 @@
 node_modules/
-# Only the draft render is kept in out/ (the review frames are not).
-out/*
-!out/replug-demo-draft.mp4
+# Renders, review frames and the rebuilt voice: nothing in out/ is committed.
+out/
 public/
 src/generated/
 # voiceover.mp3 (the one recording), voice-splits.json and src/voice-timing.json ARE committed:

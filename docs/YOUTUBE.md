@@ -28,8 +28,8 @@ QNX, QNX 8.0, QNX Neutrino, RTOS, EV charging, electric vehicles, ISO 15118, aut
 
 **Thumbnail:** `media/thumbnail.png` (1280x720, 16:9)
 
-**File:** `video/out/replug-demo-draft-nosubs.mp4` (voice, no burned captions), plus `video/out/replug-demo-draft.srt`
-added as the YouTube caption track. The same build also writes `video/out/replug-demo-draft.mp4` (voice and burned
+**File:** `video/out/replug-demo-nosubs.mp4` (voice, no burned captions), plus `video/out/replug-demo.srt`
+added as the YouTube caption track. The same build also writes `video/out/replug-demo.mp4` (voice and burned
 captions), which is the one to measure for length.
 
 ## Owner steps
@@ -52,8 +52,8 @@ All commands run on the Mac from the repo root unless they say `cd video`. Full 
    npm run render      # voice step, then render; about 2 minutes
    ```
 
-   Output: `video/out/replug-demo-draft-nosubs.mp4` (voice, no captions), `video/out/replug-demo-draft.mp4` (voice and
-   burned captions) and `video/out/replug-demo-draft.srt`. If the voice step stops because it found the wrong number
+   Output: `video/out/replug-demo-nosubs.mp4` (voice, no captions), `video/out/replug-demo.mp4` (voice and
+   burned captions) and `video/out/replug-demo.srt`. If the voice step stops because it found the wrong number
    of paragraphs, it prints the gaps and a suggested command. Run `npm --prefix video run voice -- --min-silence 1.4`
    until it passes, then add `"voice": { "minSilence": 1.4 }` to `video/kit.config.json`, because render runs the voice
    step again without the flag, and render again (see "Fix a mis-split" in `video/README.md`). The step itself fails if the film would run over 2:58.
@@ -61,11 +61,11 @@ All commands run on the Mac from the repo root unless they say `cd video`. Full 
 3. **Check the length is under 3:00.**
 
    ```
-   ffprobe -v error -show_entries format=duration -of csv=p=0 video/out/replug-demo-draft.mp4
+   ffprobe -v error -show_entries format=duration -of csv=p=0 video/out/replug-demo.mp4
    ```
 
    It prints seconds; anything under 180 is fine (with the placeholder voice the film is 175.7).
 
-4. **Upload.** Upload `video/out/replug-demo-draft-nosubs.mp4` to YouTube with the title, description, tags and
-   thumbnail above, add `video/out/replug-demo-draft.srt` as the captions, set it to **Public**, and paste the URL into "Demo video URL" in `docs/SUBMISSION.md` and on Devpost.
+4. **Upload.** Upload `video/out/replug-demo-nosubs.mp4` to YouTube with the title, description, tags and
+   thumbnail above, add `video/out/replug-demo.srt` as the captions, set it to **Public**, and paste the URL into "Demo video URL" in `docs/SUBMISSION.md` and on Devpost.
    Commit `video/voiceover.mp3` and `video/src/voice-timing.json` so the repo rebuilds the same video.
