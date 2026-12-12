@@ -171,7 +171,6 @@ export const Measured: React.FC = () => {
   const cRuns = cue(p10, 'ten deadline runs');
   const cEvery = cue(p10, 'every time');
   const cCases = cue(p10, 'all eighteen');
-  const cNone = cue(p10, 'No vehicle');
   const x0 = 220;
   const x1 = 1700;
   const lo = 7.98;
@@ -209,10 +208,10 @@ export const Measured: React.FC = () => {
         cases match the host
       </Rise>
       <div style={{ position: 'absolute', left: space.margin, top: 760, display: 'flex', gap: 18 }}>
-        <Chip start={cCases + 10} tone={color.muted} style={{ color: color.ink }}>
+        <Chip start={cEvery + 20} tone={color.muted} style={{ color: color.ink }}>
           {captions.target}
         </Chip>
-        <Chip start={cNone} tone={color.muted} style={{ color: color.ink }}>
+        <Chip start={cEvery + 40} tone={color.muted} style={{ color: color.ink }}>
           {captions.vehicle}
         </Chip>
       </div>
