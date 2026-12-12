@@ -6,7 +6,7 @@ numbers. The film is built by `video/` (Remotion); nothing is edited by hand.
 
 ## Where the pictures come from
 
-- **The take:** `video/footage/take.mp4`, one continuous screen recording (127.1 s, 2880x1620) of Replug on
+- **The take:** `video/footage/take.mp4`, one continuous screen recording (127.57 s, 2880x1620) of Replug on
   the QNX 8.0 guest (QEMU/KVM, security-policy image), made on 2026-12-11 by `video/take/demo.sh`. Three
   terminal panes: the guest's log (`slog2info -w`), a guest shell (`qnx#`), and the host shell. Six of the
   eleven paragraphs play over it. How it was recorded, and how to record it again, is in
@@ -30,17 +30,19 @@ every picture cue follows its words.
 | --- | --- | --- | --- |
 | 1 The problem | 0:00 | graphic | The axis draws in large. "plugged in" at 0 s, a red "no energy delivered" span growing one second per second, "charger: no fault"; "6 in 100 attempts fail at a working charger" with "California study · 1,754 charge ports". The axis settles into the band under the picture. |
 | 2 The setup | 0:14 | take 0.0-18.1 s | The panes come up; the three programs start. Chips: the virtual-machine line (4.6 s), then "message-level charger simulation" (5 s). Zoom on `deadline 8000 ms` with the tag "QNX timer 8 s" in its timestamp column; zoom on the `pidin` rows with "priority 40" and "priority 10" after their text. A row diagram (charge port, evccd, planner) lights as each starts. |
-| 3 A live retry | 0:34 | take 18.1-36.8 s, 1.0x | `echo plug > /dev/evcc` typed. "live model call". The timer counts from `job 1 sent` while the axis cursor runs; the plan lands at 2.214 s on the axis. Zoom on `decision 1: source=AI verdict=OK`, "C checks pass"; a 0.33 s hold, then the green "charging" tag on `charging at 200 A`. |
+| 3 A live retry | 0:34 | take 18.1-36.5 s, 1.0x | `echo plug > /dev/evcc` typed. "live model call". The timer counts from `job 1 sent` while the axis cursor runs; the plan lands at 2.214 s on the axis. Zoom on `decision 1: source=AI verdict=OK`, "C checks pass"; a 0.33 s hold, then the green "charging" tag on `charging at 200 A`. |
 | 4 The design | 0:53 | graphic | The guest (QNX logo) and the host: evccd at priority 40, the planner at 10, the bridge and the model on the host, the barred "checks in C" gate, the charger simulator. Packets travel planner to bridge to model; the plan passes the gate; "QNX timer · 8 s" lands on evccd. |
-| 5 The deadline | 1:05 | take 39.4-63.0 s, 1.0x | The planner restarts with `delay 12000 ms` (zoom). "recorded answer, replayed". Zoom on `holding the plan 12000 ms`, "held 12 s". The axis cursor runs from `job 1 sent` to the amber line; at `AI late, using table` the stage flashes amber, zoom, "fired 8,001 ms". |
-| 6 The fallback | 1:27 | take 63.0-77.0 s, 1.0x | Zoom on the log and `pidin`. The chip "table alone: no charge" while `RESULT source=TABLE ok=0` is marked red; "still priority 10" after the planner's `pidin` row. At `plan 1 refused: late`, a red tag, struck "late plan"; the axis lands a struck 14.131 s. |
-| 7 Safety | 1:42 | take 79.9-103.3 s (waits 1.76x, actions 1.0x) | "unsafe plan injected for the test" (5 s). Zoom on `ai_verdict=REJECT_RANGE`, the row marked red. Zoom on `NO_RETRY_HARD_EXIT`, "no retry". Speed badge on the waits. |
-| 8 The security policy | 2:01 | take 107.6-121.8 s (wait 1.06x, then 1.0x) | Zoom on the two `on -T planner_t` commands. Green "allowed" tag on `exit code: 0` for `/dev/evcc`; "planner cannot reach it" on `Operation not permitted` for `/dev/cp0`; the row diagram shows the planner-to-port link barred. |
+| 5 The deadline | 1:05 | take 42.0-63.0 s, 1.0x | The planner restarts with `delay 12000 ms` (zoom). "recorded answer, replayed". Zoom on `holding the plan 12000 ms`, "held 12 s". The axis cursor runs from `job 1 sent` to the amber line; at `AI late, using table` the stage flashes amber, zoom, "fired 8,001 ms". |
+| 6 The fallback | 1:27 | take 63.0-78.7 s, 1.0x | Zoom on the log and `pidin`. The chip "table alone: no charge" while `RESULT source=TABLE ok=0` is marked red; "still priority 10" after the planner's `pidin` row. At `plan 1 refused: late`, a red tag, struck "late plan"; the axis lands a struck 14.131 s. |
+| 7 Safety | 1:42 | take 79.9-103.3 s (waits 1.63x, actions 1.0x) | "unsafe plan injected for the test" (5 s). Zoom on `ai_verdict=REJECT_RANGE`, the row marked red. Zoom on `NO_RETRY_HARD_EXIT`, "no retry". Speed badge on the waits. |
+| 8 The security policy | 2:01 | take 107.6-121.8 s (wait 1.32x, then 1.0x) | Zoom on the two `on -T planner_t` commands. Green "allowed" tag on `exit code: 0` for `/dev/evcc`; "planner cannot reach it" on `Operation not permitted` for `/dev/cp0`; the row diagram shows the planner-to-port link barred. |
 | 9 The result | 2:14 | graphic | "Faults repaired, out of 10": tuned table 2 of 10, table + model 10 of 10. Chips "5 held out", "0 controls broken", "one run". "typical answer 2.5 s · 1 of 30 over 8 s". |
 | 10 Measured on QNX | 2:32 | graphic | A zoomed axis 7.980-8.020 s: the target at 8.000, ten dots at 8.001, "+1 ms, 10 of 10". "18 of 18 cases match the host". The virtual-machine line and "no vehicle". |
-| 11 End card | 2:45-2:56 | graphic | replug, the tagline, the repo, Apache-2.0, Automotive & Mobility, QNX Global Hackathon 2026, "built for and measured on QNX 8.0", "every number comes from a recorded run". |
+| 11 End card | 2:45-2:58 | graphic | replug, the tagline, the repo, Apache-2.0, Automotive & Mobility, QNX Global Hackathon 2026, "built for and measured on QNX 8.0", "every number comes from a recorded run". |
 
-Take share: paragraphs 2, 3, 5, 6, 7 and 8 are 108.2 s of 175.7 s, 61.6 % (doc 15: 60 to 71 %).
+Take share: paragraphs 2, 3, 5, 6, 7 and 8 are 108.2 s of 177.6 s, 60.9 % (doc 15: 60 to 71 %). Measured
+2026-12-11 with the placeholder voice (`npm run voice -- --say`, film 2:57.6); the take ranges above are what
+`npm run take` fitted to it, and both are measured again on the real recording.
 
 ## Rules the build keeps
 

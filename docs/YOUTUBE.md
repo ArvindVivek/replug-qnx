@@ -64,7 +64,7 @@ All commands run on the Mac from the repo root unless they say `cd video`. Full 
    ffprobe -v error -show_entries format=duration -of csv=p=0 video/out/replug-demo.mp4
    ```
 
-   It prints seconds; anything under 180 is fine (with the placeholder voice the film is 175.7).
+   It prints seconds; anything under 180 is fine (with the placeholder voice the film is 177.6).
 
 4. **Upload.** Upload `video/out/replug-demo-nosubs.mp4` to YouTube with the title, description, tags and
    thumbnail above, add `video/out/replug-demo.srt` as the captions, set it to **Public**, and paste the URL into "Demo video URL" in `docs/SUBMISSION.md` and on Devpost.

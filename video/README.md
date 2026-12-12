@@ -1,8 +1,8 @@
 # Replug demo film
 
 The demo film, "Eight seconds", is a program: [Remotion](https://www.remotion.dev) (React) draws every frame
-from the real inputs in this repo, and one command renders the MP4. Nothing is edited by hand. It runs about
-2:55 with the placeholder voice (limit 2:58), 1920x1080 at 30 fps. Shots: `../docs/video-script.md`.
+from the real inputs in this repo, and one command renders the MP4. Nothing is edited by hand. It runs
+2:57.6 with the placeholder voice (limit 2:58), 1920x1080 at 30 fps. Shots: `../docs/video-script.md`.
 
 - `footage/take.mp4`: one continuous screen recording of Replug on the QNX 8.0 guest, with
   `footage/take.events.json` (the marks: named moments, the box of each line, log times) and

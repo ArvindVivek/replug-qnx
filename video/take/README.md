@@ -148,9 +148,9 @@ isolated keys and finds the frame where each lands, then prints frame time minus
 
 ## The committed take
 
-Recorded 2026-12-11 on the QNX 8.0 guest (QEMU/KVM, 4 vCPUs, security-policy image), second attempt of the
-day with the address filter and the 12 s hold (the first stopped at step 6, see the deviations): 127.6 s, 3827
-frames, 26 MB, 492 events. Step 1 made one live model call. The plan reached evccd 2.214 s after the job
+Recorded 2026-12-11 on the QNX 8.0 guest (QEMU/KVM, 4 vCPUs, security-policy image), the second re-take of
+2026-12-11, with the address filter and the 12 s hold (the first re-take stopped at step 6, see the deviations):
+127.57 s by ffprobe, 3827 frames, 26 MB, 492 events. Step 1 made one live model call, the take's only one. The plan reached evccd 2.214 s after the job
 (`job1` 02:04:35.140, `plan1` 02:04:37.354) and step 3 ended in `charging at 200 A`. In step 5 the deadline
 fired 8.001 s after the job (`job2` 02:05:07.092, `deadline` 02:05:15.093), and the late plan was refused
 14.131 s after it (02:05:21.223). The earlier take of the same day (127.1 s) showed the host's address and is
