@@ -14,15 +14,15 @@ Six of the eleven scenes are cut from one continuous screen recording made on QN
 
 0:00 The problem
 0:12 Live on QNX
-0:28 A live retry
-0:47 The design
-1:01 The deadline
-1:25 The fallback
-1:39 Safety
-1:57 The security policy
-2:11 The result
-2:28 Measured on QNX
-2:41 Open source
+0:31 A live retry
+0:50 The design
+1:03 The deadline
+1:23 The fallback
+1:38 Safety
+1:55 The security policy
+2:08 The result
+2:25 Measured on QNX
+2:38 Open source
 
 The code, the test cases and every measured number are in the public repo: https://github.com/ArvindVivek/replug-qnx
 
@@ -42,53 +42,19 @@ QNX, QNX 8.0, QNX Neutrino, RTOS, EV charging, electric vehicles, ISO 15118, aut
 
 **File:** `video/out/replug-demo-nosubs.mp4` (voice, no burned captions), plus `video/out/replug-demo.srt`
 added as the YouTube caption track. The same build also writes `video/out/replug-demo.mp4` (voice and burned
-captions), which is the one to measure for length.
+captions), a backup.
 
-## Owner steps
+## Upload steps
 
-All commands run on the Mac from the repo root. Full details are in `video/README.md`, "Record and rebuild on
-the Mac".
+All paths are inside the repo, `/Users/arvind/Documents/Hackathons/QNX Global Hackathon 2026/replug-qnx`.
 
-1. **Record the voice.** Read `docs/voiceover-script.md`, section "The script", from the first paragraph to the last
-   in one take (11 paragraphs, one per scene). Pause about 2 seconds between paragraphs and keep pauses inside a
-   paragraph under a second; leave about a second of silence at the start and the end. If a sentence goes wrong,
-   pause 2 seconds and read the whole paragraph again, then cut the bad take out before building. Save the file
-   as `video/voiceover.mp3` (if you record in Voice Memos, drag it to Downloads first, then copy it into `video/`).
+The film is built with my recorded voice and runs 2:51.9. The file to upload is `video/out/replug-demo-nosubs.mp4`, and the captions are in `video/out/replug-demo.srt`.
 
-2. **Build the video with the voice.**
+1. Upload `video/out/replug-demo-nosubs.mp4` to YouTube.
+2. Paste the title, description and tags from above, and set the thumbnail to `media/thumbnail.png`.
+3. Set Category to Science & Technology and Made for kids to No.
+4. Under Subtitles choose Add language > English > Upload file > "With timing", and pick `video/out/replug-demo.srt`.
+5. Set Visibility to Public.
+6. Paste the video URL under "Demo video URL" in `docs/SUBMISSION.md` and into the Devpost form.
 
-   ```
-   npm --prefix video install
-   npm --prefix video run voice       # checks the paragraph split and prints the scene table, no render
-   npm --prefix video run render      # voice step, then render; about 2 minutes
-   ```
-
-   Output: `video/out/replug-demo-nosubs.mp4` (voice, no captions), `video/out/replug-demo.mp4` (voice and
-   burned captions) and `video/out/replug-demo.srt`. If the voice step stops because it found the wrong number
-   of paragraphs, it prints the gaps and a suggested command. Run `npm --prefix video run voice -- --min-silence 1.4`
-   until it passes, then add `"voice": { "minSilence": 1.4 }` to `video/kit.config.json`, because render runs the voice
-   step again without the flag, and render again (see "Fix a mis-split" in `video/README.md`).
-
-   **The film is tight.** With the placeholder voice it runs 2:57.6, less than a second under the 2:58 limit, so
-   `npm run voice` fails if your voice is even a little slower. It first speeds the voice up by at most 10 percent
-   (pitch kept) and tells you when it did. If it still fails, it says by how many seconds, and the fix is to trim
-   your recording: shorten the pauses inside paragraphs (keep them under a second), trim the silence at the start and
-   end, and read at a steady pace, then record again. Do not edit scene times in `video/src/data.ts`; the voice step
-   writes them.
-
-3. **Check the length is under 3:00.**
-
-   ```
-   ffprobe -v error -show_entries format=duration -of csv=p=0 video/out/replug-demo.mp4
-   ```
-
-   It prints seconds; anything under 180 is fine (with the placeholder voice the film is 177.6).
-
-4. **Set the chapter times.** The chapter list in the description above uses the planned scene starts from
-   `video/src/data.ts`. The scene table that `npm run voice` printed has the real start of each scene with your
-   voice: replace each chapter time with it (the first stays 0:00, they must ascend, and each must be at least
-   10 seconds after the one before).
-
-5. **Upload.** Upload `video/out/replug-demo-nosubs.mp4` to YouTube with the title, description, tags and
-   thumbnail above, add `video/out/replug-demo.srt` as the captions, set it to **Public**, and paste the URL into "Demo video URL" in `docs/SUBMISSION.md` and on Devpost.
-   Commit `video/voiceover.mp3` and `video/src/voice-timing.json` so the repo rebuilds the same video.
+To rebuild the same film, run `npm --prefix video ci` and then `npm --prefix video run render`. It uses the committed `video/voiceover.mp3` and `video/voice-splits.json`.
