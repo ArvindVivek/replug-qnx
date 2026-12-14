@@ -21,8 +21,8 @@ numbers. The film is built by `video/` (Remotion); nothing is edited by hand.
 - **The signature:** an eight-second axis under the picture for the whole film, with the QNX timer as an
   amber line at 8.0 s. Its cursor is driven by the log timestamps in the take.
 
-Times below are with the placeholder voice (`npm run voice -- --say`); the recorded voice moves them, and
-every picture cue follows its words.
+Times below were measured on the placeholder voice (`npm run voice -- --say`); the final film, built on macOS on
+2026-12-14 with the recorded voice, runs 2:51.9. Every picture cue follows its words.
 
 ## Paragraphs
 
@@ -40,9 +40,9 @@ every picture cue follows its words.
 | 10 Measured on QNX | 2:32 | graphic | A zoomed axis 7.980-8.020 s: the target at 8.000, ten dots at 8.001, "+1 ms, 10 of 10". "18 of 18 cases match the host". The virtual-machine line and "no vehicle". |
 | 11 End card | 2:45-2:58 | graphic | replug, the tagline, the repo, Apache-2.0, Automotive & Mobility, QNX Global Hackathon 2026, "built for and measured on QNX 8.0", "every number comes from a recorded run". |
 
-Take share: paragraphs 2, 3, 5, 6, 7 and 8 are 108.2 s of 177.6 s, 60.9 % (doc 15: 60 to 71 %). Measured
-2026-12-11 with the placeholder voice (`npm run voice -- --say`, film 2:57.6); the take ranges above are what
-`npm run take` fitted to it, and both are measured again on the real recording.
+Take share: paragraphs 2, 3, 5, 6, 7 and 8 were 108.2 s of 177.6 s, 60.9 %, measured 2026-12-11 with the
+placeholder voice (`npm run voice -- --say`, film 2:57.6); the take ranges above are what `npm run take` fitted to
+it. In the final film with the recorded voice (2026-12-14) the take is 103.5 s of 2:51.9, 60.2 % (doc 15: 60 to 71 %).
 
 ## Rules the build keeps
 
@@ -68,7 +68,7 @@ Take share: paragraphs 2, 3, 5, 6, 7 and 8 are 108.2 s of 177.6 s, 60.9 % (doc 1
 ## Narration and picture
 
 Every sentence that names a value on screen was checked on a still rendered at the moment the word is spoken
-(placeholder voice): the value is in view, and its row is at least 40 px tall. Paragraph 2 starts at take 1.4 s
+(first on the placeholder voice, then on the recorded voice): the value is in view, and its row is at least 40 px tall. Paragraph 2 starts at take 1.4 s
 and plays at 0.9x, so the charger's ready line arrives with "simulated on the host" and the `pidin` rows just
 before "priority forty". Paragraph 5 starts at the planner's restart, so the fault arrives just before
 "triggered" and the timer's line 0.9 s before "fires". Paragraphs 3 and 6 are real time, so some events come

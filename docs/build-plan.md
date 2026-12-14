@@ -16,7 +16,7 @@ Status: `done` means the acceptance check has been run and passed.
 **Status 2026-12-11: the film is rebuilt on a real take.** `video/footage/take.mp4` is one continuous
 recording of Replug on the QNX 8.0 guest (127.57 s by ffprobe, 3827 frames; the second re-take of 2026-12-11,
 with one live model call), and the film "Eight seconds" (`docs/video-script.md`, 2:57.6 with the placeholder
-voice, 60.9 % on the take) is built from it. The Mac
+voice, 60.9 % on the take; 2026-12-14: final film with the recorded voice, 2:51.9, 60.2 % on the take) is built from it. The Mac
 steps are unchanged: record `video/voiceover.mp3`, `npm run voice`, `npm run render` (`video/README.md`).
 
 **Status 2026-12-02: the Windows phase is finished; resume on the Mac.** The QNX work is done. (The

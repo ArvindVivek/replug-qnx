@@ -2,7 +2,7 @@
 
 The demo film, "Eight seconds", is a program: [Remotion](https://www.remotion.dev) (React) draws every frame
 from the real inputs in this repo, and one command renders the MP4. Nothing is edited by hand. It runs
-2:57.6 with the placeholder voice (limit 2:58), 1920x1080 at 30 fps. Shots: `../docs/video-script.md`.
+2:51.9 with my recorded voice (limit 2:58), 1920x1080 at 30 fps. Shots: `../docs/video-script.md`.
 
 - `footage/take.mp4`: one continuous screen recording of Replug on the QNX 8.0 guest, with
   `footage/take.events.json` (the marks: named moments, the box of each line, log times) and
@@ -32,8 +32,8 @@ memory to spare. On macOS nothing in the project is platform specific.
 
 ## Record and rebuild on the Mac
 
-Everything the build needs is committed, including the take (`footage/`). On the Mac there are three steps:
-record the voice (section 2), run `npm run voice` and look at its table, then `npm run render` (section 3).
+Everything the build needs is committed, including the take (`footage/`). On the Mac there is one step:
+run `npm run render` (section 3). The recorded voice, `voiceover.mp3`, is committed.
 Nothing on the Mac touches QNX. To record the take again, do it on the Windows PC that runs the guest:
 `take/README.md`, "Recording".
 
@@ -131,17 +131,12 @@ stops with "voice-timing.json is stale" otherwise. To go back to estimated times
 
 ### 6. What was tested where
 
-Tested on Windows 11 with a synthetic voice (next section), not with a human recording. The pipeline uses only Node and
-Remotion's own ffmpeg, so it is meant to behave the same on macOS; the macOS-specific parts (the `say` placeholder, the
-arm64 ffmpeg package) have not been run on a Mac. Measured on 2026-12-11 with the test voice for the current script
-(11 paragraphs, about 2 s between them, room noise, 3:04.5 long): the step found the 10 gaps for 11 paragraphs, sped
-the voice up 6.5 % to fit, and the film came out at 2:54.1 (limit 2:58); 45 subtitle cues were written; the soundtrack
-file measured -16.1 LUFS integrated at a true peak of -1.5 dB; and `npm run take` fitted the take to those scene
-lengths (policy waits at 1.70x, safety waits at 1.85x, the real-time paragraphs at 1.0x). That run is why the policy
-stretch starts 2.5 s before the first command: the earlier stretch, which began at the end of paragraph 7, needed its
-wait at 18.1x for the test voice's 13.1 s paragraph, over the 12x limit. The rendered MP4 was last measured on
-2026-12-02 (-16.08 LUFS integrated, true peak -4.52 dB; the AAC mix is mono duplicated to stereo, which lowers each
-channel by 3 dB); the audio path of the render has not changed since. The level is set by gain plus a short look-ahead
+The final film was built on macOS on 2026-12-14 with my recorded voice, with caption timing from speech
+recognition (whisper-cpp large-v3-turbo). It runs 2:51.9 (limit 2:58); 103.5 s of it (60.2 %) is the real take; 46
+caption cues were written; the voice measures -16.0 LUFS integrated at a true peak of -1.9 dB; the 18 video tests
+pass; and typecheck and `npm run audit` are clean. The Windows synthetic-voice pipeline (`scripts/dev/`, the Tests
+subsection below) is still how the splitter's accuracy was measured. The AAC mix is mono duplicated to stereo, which
+lowers each channel by 3 dB in the rendered MP4. The level is set by gain plus a short look-ahead
 limiter inside the voice step, checked with loudnorm's measurement, because loudnorm's own linear mode stops near -18 LUFS on
 speech whose peaks leave no headroom and Remotion's ffmpeg has no limiter filter.
 
@@ -190,6 +185,17 @@ deadline and the table, and one eight-second axis that rules the whole film.
   margins; what the take itself shows is checked by the stills review. On Windows the renderer's own cleanup can
   throw `kill EPERM` after the frames are done; the audit ignores only that error, so a crash there can no
   longer hide the layout errors it found, and a failed render exits 2 with its message.
+
+## Caption timing
+
+`npm run voice` times every caption word. When `whisper-cli` (whisper.cpp, `brew install whisper-cpp`) and its
+model `~/.cache/whisper-models/ggml-large-v3-turbo.bin` are installed, it transcribes each paragraph's take on this
+machine, matches the heard words to the script, and starts each clause at the pause the speaker actually made; the
+log says "word times from speech recognition (N of M script words heard)". `--asr off` or a missing tool falls back to
+the pauses alone ("word times from the pauses only"), which can put a caption up to about 2 s off. The captions'
+words always come from the script, never from the transcript. The committed `src/voice-timing.json` was made with
+speech recognition on a Mac; a rerun without it (for example on Windows) changes the caption times, so do not commit
+that run.
 
 ## Layout of the project
 

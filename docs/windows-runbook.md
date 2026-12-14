@@ -362,8 +362,9 @@ convert it with `agg` (asciinema's GIF tool; not installed here).
 
 `docs/SUBMISSION.md` has every Devpost field ready to paste,
 `docs/YOUTUBE.md` has the upload sheet and the record-and-build steps, and
-`docs/voiceover-script.md` is the narration. Record the voice, build and
-upload the video (Public), put its link in the form, and submit on
+`docs/voiceover-script.md` is the narration. The film is built with the recorded voice
+(2026-12-14, macOS, 2:51.9, 60.2 % on the take); upload
+the video (Public), put its link in the form, and submit on
 Devpost before 2026-12-15, 2:00 pm ET.
 
 Boot the raw disk file, not `disk-qemu.vmdk`. QEMU's vmdk driver appends a `parentCID=` line to the 512-byte
