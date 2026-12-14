@@ -22,7 +22,6 @@
       { "from": "hardstop-1", "to": "hardstop+6.33", "kind": "action" }
     ],
     "policy": [
-      { "from": "sec1-1.5", "to": "sec1", "kind": "wait" },
       { "from": "sec1", "to": "denied+4", "kind": "action" }
     ]
   }
