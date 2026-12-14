@@ -66,7 +66,7 @@ const baseScenes: SceneSpec[] = [
     start: 47,
     end: 61,
     narration:
-      'The model never acts on its own. The planner sends each job through a bridge on the host, every answer must pass fixed checks in C, and a QNX timer limits the wait to eight seconds.',
+      'The model never acts on its own. The planner sends each job through a bridge on a host that every answer must pass, fixed checks in C, and a QNX timer limits the wait to eight seconds.',
   },
   {
     id: 'deadline',
@@ -121,7 +121,7 @@ const baseScenes: SceneSpec[] = [
     label: 'Open source',
     start: 161,
     end: 173,
-    narration: "Replug's code, take and logs are public under an Apache 2.0 license, so every number in this film can be checked against a recorded run.",
+    narration: "Replug's code, take and logs are public under an Apache 2.0 license, so every number in this demo can be checked against a recorded run.",
   },
 ];
 

@@ -39,8 +39,8 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 ### 4. The design (graphic)
 
-> The model never acts on its own. The planner sends each job through a bridge on the host, every answer must
-> pass fixed checks in C, and a QNX timer limits the wait to eight seconds.
+> The model never acts on its own. The planner sends each job through a bridge on a host that every answer must
+> pass, fixed checks in C, and a QNX timer limits the wait to eight seconds.
 
 ### 5. The deadline (recording)
 
@@ -77,7 +77,7 @@ recording to each scene, and checks the length: see `video/README.md`, "Record a
 
 ### 11. End card (graphic)
 
-> Replug's code, take and logs are public under an Apache 2.0 license, so every number in this film can be checked against a recorded run.
+> Replug's code, take and logs are public under an Apache 2.0 license, so every number in this demo can be checked against a recorded run.
 
 ## What must be on screen while a line is spoken
 

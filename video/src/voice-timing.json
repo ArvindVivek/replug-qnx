@@ -1,1 +1,2488 @@
-{}
+{
+ "mode": "recording",
+ "fps": 30,
+ "tempo": 1,
+ "totalSeconds": 171.9,
+ "scenes": {
+  "problem": {
+   "start": 0,
+   "end": 12.966666666666667,
+   "narration": "A driver plugs in at a working fast charger, and no energy flows, although the charger reports no fault. A California study found that six in a hundred attempts at working chargers end this way.",
+   "lead": 0.7,
+   "take": 11.71,
+   "rec": {
+    "from": 0.63,
+    "to": 12.34
+   },
+   "words": [
+    [
+     0.76,
+     0.951
+    ],
+    [
+     0.951,
+     1.3
+    ],
+    [
+     1.3,
+     1.68
+    ],
+    [
+     1.68,
+     1.84
+    ],
+    [
+     1.84,
+     2
+    ],
+    [
+     2,
+     2.1
+    ],
+    [
+     2.1,
+     2.65
+    ],
+    [
+     2.65,
+     2.97
+    ],
+    [
+     2.97,
+     3.354
+    ],
+    [
+     3.634,
+     3.99
+    ],
+    [
+     3.99,
+     4.15
+    ],
+    [
+     4.15,
+     4.64
+    ],
+    [
+     4.64,
+     4.915
+    ],
+    [
+     5.164,
+     5.48
+    ],
+    [
+     5.48,
+     5.6
+    ],
+    [
+     5.6,
+     5.9
+    ],
+    [
+     5.9,
+     6.5
+    ],
+    [
+     6.5,
+     6.71
+    ],
+    [
+     6.71,
+     7.216
+    ],
+    [
+     7.757,
+     7.881
+    ],
+    [
+     7.881,
+     8.19
+    ],
+    [
+     8.19,
+     8.5
+    ],
+    [
+     8.5,
+     8.81
+    ],
+    [
+     8.81,
+     9.043
+    ],
+    [
+     9.043,
+     9.25
+    ],
+    [
+     9.25,
+     9.446
+    ],
+    [
+     9.446,
+     9.614
+    ],
+    [
+     9.614,
+     9.95
+    ],
+    [
+     9.95,
+     10.44
+    ],
+    [
+     10.44,
+     10.56
+    ],
+    [
+     10.56,
+     11.03
+    ],
+    [
+     11.03,
+     11.48
+    ],
+    [
+     11.48,
+     11.94
+    ],
+    [
+     11.94,
+     11.99
+    ],
+    [
+     11.99,
+     12.29
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "A driver plugs in at a working fast charger, and no energy flows, although the charger reports no fault.",
+     "start": 0.76,
+     "end": 7.216,
+     "w0": 0,
+     "w1": 19
+    },
+    {
+     "text": "A California study found that six in a hundred attempts at working chargers end this way.",
+     "start": 7.757,
+     "end": 12.29,
+     "w0": 19,
+     "w1": 35
+    }
+   ],
+   "cues": [
+    {
+     "start": 0.7666666666666667,
+     "end": 3.6333333333333333,
+     "lines": [
+      "A driver plugs in at a",
+      "working fast charger,"
+     ]
+    },
+    {
+     "start": 3.6333333333333333,
+     "end": 7.766666666666667,
+     "lines": [
+      "and no energy flows,",
+      "although the charger reports no fault."
+     ]
+    },
+    {
+     "start": 7.766666666666667,
+     "end": 9.966666666666667,
+     "lines": [
+      "A California study found",
+      "that six in a hundred"
+     ]
+    },
+    {
+     "start": 9.966666666666667,
+     "end": 12.6,
+     "lines": [
+      "attempts at working chargers end this way."
+     ]
+    }
+   ]
+  },
+  "setup": {
+   "start": 12.966666666666667,
+   "end": 31.933333333333334,
+   "narration": "Replug runs on QNX 8.0 in a virtual machine, with the charger simulated on the host. The retry daemon, evccd, starts with an eight-second deadline. The process list shows its session thread at priority forty and the planner, which consults the AI model, at priority ten.",
+   "lead": 0.35,
+   "take": 18.08,
+   "rec": {
+    "from": 14.32,
+    "to": 32.4
+   },
+   "words": [
+    [
+     0.41,
+     0.86
+    ],
+    [
+     0.86,
+     1.2
+    ],
+    [
+     1.2,
+     1.43
+    ],
+    [
+     1.43,
+     1.61
+    ],
+    [
+     1.61,
+     2.43
+    ],
+    [
+     2.43,
+     2.59
+    ],
+    [
+     2.59,
+     2.67
+    ],
+    [
+     2.67,
+     3.25
+    ],
+    [
+     3.25,
+     3.723
+    ],
+    [
+     3.88,
+     4.06
+    ],
+    [
+     4.06,
+     4.18
+    ],
+    [
+     4.18,
+     4.43
+    ],
+    [
+     4.43,
+     5.11
+    ],
+    [
+     5.11,
+     5.23
+    ],
+    [
+     5.23,
+     5.47
+    ],
+    [
+     5.47,
+     5.754
+    ],
+    [
+     6.381,
+     6.62
+    ],
+    [
+     6.62,
+     7.14
+    ],
+    [
+     7.14,
+     7.76
+    ],
+    [
+     7.76,
+     8.29
+    ],
+    [
+     8.29,
+     8.92
+    ],
+    [
+     8.92,
+     9.33
+    ],
+    [
+     9.33,
+     9.701
+    ],
+    [
+     9.701,
+     10.55
+    ],
+    [
+     10.55,
+     11.39
+    ],
+    [
+     11.39,
+     11.64
+    ],
+    [
+     11.64,
+     12.09
+    ],
+    [
+     12.09,
+     12.47
+    ],
+    [
+     12.47,
+     12.74
+    ],
+    [
+     12.74,
+     12.95
+    ],
+    [
+     12.95,
+     13.45
+    ],
+    [
+     13.45,
+     13.91
+    ],
+    [
+     13.91,
+     14.02
+    ],
+    [
+     14.02,
+     14.698
+    ],
+    [
+     14.698,
+     15.22
+    ],
+    [
+     15.22,
+     15.29
+    ],
+    [
+     15.29,
+     15.36
+    ],
+    [
+     15.36,
+     15.81
+    ],
+    [
+     15.81,
+     15.94
+    ],
+    [
+     15.94,
+     16.35
+    ],
+    [
+     16.35,
+     16.51
+    ],
+    [
+     16.51,
+     16.67
+    ],
+    [
+     16.67,
+     17.288
+    ],
+    [
+     17.577,
+     17.76
+    ],
+    [
+     17.76,
+     18.1
+    ],
+    [
+     18.1,
+     18.31
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Replug runs on QNX 8.0 in a virtual machine, with the charger simulated on the host.",
+     "start": 0.41,
+     "end": 5.754,
+     "w0": 0,
+     "w1": 16
+    },
+    {
+     "text": "The retry daemon, evccd, starts with an eight-second deadline.",
+     "start": 6.381,
+     "end": 11.39,
+     "w0": 16,
+     "w1": 25
+    },
+    {
+     "text": "The process list shows its session thread at priority forty and the planner, which consults the AI model, at priority ten.",
+     "start": 11.39,
+     "end": 18.31,
+     "w0": 25,
+     "w1": 46
+    }
+   ],
+   "cues": [
+    {
+     "start": 13.366666666666667,
+     "end": 16.833333333333332,
+     "lines": [
+      "Replug runs on QNX 8.0",
+      "in a virtual machine,"
+     ]
+    },
+    {
+     "start": 16.833333333333332,
+     "end": 19.333333333333332,
+     "lines": [
+      "with the charger simulated on the host."
+     ]
+    },
+    {
+     "start": 19.333333333333332,
+     "end": 24.366666666666667,
+     "lines": [
+      "The retry daemon, evccd,",
+      "starts with an eight-second deadline."
+     ]
+    },
+    {
+     "start": 24.366666666666667,
+     "end": 28.2,
+     "lines": [
+      "The process list shows its",
+      "session thread at priority forty"
+     ]
+    },
+    {
+     "start": 28.2,
+     "end": 31.566666666666666,
+     "lines": [
+      "and the planner, which consults",
+      "the AI model, at priority ten."
+     ]
+    }
+   ]
+  },
+  "retry": {
+   "start": 31.933333333333334,
+   "end": 50.733333333333334,
+   "narration": "When the cable is connected, the first attempt fails on a protocol error, and evccd passes the job to the planner. This model call is live. After 2.2 seconds a plan returns, passes the checks written in C, and the second attempt charges at 200 amperes.",
+   "lead": 0.35,
+   "take": 17.89,
+   "rec": {
+    "from": 34.37,
+    "to": 52.26
+   },
+   "words": [
+    [
+     0.41,
+     0.6
+    ],
+    [
+     0.6,
+     0.79
+    ],
+    [
+     0.79,
+     1.11
+    ],
+    [
+     1.11,
+     1.23
+    ],
+    [
+     1.23,
+     1.685
+    ],
+    [
+     1.979,
+     2.15
+    ],
+    [
+     2.15,
+     2.38
+    ],
+    [
+     2.38,
+     2.84
+    ],
+    [
+     2.84,
+     3.21
+    ],
+    [
+     3.21,
+     3.32
+    ],
+    [
+     3.32,
+     3.39
+    ],
+    [
+     3.39,
+     3.85
+    ],
+    [
+     3.85,
+     4.179
+    ],
+    [
+     4.691,
+     4.91
+    ],
+    [
+     4.91,
+     5.94
+    ],
+    [
+     5.94,
+     6.37
+    ],
+    [
+     6.37,
+     6.595
+    ],
+    [
+     6.595,
+     6.82
+    ],
+    [
+     6.82,
+     6.98
+    ],
+    [
+     6.98,
+     7.21
+    ],
+    [
+     7.21,
+     8.181
+    ],
+    [
+     8.561,
+     8.696
+    ],
+    [
+     8.696,
+     8.845
+    ],
+    [
+     8.845,
+     8.98
+    ],
+    [
+     8.98,
+     9.17
+    ],
+    [
+     9.17,
+     9.903
+    ],
+    [
+     10.442,
+     10.711
+    ],
+    [
+     10.711,
+     11.06
+    ],
+    [
+     11.06,
+     11.9
+    ],
+    [
+     11.9,
+     12.028
+    ],
+    [
+     12.028,
+     12.22
+    ],
+    [
+     12.22,
+     12.917
+    ],
+    [
+     13.203,
+     13.55
+    ],
+    [
+     13.55,
+     13.73
+    ],
+    [
+     13.73,
+     13.96
+    ],
+    [
+     13.96,
+     14.38
+    ],
+    [
+     14.38,
+     14.64
+    ],
+    [
+     14.64,
+     15.001
+    ],
+    [
+     15.286,
+     15.423
+    ],
+    [
+     15.423,
+     15.561
+    ],
+    [
+     15.561,
+     15.75
+    ],
+    [
+     15.75,
+     16.74
+    ],
+    [
+     16.74,
+     16.83
+    ],
+    [
+     16.83,
+     17.315
+    ],
+    [
+     17.315,
+     17.67
+    ],
+    [
+     17.67,
+     18.12
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "When the cable is connected, the first attempt fails on a protocol error, and evccd passes the job to the planner.",
+     "start": 0.41,
+     "end": 8.181,
+     "w0": 0,
+     "w1": 21
+    },
+    {
+     "text": "This model call is live.",
+     "start": 8.561,
+     "end": 9.903,
+     "w0": 21,
+     "w1": 26
+    },
+    {
+     "text": "After 2.2 seconds a plan returns, passes the checks written in C, and the second attempt charges at 200 amperes.",
+     "start": 10.442,
+     "end": 18.12,
+     "w0": 26,
+     "w1": 46
+    }
+   ],
+   "cues": [
+    {
+     "start": 32.333333333333336,
+     "end": 35.333333333333336,
+     "lines": [
+      "When the cable is connected,",
+      "the first attempt fails on a"
+     ]
+    },
+    {
+     "start": 35.333333333333336,
+     "end": 40.5,
+     "lines": [
+      "protocol error, and evccd",
+      "passes the job to the planner."
+     ]
+    },
+    {
+     "start": 40.5,
+     "end": 42.36666666666667,
+     "lines": [
+      "This model call is live."
+     ]
+    },
+    {
+     "start": 42.36666666666667,
+     "end": 47.233333333333334,
+     "lines": [
+      "After 2.2 seconds a plan returns,",
+      "passes the checks written in C,"
+     ]
+    },
+    {
+     "start": 47.233333333333334,
+     "end": 50.36666666666667,
+     "lines": [
+      "and the second attempt",
+      "charges at 200 amperes."
+     ]
+    }
+   ]
+  },
+  "design": {
+   "start": 50.733333333333334,
+   "end": 63,
+   "narration": "The model never acts on its own. The planner sends each job through a bridge on a host that every answer must pass, fixed checks in C, and a QNX timer limits the wait to eight seconds.",
+   "lead": 0.35,
+   "take": 11.36,
+   "rec": {
+    "from": 54.73,
+    "to": 66.09
+   },
+   "words": [
+    [
+     0.41,
+     0.557
+    ],
+    [
+     0.557,
+     0.74
+    ],
+    [
+     0.74,
+     1.12
+    ],
+    [
+     1.12,
+     1.45
+    ],
+    [
+     1.45,
+     1.61
+    ],
+    [
+     1.61,
+     1.85
+    ],
+    [
+     1.85,
+     2.126
+    ],
+    [
+     2.56,
+     2.748
+    ],
+    [
+     2.748,
+     3.03
+    ],
+    [
+     3.03,
+     3.37
+    ],
+    [
+     3.37,
+     3.64
+    ],
+    [
+     3.64,
+     3.784
+    ],
+    [
+     3.784,
+     4
+    ],
+    [
+     4,
+     4.159
+    ],
+    [
+     4.159,
+     4.45
+    ],
+    [
+     4.45,
+     4.57
+    ],
+    [
+     4.57,
+     4.63
+    ],
+    [
+     4.63,
+     4.99
+    ],
+    [
+     4.99,
+     5.92
+    ],
+    [
+     5.92,
+     6.03
+    ],
+    [
+     6.03,
+     6.43
+    ],
+    [
+     6.43,
+     6.74
+    ],
+    [
+     6.74,
+     7.148
+    ],
+    [
+     7.148,
+     7.602
+    ],
+    [
+     7.602,
+     8.101
+    ],
+    [
+     8.101,
+     8.419
+    ],
+    [
+     8.419,
+     8.691
+    ],
+    [
+     8.98,
+     9.074
+    ],
+    [
+     9.074,
+     9.145
+    ],
+    [
+     9.145,
+     9.24
+    ],
+    [
+     9.24,
+     9.66
+    ],
+    [
+     9.66,
+     10.11
+    ],
+    [
+     10.11,
+     10.33
+    ],
+    [
+     10.33,
+     10.64
+    ],
+    [
+     10.64,
+     10.796
+    ],
+    [
+     10.796,
+     11.02
+    ],
+    [
+     11.02,
+     11.59
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The model never acts on its own.",
+     "start": 0.41,
+     "end": 2.126,
+     "w0": 0,
+     "w1": 7
+    },
+    {
+     "text": "The planner sends each job through a bridge on a host that every answer must pass, fixed checks in C, and a QNX timer limits the wait to eight seconds.",
+     "start": 2.56,
+     "end": 11.59,
+     "w0": 7,
+     "w1": 37
+    }
+   ],
+   "cues": [
+    {
+     "start": 51.13333333333333,
+     "end": 53.3,
+     "lines": [
+      "The model never acts on its own."
+     ]
+    },
+    {
+     "start": 53.3,
+     "end": 55.2,
+     "lines": [
+      "The planner sends each",
+      "job through a bridge"
+     ]
+    },
+    {
+     "start": 55.2,
+     "end": 57.86666666666667,
+     "lines": [
+      "on a host that every answer must pass,"
+     ]
+    },
+    {
+     "start": 57.86666666666667,
+     "end": 62.63333333333333,
+     "lines": [
+      "fixed checks in C, and a QNX timer",
+      "limits the wait to eight seconds."
+     ]
+    }
+   ]
+  },
+  "deadline": {
+   "start": 63,
+   "end": 83.13333333333334,
+   "narration": "The deadline is tested next. The planner is restarted with a twelve-second delay, and the same fault is triggered. This time the answer is a recorded one, and the planner holds it. Eight seconds after the job was sent, the QNX timer fires, one millisecond late, and evccd falls back to the table.",
+   "lead": 0.35,
+   "take": 19.22,
+   "rec": {
+    "from": 68.66,
+    "to": 87.88
+   },
+   "words": [
+    [
+     0.41,
+     0.56
+    ],
+    [
+     0.56,
+     1.13
+    ],
+    [
+     1.13,
+     1.32
+    ],
+    [
+     1.32,
+     1.67
+    ],
+    [
+     1.67,
+     1.865
+    ],
+    [
+     2.36,
+     2.52
+    ],
+    [
+     2.52,
+     2.93
+    ],
+    [
+     2.93,
+     3.05
+    ],
+    [
+     3.05,
+     3.59
+    ],
+    [
+     3.59,
+     3.89
+    ],
+    [
+     3.89,
+     4.122
+    ],
+    [
+     4.122,
+     4.78
+    ],
+    [
+     4.78,
+     4.876
+    ],
+    [
+     5.169,
+     5.39
+    ],
+    [
+     5.39,
+     5.63
+    ],
+    [
+     5.63,
+     6.181
+    ],
+    [
+     6.181,
+     6.34
+    ],
+    [
+     6.34,
+     6.47
+    ],
+    [
+     6.47,
+     6.885
+    ],
+    [
+     7.505,
+     7.8
+    ],
+    [
+     7.8,
+     8.31
+    ],
+    [
+     8.31,
+     8.5
+    ],
+    [
+     8.5,
+     8.89
+    ],
+    [
+     8.89,
+     9.02
+    ],
+    [
+     9.02,
+     9.47
+    ],
+    [
+     9.47,
+     9.576
+    ],
+    [
+     9.576,
+     9.642
+    ],
+    [
+     9.828,
+     10.08
+    ],
+    [
+     10.08,
+     10.33
+    ],
+    [
+     10.33,
+     10.92
+    ],
+    [
+     10.92,
+     10.984
+    ],
+    [
+     10.984,
+     11.028
+    ],
+    [
+     11.801,
+     12.11
+    ],
+    [
+     12.11,
+     12.56
+    ],
+    [
+     12.56,
+     12.88
+    ],
+    [
+     12.88,
+     13.05
+    ],
+    [
+     13.05,
+     13.25
+    ],
+    [
+     13.25,
+     13.45
+    ],
+    [
+     13.45,
+     13.73
+    ],
+    [
+     13.73,
+     14.1
+    ],
+    [
+     14.1,
+     14.45
+    ],
+    [
+     14.45,
+     15.05
+    ],
+    [
+     15.05,
+     15.474
+    ],
+    [
+     15.745,
+     15.93
+    ],
+    [
+     15.93,
+     16.7
+    ],
+    [
+     16.7,
+     16.95
+    ],
+    [
+     16.95,
+     17.4
+    ],
+    [
+     17.4,
+     18.17
+    ],
+    [
+     18.17,
+     18.53
+    ],
+    [
+     18.53,
+     18.82
+    ],
+    [
+     18.82,
+     18.96
+    ],
+    [
+     18.96,
+     19.24
+    ],
+    [
+     19.24,
+     19.45
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The deadline is tested next.",
+     "start": 0.41,
+     "end": 1.865,
+     "w0": 0,
+     "w1": 5
+    },
+    {
+     "text": "The planner is restarted with a twelve-second delay, and the same fault is triggered.",
+     "start": 2.36,
+     "end": 6.885,
+     "w0": 5,
+     "w1": 19
+    },
+    {
+     "text": "This time the answer is a recorded one, and the planner holds it.",
+     "start": 7.505,
+     "end": 11.028,
+     "w0": 19,
+     "w1": 32
+    },
+    {
+     "text": "Eight seconds after the job was sent, the QNX timer fires, one millisecond late, and evccd falls back to the table.",
+     "start": 11.801,
+     "end": 19.45,
+     "w0": 32,
+     "w1": 53
+    }
+   ],
+   "cues": [
+    {
+     "start": 63.4,
+     "end": 65.36666666666666,
+     "lines": [
+      "The deadline is tested next."
+     ]
+    },
+    {
+     "start": 65.36666666666666,
+     "end": 68.16666666666667,
+     "lines": [
+      "The planner is restarted",
+      "with a twelve-second delay,"
+     ]
+    },
+    {
+     "start": 68.16666666666667,
+     "end": 70.5,
+     "lines": [
+      "and the same fault is triggered."
+     ]
+    },
+    {
+     "start": 70.5,
+     "end": 74.33333333333333,
+     "lines": [
+      "This time the answer is a recorded one,",
+      "and the planner holds it."
+     ]
+    },
+    {
+     "start": 74.8,
+     "end": 78.73333333333333,
+     "lines": [
+      "Eight seconds after the job was sent,",
+      "the QNX timer fires,"
+     ]
+    },
+    {
+     "start": 78.73333333333333,
+     "end": 82.76666666666667,
+     "lines": [
+      "one millisecond late,",
+      "and evccd falls back to the table."
+     ]
+    }
+   ]
+  },
+  "fallback": {
+   "start": 83.13333333333334,
+   "end": 98.53333333333333,
+   "narration": "The table only repeats the same settings, so this session ends without any charge. The planner still waits at priority ten, below evccd, and cannot delay it. When the late plan finally arrives, evccd refuses it.",
+   "lead": 0.35,
+   "take": 14.51,
+   "rec": {
+    "from": 90.58,
+    "to": 105.09
+   },
+   "words": [
+    [
+     0.41,
+     0.56
+    ],
+    [
+     0.56,
+     0.91
+    ],
+    [
+     0.91,
+     1.19
+    ],
+    [
+     1.19,
+     1.69
+    ],
+    [
+     1.69,
+     1.89
+    ],
+    [
+     1.89,
+     2.17
+    ],
+    [
+     2.17,
+     2.91
+    ],
+    [
+     2.91,
+     2.97
+    ],
+    [
+     2.97,
+     3.18
+    ],
+    [
+     3.18,
+     3.59
+    ],
+    [
+     3.59,
+     3.99
+    ],
+    [
+     3.99,
+     4.35
+    ],
+    [
+     4.35,
+     4.59
+    ],
+    [
+     4.59,
+     5.05
+    ],
+    [
+     5.657,
+     5.782
+    ],
+    [
+     5.782,
+     5.97
+    ],
+    [
+     5.97,
+     6.39
+    ],
+    [
+     6.39,
+     6.82
+    ],
+    [
+     6.82,
+     7.12
+    ],
+    [
+     7.12,
+     7.77
+    ],
+    [
+     7.77,
+     8.17
+    ],
+    [
+     8.17,
+     8.59
+    ],
+    [
+     8.59,
+     9.146
+    ],
+    [
+     9.457,
+     9.614
+    ],
+    [
+     9.614,
+     9.83
+    ],
+    [
+     9.83,
+     10.23
+    ],
+    [
+     10.23,
+     10.557
+    ],
+    [
+     11.198,
+     11.31
+    ],
+    [
+     11.31,
+     11.409
+    ],
+    [
+     11.409,
+     11.52
+    ],
+    [
+     11.52,
+     11.9
+    ],
+    [
+     11.9,
+     12.67
+    ],
+    [
+     12.67,
+     13.44
+    ],
+    [
+     13.44,
+     13.92
+    ],
+    [
+     13.92,
+     14.6
+    ],
+    [
+     14.6,
+     14.74
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The table only repeats the same settings, so this session ends without any charge.",
+     "start": 0.41,
+     "end": 5.05,
+     "w0": 0,
+     "w1": 14
+    },
+    {
+     "text": "The planner still waits at priority ten, below evccd, and cannot delay it.",
+     "start": 5.657,
+     "end": 10.557,
+     "w0": 14,
+     "w1": 27
+    },
+    {
+     "text": "When the late plan finally arrives, evccd refuses it.",
+     "start": 11.198,
+     "end": 14.74,
+     "w0": 27,
+     "w1": 36
+    }
+   ],
+   "cues": [
+    {
+     "start": 83.53333333333333,
+     "end": 86.03333333333333,
+     "lines": [
+      "The table only repeats the same settings,"
+     ]
+    },
+    {
+     "start": 86.03333333333333,
+     "end": 88.8,
+     "lines": [
+      "so this session ends without any charge."
+     ]
+    },
+    {
+     "start": 88.8,
+     "end": 94.33333333333333,
+     "lines": [
+      "The planner still waits at priority ten,",
+      "below evccd, and cannot delay it."
+     ]
+    },
+    {
+     "start": 94.33333333333333,
+     "end": 98.16666666666667,
+     "lines": [
+      "When the late plan finally arrives,",
+      "evccd refuses it."
+     ]
+    }
+   ]
+  },
+  "safety": {
+   "start": 98.53333333333333,
+   "end": 115.83333333333333,
+   "narration": "Two safety cases follow. In the first, an unsafe plan is injected for the test, and the checks in C discard it as out of range. In the second, the charger reports a welded contactor, and evccd stops at once, without a retry and without asking the model.",
+   "lead": 0.35,
+   "take": 16.39,
+   "rec": {
+    "from": 108.46,
+    "to": 124.85
+   },
+   "words": [
+    [
+     0.41,
+     0.63
+    ],
+    [
+     0.63,
+     1.01
+    ],
+    [
+     1.01,
+     1.43
+    ],
+    [
+     1.43,
+     1.767
+    ],
+    [
+     2.16,
+     2.225
+    ],
+    [
+     2.225,
+     2.3
+    ],
+    [
+     2.3,
+     2.821
+    ],
+    [
+     2.992,
+     3.04
+    ],
+    [
+     3.04,
+     3.75
+    ],
+    [
+     3.75,
+     4.03
+    ],
+    [
+     4.03,
+     4.27
+    ],
+    [
+     4.27,
+     5.1
+    ],
+    [
+     5.1,
+     5.15
+    ],
+    [
+     5.15,
+     5.4
+    ],
+    [
+     5.4,
+     5.696
+    ],
+    [
+     5.955,
+     6.03
+    ],
+    [
+     6.03,
+     6.11
+    ],
+    [
+     6.11,
+     6.6
+    ],
+    [
+     6.6,
+     6.82
+    ],
+    [
+     6.82,
+     6.95
+    ],
+    [
+     6.95,
+     7.56
+    ],
+    [
+     7.56,
+     7.71
+    ],
+    [
+     7.71,
+     8.05
+    ],
+    [
+     8.05,
+     8.16
+    ],
+    [
+     8.16,
+     8.33
+    ],
+    [
+     8.33,
+     8.785
+    ],
+    [
+     9.346,
+     9.471
+    ],
+    [
+     9.471,
+     9.614
+    ],
+    [
+     9.614,
+     9.81
+    ],
+    [
+     9.81,
+     10.04
+    ],
+    [
+     10.04,
+     10.59
+    ],
+    [
+     10.59,
+     11.14
+    ],
+    [
+     11.14,
+     11.22
+    ],
+    [
+     11.22,
+     11.73
+    ],
+    [
+     11.73,
+     12.69
+    ],
+    [
+     12.69,
+     12.77
+    ],
+    [
+     12.77,
+     13.14
+    ],
+    [
+     13.14,
+     13.64
+    ],
+    [
+     13.64,
+     13.68
+    ],
+    [
+     13.68,
+     14.288
+    ],
+    [
+     14.68,
+     14.72
+    ],
+    [
+     14.72,
+     14.88
+    ],
+    [
+     14.88,
+     15.11
+    ],
+    [
+     15.11,
+     15.27
+    ],
+    [
+     15.27,
+     15.76
+    ],
+    [
+     15.76,
+     16.08
+    ],
+    [
+     16.08,
+     16.34
+    ],
+    [
+     16.34,
+     16.62
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Two safety cases follow.",
+     "start": 0.41,
+     "end": 1.767,
+     "w0": 0,
+     "w1": 4
+    },
+    {
+     "text": "In the first, an unsafe plan is injected for the test, and the checks in C discard it as out of range.",
+     "start": 2.16,
+     "end": 8.785,
+     "w0": 4,
+     "w1": 26
+    },
+    {
+     "text": "In the second, the charger reports a welded contactor, and evccd stops at once, without a retry and without asking the model.",
+     "start": 9.346,
+     "end": 16.62,
+     "w0": 26,
+     "w1": 48
+    }
+   ],
+   "cues": [
+    {
+     "start": 98.93333333333334,
+     "end": 100.7,
+     "lines": [
+      "Two safety cases follow."
+     ]
+    },
+    {
+     "start": 100.7,
+     "end": 104.5,
+     "lines": [
+      "In the first, an unsafe plan",
+      "is injected for the test,"
+     ]
+    },
+    {
+     "start": 104.5,
+     "end": 107.86666666666666,
+     "lines": [
+      "and the checks in C discard",
+      "it as out of range."
+     ]
+    },
+    {
+     "start": 107.86666666666666,
+     "end": 111.23333333333333,
+     "lines": [
+      "In the second, the charger",
+      "reports a welded contactor,"
+     ]
+    },
+    {
+     "start": 111.23333333333333,
+     "end": 115.46666666666667,
+     "lines": [
+      "and evccd stops at once, without a",
+      "retry and without asking the model."
+     ]
+    }
+   ]
+  },
+  "policy": {
+   "start": 115.83333333333333,
+   "end": 128.7,
+   "narration": "Finally, a QNX security policy confines the planner. A program running under the planner's security type may open the interface of evccd, but the system refuses to let it open the charge-port device.",
+   "lead": 0.35,
+   "take": 11.96,
+   "rec": {
+    "from": 127.29,
+    "to": 139.25
+   },
+   "words": [
+    [
+     0.41,
+     1.09
+    ],
+    [
+     1.09,
+     1.24
+    ],
+    [
+     1.24,
+     1.41
+    ],
+    [
+     1.41,
+     2.08
+    ],
+    [
+     2.08,
+     2.63
+    ],
+    [
+     2.63,
+     3.24
+    ],
+    [
+     3.24,
+     3.47
+    ],
+    [
+     3.47,
+     3.625
+    ],
+    [
+     4.13,
+     4.19
+    ],
+    [
+     4.19,
+     4.52
+    ],
+    [
+     4.52,
+     4.86
+    ],
+    [
+     4.86,
+     5.11
+    ],
+    [
+     5.11,
+     5.25
+    ],
+    [
+     5.25,
+     5.73
+    ],
+    [
+     5.73,
+     6.41
+    ],
+    [
+     6.41,
+     6.69
+    ],
+    [
+     6.69,
+     6.92
+    ],
+    [
+     6.92,
+     7.19
+    ],
+    [
+     7.19,
+     7.32
+    ],
+    [
+     7.32,
+     7.9
+    ],
+    [
+     7.9,
+     7.95
+    ],
+    [
+     7.95,
+     8.906
+    ],
+    [
+     9.313,
+     9.43
+    ],
+    [
+     9.43,
+     9.6
+    ],
+    [
+     9.6,
+     10.09
+    ],
+    [
+     10.09,
+     10.36
+    ],
+    [
+     10.36,
+     10.46
+    ],
+    [
+     10.46,
+     10.73
+    ],
+    [
+     10.73,
+     10.839
+    ],
+    [
+     10.839,
+     10.98
+    ],
+    [
+     10.98,
+     11.255
+    ],
+    [
+     11.255,
+     11.77
+    ],
+    [
+     11.77,
+     12.19
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Finally, a QNX security policy confines the planner.",
+     "start": 0.41,
+     "end": 3.625,
+     "w0": 0,
+     "w1": 8
+    },
+    {
+     "text": "A program running under the planner's security type may open the interface of evccd, but the system refuses to let it open the charge-port device.",
+     "start": 4.13,
+     "end": 12.19,
+     "w0": 8,
+     "w1": 33
+    }
+   ],
+   "cues": [
+    {
+     "start": 116.23333333333333,
+     "end": 119.96666666666667,
+     "lines": [
+      "Finally, a QNX security",
+      "policy confines the planner."
+     ]
+    },
+    {
+     "start": 119.96666666666667,
+     "end": 123.73333333333333,
+     "lines": [
+      "A program running under the planner's",
+      "security type may open the interface"
+     ]
+    },
+    {
+     "start": 123.73333333333333,
+     "end": 128.33333333333334,
+     "lines": [
+      "of evccd, but the system refuses to",
+      "let it open the charge-port device."
+     ]
+    }
+   ]
+  },
+  "result": {
+   "start": 128.7,
+   "end": 145.76666666666668,
+   "narration": "In one live evaluation on ten faults, half held out from tuning, the best fixed table repaired two, and the table with the model repaired all ten without breaking a control case. A typical answer took 2.5 seconds, and one in thirty exceeded the deadline.",
+   "lead": 0.35,
+   "take": 16.17,
+   "rec": {
+    "from": 141.83,
+    "to": 158
+   },
+   "words": [
+    [
+     0.41,
+     0.51
+    ],
+    [
+     0.51,
+     0.75
+    ],
+    [
+     0.75,
+     1.07
+    ],
+    [
+     1.07,
+     1.89
+    ],
+    [
+     1.89,
+     2.193
+    ],
+    [
+     2.193,
+     2.54
+    ],
+    [
+     2.54,
+     2.909
+    ],
+    [
+     3.299,
+     3.68
+    ],
+    [
+     3.68,
+     3.84
+    ],
+    [
+     3.84,
+     4.02
+    ],
+    [
+     4.02,
+     4.31
+    ],
+    [
+     4.31,
+     4.696
+    ],
+    [
+     5.231,
+     5.45
+    ],
+    [
+     5.45,
+     5.77
+    ],
+    [
+     5.77,
+     6.17
+    ],
+    [
+     6.17,
+     6.62
+    ],
+    [
+     6.62,
+     7.22
+    ],
+    [
+     7.22,
+     7.272
+    ],
+    [
+     7.489,
+     7.63
+    ],
+    [
+     7.63,
+     7.77
+    ],
+    [
+     7.77,
+     8.2
+    ],
+    [
+     8.2,
+     8.25
+    ],
+    [
+     8.25,
+     8.54
+    ],
+    [
+     8.54,
+     8.73
+    ],
+    [
+     8.73,
+     9.23
+    ],
+    [
+     9.23,
+     9.66
+    ],
+    [
+     9.66,
+     10.09
+    ],
+    [
+     10.09,
+     10.23
+    ],
+    [
+     10.23,
+     10.81
+    ],
+    [
+     10.81,
+     10.88
+    ],
+    [
+     10.88,
+     11.39
+    ],
+    [
+     11.39,
+     11.448
+    ],
+    [
+     11.964,
+     12.119
+    ],
+    [
+     12.119,
+     12.43
+    ],
+    [
+     12.43,
+     12.83
+    ],
+    [
+     12.83,
+     13.09
+    ],
+    [
+     13.09,
+     13.69
+    ],
+    [
+     13.69,
+     14.338
+    ],
+    [
+     14.535,
+     14.646
+    ],
+    [
+     14.646,
+     14.758
+    ],
+    [
+     14.758,
+     14.856
+    ],
+    [
+     14.856,
+     15.01
+    ],
+    [
+     15.01,
+     15.54
+    ],
+    [
+     15.54,
+     15.73
+    ],
+    [
+     15.73,
+     16.4
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "In one live evaluation on ten faults, half held out from tuning, the best fixed table repaired two, and the table with the model repaired all ten without breaking a control case.",
+     "start": 0.41,
+     "end": 11.448,
+     "w0": 0,
+     "w1": 32
+    },
+    {
+     "text": "A typical answer took 2.5 seconds, and one in thirty exceeded the deadline.",
+     "start": 11.964,
+     "end": 16.4,
+     "w0": 32,
+     "w1": 45
+    }
+   ],
+   "cues": [
+    {
+     "start": 129.1,
+     "end": 132.73333333333332,
+     "lines": [
+      "In one live evaluation on",
+      "ten faults, half held out"
+     ]
+    },
+    {
+     "start": 132.73333333333332,
+     "end": 136.2,
+     "lines": [
+      "from tuning,",
+      "the best fixed table repaired two,"
+     ]
+    },
+    {
+     "start": 136.2,
+     "end": 140.66666666666666,
+     "lines": [
+      "and the table with the model repaired",
+      "all ten without breaking a control case."
+     ]
+    },
+    {
+     "start": 140.66666666666666,
+     "end": 145.4,
+     "lines": [
+      "A typical answer took 2.5 seconds,",
+      "and one in thirty exceeded the deadline."
+     ]
+    }
+   ]
+  },
+  "measured": {
+   "start": 145.76666666666668,
+   "end": 158.9,
+   "narration": "Across ten deadline runs, the timer fired one millisecond after its target every time, and all eighteen test cases on QNX reached the same decisions as on the host. No vehicle was involved.",
+   "lead": 0.35,
+   "take": 12.22,
+   "rec": {
+    "from": 160.55,
+    "to": 172.77
+   },
+   "words": [
+    [
+     0.41,
+     0.827
+    ],
+    [
+     0.827,
+     1.13
+    ],
+    [
+     1.13,
+     1.65
+    ],
+    [
+     1.65,
+     1.856
+    ],
+    [
+     2.131,
+     2.24
+    ],
+    [
+     2.24,
+     2.51
+    ],
+    [
+     2.51,
+     2.92
+    ],
+    [
+     2.92,
+     3.17
+    ],
+    [
+     3.17,
+     3.79
+    ],
+    [
+     3.79,
+     4.11
+    ],
+    [
+     4.11,
+     4.36
+    ],
+    [
+     4.36,
+     4.69
+    ],
+    [
+     4.69,
+     4.97
+    ],
+    [
+     4.97,
+     5.296
+    ],
+    [
+     5.883,
+     6.06
+    ],
+    [
+     6.06,
+     6.296
+    ],
+    [
+     6.296,
+     6.68
+    ],
+    [
+     6.68,
+     7.02
+    ],
+    [
+     7.02,
+     7.31
+    ],
+    [
+     7.31,
+     7.71
+    ],
+    [
+     7.71,
+     8.516
+    ],
+    [
+     8.516,
+     8.77
+    ],
+    [
+     8.77,
+     8.99
+    ],
+    [
+     8.99,
+     9.17
+    ],
+    [
+     9.17,
+     9.74
+    ],
+    [
+     9.74,
+     9.88
+    ],
+    [
+     9.88,
+     10.01
+    ],
+    [
+     10.01,
+     10.2
+    ],
+    [
+     10.2,
+     10.765
+    ],
+    [
+     11.278,
+     11.33
+    ],
+    [
+     11.33,
+     11.42
+    ],
+    [
+     11.42,
+     11.66
+    ],
+    [
+     11.66,
+     12.45
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Across ten deadline runs, the timer fired one millisecond after its target every time, and all eighteen test cases on QNX reached the same decisions as on the host.",
+     "start": 0.41,
+     "end": 10.765,
+     "w0": 0,
+     "w1": 29
+    },
+    {
+     "text": "No vehicle was involved.",
+     "start": 11.278,
+     "end": 12.45,
+     "w0": 29,
+     "w1": 33
+    }
+   ],
+   "cues": [
+    {
+     "start": 146.16666666666666,
+     "end": 148.7,
+     "lines": [
+      "Across ten deadline runs, the timer fired"
+     ]
+    },
+    {
+     "start": 148.7,
+     "end": 151.63333333333333,
+     "lines": [
+      "one millisecond after",
+      "its target every time,"
+     ]
+    },
+    {
+     "start": 151.63333333333333,
+     "end": 157.03333333333333,
+     "lines": [
+      "and all eighteen test cases on QNX reached",
+      "the same decisions as on the host."
+     ]
+    },
+    {
+     "start": 157.03333333333333,
+     "end": 158.53333333333333,
+     "lines": [
+      "No vehicle was involved."
+     ]
+    }
+   ]
+  },
+  "end": {
+   "start": 158.9,
+   "end": 171.9,
+   "narration": "Replug's code, take and logs are public under an Apache 2.0 license, so every number in this demo can be checked against a recorded run.",
+   "lead": 0.35,
+   "take": 9.44,
+   "rec": {
+    "from": 175.5,
+    "to": 184.94
+   },
+   "words": [
+    [
+     0.41,
+     1.04
+    ],
+    [
+     1.04,
+     1.399
+    ],
+    [
+     1.571,
+     2.15
+    ],
+    [
+     2.15,
+     2.34
+    ],
+    [
+     2.34,
+     2.8
+    ],
+    [
+     2.8,
+     2.97
+    ],
+    [
+     2.97,
+     3.46
+    ],
+    [
+     3.46,
+     3.72
+    ],
+    [
+     3.72,
+     3.9
+    ],
+    [
+     3.9,
+     4.17
+    ],
+    [
+     4.17,
+     4.71
+    ],
+    [
+     4.71,
+     5.288
+    ],
+    [
+     5.594,
+     5.71
+    ],
+    [
+     5.71,
+     6.03
+    ],
+    [
+     6.03,
+     6.31
+    ],
+    [
+     6.31,
+     6.67
+    ],
+    [
+     6.67,
+     7.04
+    ],
+    [
+     7.04,
+     7.52
+    ],
+    [
+     7.52,
+     7.63
+    ],
+    [
+     7.63,
+     7.78
+    ],
+    [
+     7.78,
+     8.44
+    ],
+    [
+     8.44,
+     8.85
+    ],
+    [
+     8.85,
+     8.91
+    ],
+    [
+     8.91,
+     9.52
+    ],
+    [
+     9.52,
+     9.67
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Replug's code, take and logs are public under an Apache 2.0 license, so every number in this demo can be checked against a recorded run.",
+     "start": 0.41,
+     "end": 9.67,
+     "w0": 0,
+     "w1": 25
+    }
+   ],
+   "cues": [
+    {
+     "start": 159.3,
+     "end": 164.5,
+     "lines": [
+      "Replug's code, take and logs are",
+      "public under an Apache 2.0 license,"
+     ]
+    },
+    {
+     "start": 164.5,
+     "end": 168.86666666666667,
+     "lines": [
+      "so every number in this demo can",
+      "be checked against a recorded run."
+     ]
+    }
+   ]
+  }
+ }
+}
