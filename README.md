@@ -210,7 +210,7 @@ terminals are the screen recording made on the QNX 8.0 guest; the numbers in the
 |---|---|
 | ![Architecture: evccd, the planner, the model and the checks in C](media/screenshots/01-architecture.png) | ![Fault F01 on QNX: the live plan lands at 2.214 s and the retry charges](media/screenshots/02-fault-f01-axis.png) |
 | ![The deadline: the table plan runs at 8 s and the late plan is refused at 14.131 s](media/screenshots/03-deadline-late-plan.png) | ![The security policy refuses the planner the charge-port device](media/screenshots/04-security-policy.png) |
-| ![Faults repaired out of 10](media/screenshots/05-result.png) | ![Thumbnail](media/thumbnail.png) |
+| ![Faults repaired out of 10](media/screenshots/05-result.png) | ![Thumbnail](submission/youtube-thumbnail.png) |
 
 ## Run it on QNX
 
@@ -277,7 +277,8 @@ Windows PC, in WSL). Without it, it stops with
 | `docs/` | Research, design, build plan, runbook, video shots, voiceover script, submission form |
 | `evidence/` | Output captured from the live model runs, the host gates and the QNX guest |
 | `video/` | The demo film as a Remotion project (`npm run render`): `video/footage/`, one continuous screen recording of Replug on the QNX guest with its marks and edit list; `video/take/`, the script that records it; and `video/clips/`, earlier terminal recordings (asciinema) and transcripts of each run |
-| `media/` | Chart data derived from `evidence/`, the architecture diagram source, `thumbnail.png`, and `screenshots/` for the Devpost gallery |
+| `media/` | Chart data derived from `evidence/`, the architecture diagram source, and `screenshots/` |
+| `submission/` | The YouTube and Devpost sheet (`SUBMISSION.md`), the captions, both thumbnails and the Devpost gallery |
 
 ## Status
 

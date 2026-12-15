@@ -1,6 +1,6 @@
 {
   "output": "out/replug-demo.mp4",
-  "thumbnail": "../media/thumbnail.png",
+  "thumbnail": "../submission/youtube-thumbnail.png",
   "voiceover": "voiceover.mp3",
   "brandDir": "assets/brand"
 }

@@ -336,7 +336,7 @@ git diff --stat evidence media
 ```
 
 Then check that the headers say `other QEMU guests running on this machine:
-0`, update the numbers quoted in `README.md`, `docs/SUBMISSION.md` and
+0`, update the numbers quoted in `README.md`, `submission/SUBMISSION.md` and
 `docs/voiceover-script.md` if they moved (`evidence/README.md` says where
 each one is read from), and commit.
 
@@ -360,8 +360,7 @@ convert it with `agg` (asciinema's GIF tool; not installed here).
 
 ## 15. Submit (Arvind)
 
-`docs/SUBMISSION.md` has every Devpost field ready to paste,
-`docs/YOUTUBE.md` has the upload sheet and the record-and-build steps, and
+`submission/SUBMISSION.md` has the YouTube upload sheet and every Devpost field ready to paste, and
 `docs/voiceover-script.md` is the narration. The film is built with the recorded voice
 (2026-12-14, macOS, 2:51.9, 60.2 % on the take); upload
 the video (Public), put its link in the form, and submit on

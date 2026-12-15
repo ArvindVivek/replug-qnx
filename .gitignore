@@ -26,3 +26,6 @@ output/
 
 # Raw evidence scratch (curated evidence files are committed by hand)
 evidence/raw/
+
+# The video for YouTube: too big for git, rebuilt from video/
+submission/*.mp4

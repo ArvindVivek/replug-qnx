@@ -1,0 +1,217 @@
+1
+00:00:00,767 --> 00:00:03,633
+A driver plugs in at a
+working fast charger,
+
+2
+00:00:03,633 --> 00:00:07,767
+and no energy flows,
+although the charger reports no fault.
+
+3
+00:00:07,767 --> 00:00:09,967
+A California study found
+that six in a hundred
+
+4
+00:00:09,967 --> 00:00:12,600
+attempts at working chargers end this way.
+
+5
+00:00:13,367 --> 00:00:16,833
+Replug runs on QNX 8.0
+in a virtual machine,
+
+6
+00:00:16,833 --> 00:00:19,333
+with the charger simulated on the host.
+
+7
+00:00:19,333 --> 00:00:24,367
+The retry daemon, evccd,
+starts with an eight-second deadline.
+
+8
+00:00:24,367 --> 00:00:28,200
+The process list shows its
+session thread at priority forty
+
+9
+00:00:28,200 --> 00:00:31,567
+and the planner, which consults
+the AI model, at priority ten.
+
+10
+00:00:32,333 --> 00:00:35,333
+When the cable is connected,
+the first attempt fails on a
+
+11
+00:00:35,333 --> 00:00:40,500
+protocol error, and evccd
+passes the job to the planner.
+
+12
+00:00:40,500 --> 00:00:42,367
+This model call is live.
+
+13
+00:00:42,367 --> 00:00:47,233
+After 2.2 seconds a plan returns,
+passes the checks written in C,
+
+14
+00:00:47,233 --> 00:00:50,367
+and the second attempt
+charges at 200 amperes.
+
+15
+00:00:51,133 --> 00:00:53,300
+The model never acts on its own.
+
+16
+00:00:53,300 --> 00:00:55,200
+The planner sends each
+job through a bridge
+
+17
+00:00:55,200 --> 00:00:57,867
+on a host that every answer must pass,
+
+18
+00:00:57,867 --> 00:01:02,633
+fixed checks in C, and a QNX timer
+limits the wait to eight seconds.
+
+19
+00:01:03,400 --> 00:01:05,367
+The deadline is tested next.
+
+20
+00:01:05,367 --> 00:01:08,167
+The planner is restarted
+with a twelve-second delay,
+
+21
+00:01:08,167 --> 00:01:10,500
+and the same fault is triggered.
+
+22
+00:01:10,500 --> 00:01:14,333
+This time the answer is a recorded one,
+and the planner holds it.
+
+23
+00:01:14,800 --> 00:01:18,733
+Eight seconds after the job was sent,
+the QNX timer fires,
+
+24
+00:01:18,733 --> 00:01:22,767
+one millisecond late,
+and evccd falls back to the table.
+
+25
+00:01:23,533 --> 00:01:26,033
+The table only repeats the same settings,
+
+26
+00:01:26,033 --> 00:01:28,800
+so this session ends without any charge.
+
+27
+00:01:28,800 --> 00:01:34,333
+The planner still waits at priority ten,
+below evccd, and cannot delay it.
+
+28
+00:01:34,333 --> 00:01:38,167
+When the late plan finally arrives,
+evccd refuses it.
+
+29
+00:01:38,933 --> 00:01:40,700
+Two safety cases follow.
+
+30
+00:01:40,700 --> 00:01:44,500
+In the first, an unsafe plan
+is injected for the test,
+
+31
+00:01:44,500 --> 00:01:47,867
+and the checks in C discard
+it as out of range.
+
+32
+00:01:47,867 --> 00:01:51,233
+In the second, the charger
+reports a welded contactor,
+
+33
+00:01:51,233 --> 00:01:55,467
+and evccd stops at once, without a
+retry and without asking the model.
+
+34
+00:01:56,233 --> 00:01:59,967
+Finally, a QNX security
+policy confines the planner.
+
+35
+00:01:59,967 --> 00:02:03,733
+A program running under the planner's
+security type may open the interface
+
+36
+00:02:03,733 --> 00:02:08,333
+of evccd, but the system refuses to
+let it open the charge-port device.
+
+37
+00:02:09,100 --> 00:02:12,733
+In one live evaluation on
+ten faults, half held out
+
+38
+00:02:12,733 --> 00:02:16,200
+from tuning,
+the best fixed table repaired two,
+
+39
+00:02:16,200 --> 00:02:20,667
+and the table with the model repaired
+all ten without breaking a control case.
+
+40
+00:02:20,667 --> 00:02:25,400
+A typical answer took 2.5 seconds,
+and one in thirty exceeded the deadline.
+
+41
+00:02:26,167 --> 00:02:28,700
+Across ten deadline runs, the timer fired
+
+42
+00:02:28,700 --> 00:02:31,633
+one millisecond after
+its target every time,
+
+43
+00:02:31,633 --> 00:02:37,033
+and all eighteen test cases on QNX reached
+the same decisions as on the host.
+
+44
+00:02:37,033 --> 00:02:38,533
+No vehicle was involved.
+
+45
+00:02:39,300 --> 00:02:44,500
+Replug's code, take and logs are
+public under an Apache 2.0 license,
+
+46
+00:02:44,500 --> 00:02:48,867
+so every number in this demo can
+be checked against a recorded run.
