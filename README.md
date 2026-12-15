@@ -13,6 +13,8 @@ plan it gets.
 
 Entry for the QNX Global Hackathon 2026, Automotive & Mobility category.
 
+[Demo video](https://youtu.be/qHTP0yA7oKk) (under 3 minutes) · [Devpost page](https://devpost.com/software/replug-smarter-ev-charging-retries-on-qnx)
+
 ## The problem, and what I claim
 
 - J.D. Power's 2025 EVX study found that **14% of public charging visits
